@@ -1,4 +1,3 @@
-import React from 'react'
 import { getCookie } from 'cookies-next'
 
 import { GetServerSidePropsResult, NextPage } from 'next'

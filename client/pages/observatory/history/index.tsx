@@ -1,4 +1,3 @@
-import React from 'react'
 import { Container } from 'simple-react-ui-kit'
 
 import fs from 'fs'

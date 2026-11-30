@@ -1,5 +1,3 @@
-import React from 'react'
-
 import { Head, Html, Main, NextScript } from 'next/document'
 
 const API_ORIGIN = process.env.NEXT_PUBLIC_API_HOST?.replace(/\/$/, '')

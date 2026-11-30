@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react'
+import { useMemo } from 'react'
 import dayjs from 'dayjs'
 import { Container } from 'simple-react-ui-kit'
 

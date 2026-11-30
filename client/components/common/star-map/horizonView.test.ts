@@ -10,7 +10,6 @@ import {
     MIN_VIEW_ALTITUDE,
     normalizeAzimuth,
     panView,
-    viewRoll,
     viewToCenter
 } from './horizonView'
 import { horizontalToEquatorial } from './objectInfo'
@@ -145,7 +144,7 @@ describe('star-map horizonView', () => {
         })
     })
 
-    describe('viewRoll / viewToCenter — the horizon stays horizontal', () => {
+    describe('viewToCenter — the horizon stays horizontal', () => {
         it('puts the zenith straight up and the horizon straight down at every azimuth', () => {
             for (const azimuth of [0, 45, 90, 135, 180, 225, 270, 315]) {
                 for (const altitude of [5, 30, 60, 85]) {
@@ -176,7 +175,7 @@ describe('star-map horizonView', () => {
         })
 
         it('is stable for the dome view — looking straight up has a defined roll', () => {
-            expect(Number.isFinite(viewRoll(DOME_VIEW, OBSERVER, MOMENT))).toBe(true)
+            expect(Number.isFinite(viewToCenter(DOME_VIEW, OBSERVER, MOMENT)[2])).toBe(true)
         })
     })
 

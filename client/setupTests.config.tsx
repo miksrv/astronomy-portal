@@ -1,4 +1,4 @@
-import React, { ClassAttributes } from 'react'
+import { ClassAttributes } from 'react'
 
 // import { Provider } from 'react-redux'
 // eslint-disable-next-line import/no-extraneous-dependencies

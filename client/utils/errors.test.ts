@@ -22,8 +22,8 @@ describe('getErrorMessage', () => {
 
 describe('getFieldErrors', () => {
     it('returns an empty object for null/undefined input', () => {
-        expect(getFieldErrors(null)).toEqual({})
-        expect(getFieldErrors(undefined)).toEqual({})
+        expect(getFieldErrors(null)).toStrictEqual({})
+        expect(getFieldErrors(undefined)).toStrictEqual({})
     })
 
     it('returns the per-field messages, keyed by field name', () => {
@@ -32,10 +32,10 @@ describe('getFieldErrors', () => {
                 message: 'Проверьте правильность заполнения полей.',
                 errors: { title: 'Обязательное поле', tickets: 'Должно быть больше 0' }
             })
-        ).toEqual({ title: 'Обязательное поле', tickets: 'Должно быть больше 0' })
+        ).toStrictEqual({ title: 'Обязательное поле', tickets: 'Должно быть больше 0' })
     })
 
     it('returns an empty object when there are no field errors', () => {
-        expect(getFieldErrors({ message: 'Некорректная дата' })).toEqual({})
+        expect(getFieldErrors({ message: 'Некорректная дата' })).toStrictEqual({})
     })
 })

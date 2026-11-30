@@ -164,12 +164,6 @@ export interface ResPaymentStatus {
     bookingId?: string
 }
 
-/* Users List */
-export interface ResUsersList {
-    count?: number
-    items?: ApiModel.EventUser[]
-}
-
 /* Registrations (admin roster) */
 export interface EventRegistration {
     id: string

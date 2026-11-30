@@ -185,10 +185,6 @@ export const viewToCenter = (view: HorizonView, geopos: [number, number], date: 
     return [ra, dec, rollForCenter(toVector([ra, dec]), toVector(convert(ZENITH_VECTOR)))]
 }
 
-/** Roll (degrees) that puts the zenith straight up on screen for the given view — see rollForCenter. */
-export const viewRoll = (view: HorizonView, geopos: [number, number], date: Date): number =>
-    viewToCenter(view, geopos, date)[2]
-
 /** Angular tolerance (degrees) for deciding the map is already pointed where it was asked to. */
 const CENTER_TOLERANCE_DEG = 0.05
 

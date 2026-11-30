@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { Badge, Button, Container, Dialog, Table, TableColumnProps } from 'simple-react-ui-kit'
 
 import { GetServerSidePropsResult, NextPage } from 'next'
