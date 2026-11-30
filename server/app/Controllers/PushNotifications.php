@@ -578,7 +578,12 @@ class PushNotifications extends BaseApiController
             $usersModel = new UsersModel();
 
             $audienceType = $notification->audience_type ?? 'all';
-            $isEvent      = $audienceType === 'event' && !empty($notification->audience_event_id);
+            $isEvent      = $audienceType === 'event';
+
+            // An event campaign that lost its event must never fall through to "everybody"
+            if ($isEvent && empty($notification->audience_event_id)) {
+                return $this->respondConflict(lang('PushNotifications.audienceEventIdRequired'));
+            }
 
             if ($isEvent) {
                 $eventsUsersModel = new EventsUsersModel();
@@ -636,31 +641,43 @@ class PushNotifications extends BaseApiController
             // chunk loop would leave earlier chunks committed but the
             // campaign still at status = 'draft', so the launch guard
             // above would let the admin re-send and duplicate every
-            // already-queued delivery.
+            // already-queued delivery. The draft is claimed first, by a
+            // conditional update: a second launch running in parallel (a
+            // double click) finds no draft to claim and queues nothing.
             $db = Database::connect();
-            $db->transStart();
+            $db->transBegin();
 
-            if ($count > 0) {
-                // Insert in chunks to avoid overly large queries
-                foreach (array_chunk($insertBatch, 200) as $chunk) {
-                    $deliveriesModel->insertBatch($chunk);
-                }
+            $this->model->builder()
+                ->where('id', $id)
+                ->where('status', PushNotificationEntity::STATUS_DRAFT)
+                ->update([
+                    'status'      => PushNotificationEntity::STATUS_SENDING,
+                    'total_count' => $count,
+                    'sent_at'     => Time::now()->toDateTimeString(),
+                ]);
+
+            if ($db->affectedRows() !== 1) {
+                $db->transRollback();
+
+                return $this->respondConflict(lang('PushNotifications.onlyDraftLaunchable'));
             }
 
-            $this->model->update($id, [
-                'status'      => PushNotificationEntity::STATUS_SENDING,
-                'total_count' => $count,
-                'sent_at'     => Time::now()->toDateTimeString(),
-            ]);
-
-            $db->transComplete();
+            // Insert in chunks to avoid overly large queries
+            foreach (array_chunk($insertBatch, 200) as $chunk) {
+                $deliveriesModel->insertBatch($chunk);
+            }
 
             if ($db->transStatus() === false) {
+                $db->transRollback();
+
                 return $this->respondServerError(lang('General.serverError'));
             }
 
+            $db->transCommit();
+
             return $this->respond(['queued' => $count]);
         } catch (Exception $e) {
+            Database::connect()->transRollback();
             log_message('error', '{exception}', ['exception' => $e]);
 
             return $this->respondServerError(lang('General.serverError'));

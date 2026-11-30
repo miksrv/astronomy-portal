@@ -15,6 +15,7 @@ use App\Models\MailingUnsubscribesModel;
 use App\Models\UsersModel;
 use CodeIgniter\HTTP\ResponseInterface;
 use CodeIgniter\I18n\Time;
+use Config\Database;
 use Config\MailingLimits;
 use Config\Services;
 use Exception;
@@ -295,6 +296,15 @@ class Mailings extends BaseApiController
                 $updateData['audience_event_id'] = $input['audienceEventId'];
             }
 
+            // An event campaign always names its event: without one it would go to everybody
+            if (
+                ($updateData['audience_type'] ?? $mailing->audience_type) === 'event'
+                && array_key_exists('audience_event_id', $updateData)
+                && empty($updateData['audience_event_id'])
+            ) {
+                return $this->respondError(lang('Mailings.audienceEventIdRequired'));
+            }
+
             if (!empty($updateData)) {
                 $this->model->update($id, $updateData);
             }
@@ -552,7 +562,12 @@ class Mailings extends BaseApiController
 
             $audienceType = $mailing->audience_type ?? 'all';
 
-            if ($audienceType === 'event' && !empty($mailing->audience_event_id)) {
+            // An event campaign that lost its event must never fall through to "everybody"
+            if ($audienceType === 'event' && empty($mailing->audience_event_id)) {
+                return $this->respondConflict(lang('Mailings.audienceEventIdRequired'));
+            }
+
+            if ($audienceType === 'event') {
                 $eventsUsersModel = new EventsUsersModel();
                 $users            = $eventsUsersModel->getMailingRecipientsByEventId($mailing->audience_event_id);
             } else {
@@ -579,21 +594,43 @@ class Mailings extends BaseApiController
 
             $count = count($insertBatch);
 
-            if ($count > 0) {
-                // Insert in chunks to avoid overly large queries
-                foreach (array_chunk($insertBatch, 200) as $chunk) {
-                    $mailingEmailsModel->insertBatch($chunk);
-                }
+            // The draft is claimed and its recipients queued in one transaction: a second
+            // launch (a double click, a retry) finds no draft to claim and queues nothing,
+            // and a failure partway through leaves the campaign a draft with an empty queue.
+            $db = Database::connect();
+            $db->transBegin();
+
+            $this->model->builder()
+                ->where('id', $id)
+                ->where('status', MailingEntity::STATUS_DRAFT)
+                ->update([
+                    'status'      => MailingEntity::STATUS_SENDING,
+                    'total_count' => $count,
+                    'sent_at'     => Time::now()->toDateTimeString(),
+                ]);
+
+            if ($db->affectedRows() !== 1) {
+                $db->transRollback();
+
+                return $this->respondConflict(lang('Mailings.onlyDraftLaunchable'));
             }
 
-            $this->model->update($id, [
-                'status'      => MailingEntity::STATUS_SENDING,
-                'total_count' => $count,
-                'sent_at'     => Time::now()->toDateTimeString(),
-            ]);
+            // Insert in chunks to avoid overly large queries
+            foreach (array_chunk($insertBatch, 200) as $chunk) {
+                $mailingEmailsModel->insertBatch($chunk);
+            }
+
+            if ($db->transStatus() === false) {
+                $db->transRollback();
+
+                return $this->respondServerError(lang('General.serverError'));
+            }
+
+            $db->transCommit();
 
             return $this->respond(['queued' => $count]);
         } catch (Exception $e) {
+            Database::connect()->transRollback();
             log_message('error', '{exception}', ['exception' => $e]);
 
             return $this->respondServerError(lang('General.serverError'));
