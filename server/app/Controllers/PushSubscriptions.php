@@ -63,7 +63,7 @@ class PushSubscriptions extends BaseApiController
         $input = $this->request->getJSON(true);
 
         $rules = [
-            'endpoint'      => 'required|string|max_length[512]',
+            'endpoint'      => 'required|string|max_length[512]|regex_match[/\Ahttps:\/\/[^\s]+\z/i]',
             'keys'          => 'required',
             'keys.p256dh'   => 'required|string|max_length[255]',
             'keys.auth'     => 'required|string|max_length[255]',

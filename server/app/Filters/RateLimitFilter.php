@@ -47,11 +47,7 @@ class RateLimitFilter implements FilterInterface
         LocaleLibrary::init();
 
         return Services::response()
-            ->setJSON([
-                'status'   => 429,
-                'error'    => 429,
-                'messages' => ['error' => lang('App.tooManyRequests')],
-            ])
+            ->setJSON(['message' => lang('App.tooManyRequests')])
             ->setStatusCode(429);
     }
 

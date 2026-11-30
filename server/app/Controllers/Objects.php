@@ -187,10 +187,10 @@ class Objects extends BaseApiController
         $rules = [
             'name'          => 'required|min_length[3]|max_length[40]',
             'image'         => 'if_exist|permit_empty|string',
-            'title'         => 'if_exist|permit_empty|string|max_length[255]',
+            'title'         => 'required|string|max_length[255]',
             'description'   => 'if_exist|permit_empty|string',
-            'ra'            => 'if_exist|permit_empty|decimal',
-            'dec'           => 'if_exist|permit_empty|decimal',
+            'ra'            => 'required|decimal',
+            'dec'           => 'required|decimal',
             'distance'      => 'if_exist|permit_empty|decimal|greater_than[0]',
             'magnitude'     => 'if_exist|permit_empty|decimal|greater_than_equal_to[-30]|less_than_equal_to[30]',
             'fitsCloudLink' => 'if_exist|permit_empty|string|max_length[500]',
@@ -258,7 +258,12 @@ class Objects extends BaseApiController
             $db = \Config\Database::connect();
             $db->transException(true)->transStart();
 
-            $objectsModel->insert($input);
+            // The model has rules of its own: a refused insert returns false instead of throwing
+            if ($objectsModel->insert($input) === false) {
+                $db->transRollback();
+
+                return $this->respondValidationErrors($objectsModel->errors());
+            }
 
             $objectCategoryModel = new ObjectCategoryModel();
 
@@ -355,7 +360,7 @@ class Objects extends BaseApiController
         }
 
         // Validate the decoded fields (ensure arrays)
-        if ((!empty($input) && !is_array($input['categories'])) || (!empty($input['equipment']) && !is_array($input['equipment']))) {
+        if ((isset($input['categories']) && !is_array($input['categories'])) || (!empty($input['equipment']) && !is_array($input['equipment']))) {
             return $this->respondError(lang('General.invalidDataFormat'), 400);
         }
 
@@ -382,11 +387,8 @@ class Objects extends BaseApiController
             }
         }
 
-        // Save the catalog image
-        if (!empty($input['image'])) {
-            $input['image_file'] = $this->_saveCatalogImage($id, $input['image']);
-            unset($input['image']);
-        }
+        $image = $input['image'] ?? null;
+        unset($input['image']);
 
         // The editor refreshed the object from SIMBAD in the form
         $simbad = ObjectSimbadLibrary::columnsFromForm($input['simbad'] ?? null, Time::now('UTC')->toDateTimeString());
@@ -404,12 +406,32 @@ class Objects extends BaseApiController
                 return $this->respondNotFound(lang('App.objectNotFound'));
             }
 
-            // Сохраняем категории
-            if (!empty($input['categories'])) {
+            // The image is written only for an object that exists, under its stored name
+            if (!empty($image)) {
+                $imageFile = $this->_saveCatalogImage($objectsData->catalog_name, $image);
+
+                // A refused image leaves the stored one in place
+                if ($imageFile !== null) {
+                    $input['image_file'] = $imageFile;
+                }
+            }
+
+            // Each category once, and only real ids (the same as on create)
+            $categories = array_values(array_unique(array_filter(
+                array_map('intval', $input['categories'] ?? []),
+                static fn ($categoryId) => $categoryId > 0
+            )));
+
+            // The categories and the object together: a failed insert must not leave the
+            // object without the categories it had
+            $db = \Config\Database::connect();
+            $db->transException(true)->transStart();
+
+            if ($categories) {
                 $objectCategoryModel = new ObjectCategoryModel();
                 $objectCategoryModel->where('object_name', $id)->delete();
 
-                foreach ($input['categories'] as $categoryId) {
+                foreach ($categories as $categoryId) {
                     $objectCategoryModel->insert([
                         'object_name' => $id,
                         'category_id' => $categoryId,
@@ -418,6 +440,8 @@ class Objects extends BaseApiController
             }
 
             $objectsModel->update($id, $input);
+
+            $db->transComplete();
 
             \Config\Services::cache()->deleteMatching('objects_list_*');
 
@@ -492,6 +516,11 @@ class Objects extends BaseApiController
         if (empty($imageString))
             return null;
 
+        // The name becomes a file name: nothing that could leave the folder
+        if ($name !== basename($name) || str_contains($name, '..') || str_contains($name, '\\') || str_starts_with($name, '.')) {
+            return null;
+        }
+
         try {
             if (!is_dir(UPLOAD_STAR_MAPS))
             {
@@ -500,7 +529,12 @@ class Objects extends BaseApiController
 
             $imageString = str_replace('data:image/png;base64,', '', $imageString);
             $imageString = str_replace(' ', '+', $imageString);
-            $imageString = base64_decode($imageString);
+            $imageString = base64_decode($imageString, true);
+
+            // The form sends the star map as a PNG: nothing else is stored
+            if ($imageString === false || !str_starts_with($imageString, "\x89PNG\r\n\x1a\n")) {
+                return null;
+            }
 
             helper('filesystem');
             write_file(UPLOAD_STAR_MAPS . $fileName, $imageString);

@@ -14,7 +14,6 @@ use Exception;
 // The time during which the user cannot turn on the light from the moment it was last turned on
 define('LIGHT_SWITCH_COOLDOWN', 60 * 5);
 define('LIGHT_SWITCH_OFF_INTERVAL', 60);
-define('LIGHT_SWITCH_NAME', 'LED Flat Panel');
 
 /**
  * Class Relay
@@ -108,6 +107,18 @@ class Relay extends BaseApiController
             return $this->respondInvalidRequest("set() called with a missing id ($index) or state ($state)");
         }
 
+        // Only the listed relays, only on/off: anything else never reaches the board
+        if (
+            filter_var($index, FILTER_VALIDATE_INT) === false
+            || !in_array($state, [0, 1, '0', '1'], true)
+            || !$this->relayLibrary->isKnownRelay((int) $index)
+        ) {
+            return $this->respondInvalidRequest('set() called with an unknown id or state: ' . json_encode([$index, $state]));
+        }
+
+        $index = (int) $index;
+        $state = (int) $state;
+
         log_message('info', '[' .  __METHOD__ . '] Set device (' . $index . ') status (' . $state . ')');
 
         try {
@@ -115,7 +126,7 @@ class Relay extends BaseApiController
 
             return $this->respond([
                 'id'     => $index,
-                'state'  => $response->getStatusCode() === 200 ? $state : !$state,
+                'state'  => $response->getStatusCode() === 200 ? $state : 1 - $state,
                 'result' => $response->getStatusCode() === 200
             ]);
         } catch (Exception $e) {
