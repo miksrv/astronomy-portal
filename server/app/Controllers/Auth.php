@@ -18,7 +18,6 @@ use Config\Services;
 use Exception;
 use ReflectionException;
 
-define('AUTH_TYPE_NATIVE', 'native');
 define('AUTH_TYPE_GOOGLE', 'google');
 define('AUTH_TYPE_YANDEX', 'yandex');
 define('AUTH_TYPE_VK', 'vk');
@@ -314,7 +313,7 @@ class Auth extends BaseApiController
      * @param array $messages
      * @return bool
      */
-    public function validateRequest($input, array $rules, array $messages =[]): bool
+    protected function validateRequest($input, array $rules, array $messages =[]): bool
     {
         $this->validator = Services::Validation()->setRules($rules);
 

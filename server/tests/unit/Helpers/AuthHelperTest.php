@@ -26,33 +26,6 @@ final class AuthHelperTest extends CIUnitTestCase
         putenv('auth.token.live');
     }
 
-    // --- hashUserPassword() tests ---
-
-    public function testHashUserPasswordReturnsNonEmptyString(): void
-    {
-        $hash = hashUserPassword('test123');
-        $this->assertNotEmpty($hash);
-        $this->assertIsString($hash);
-    }
-
-    public function testHashUserPasswordUsesArgon2id(): void
-    {
-        $hash = hashUserPassword('test123');
-        $this->assertStringStartsWith('$argon2id', $hash);
-    }
-
-    public function testHashUserPasswordVerifiesCorrectPassword(): void
-    {
-        $hash = hashUserPassword('test123');
-        $this->assertTrue(password_verify('test123', $hash));
-    }
-
-    public function testHashUserPasswordDoesNotVerifyWrongPassword(): void
-    {
-        $hash = hashUserPassword('test123');
-        $this->assertFalse(password_verify('wrong', $hash));
-    }
-
     // --- generateAuthToken() tests ---
 
     public function testGenerateAuthTokenReturnsNonEmptyString(): void

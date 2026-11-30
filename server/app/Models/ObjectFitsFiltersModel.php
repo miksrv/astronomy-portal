@@ -53,19 +53,4 @@ class ObjectFitsFiltersModel extends ApplicationBaseModel
     protected $afterFind      = ['prepareOutput'];
     protected $beforeDelete   = [];
     protected $afterDelete    = [];
-
-    /**
-     * Retrieves the filter statistics record for a specific object and filter combination.
-     *
-     * @param string $object The astronomical object name (catalog name).
-     * @param string $filter The filter identifier (e.g. 'L', 'R', 'H').
-     * @return ObjectFitsFiltersEntity|null The matching entity, or null if not found.
-     */
-    public function getDataByObjectFilter(string $object, string $filter): ?ObjectFitsFiltersEntity
-    {
-        return $this
-            ->where('object_name', $object)
-            ->where('filter', $filter)
-            ->first();
-    }
 }
