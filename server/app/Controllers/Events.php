@@ -156,9 +156,14 @@ class Events extends BaseApiController
                         ];
                     }
                 }
-            } elseif ($eventData->requiresRegistration) {
-                // The address is a perk of a booking; an event without
-                // registration has nothing to gate (same rule as show())
+            }
+
+            // The address is a perk of a live booking (a failed one — a declined or
+            // expired payment — is kept in the table but is not one); an event without
+            // registration has nothing to gate (same rule as show())
+            $hasLiveBooking = $bookedEvents && in_array($bookedEvents->status, ['pending', 'confirmed'], true);
+
+            if ($eventData->requiresRegistration && !$hasLiveBooking) {
                 unset($eventData->address, $eventData->latitude, $eventData->longitude);
             }
 
@@ -674,7 +679,11 @@ class Events extends BaseApiController
                 $canEditEvent = $this->session->isAuth && $this->session->can(Permission::EVENTS_UPDATE);
 
                 $hasBooking = $this->session->isAuth && $this->session->user->id
-                    ? $eventUsersModel->where(['event_id' => $id, 'user_id' => $this->session->user->id])->first()
+                    ? $eventUsersModel
+                        ->where(['event_id' => $id, 'user_id' => $this->session->user->id])
+                        // A failed booking (declined or expired payment) stays in the table
+                        ->whereIn('status', ['pending', 'confirmed'])
+                        ->first()
                     : false;
 
                 if (!$canEditEvent && !$hasBooking) {
@@ -768,7 +777,7 @@ class Events extends BaseApiController
      * including cancelled (soft-deleted) rows — with payment/transaction
      * info, for the admin registrations table.
      *
-     * Restricted to users with the `admin` or `moderator` role.
+     * Needs both `events.statistic` and `events.users` (the rows carry names and e-mails).
      *
      * @param string|null $id The event ID.
      * @return ResponseInterface JSON: { items: [...] }.
