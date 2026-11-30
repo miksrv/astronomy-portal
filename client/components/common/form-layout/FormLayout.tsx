@@ -5,7 +5,10 @@ import { useTranslation } from 'next-i18next/pages'
 
 import styles from './styles.module.sass'
 
-interface FormLayoutProps extends React.FormHTMLAttributes<HTMLFormElement> {}
+interface FormLayoutProps extends React.FormHTMLAttributes<HTMLFormElement> {
+    /** The form's sections and its actions */
+    children?: React.ReactNode
+}
 
 interface FormSectionProps {
     /** The group's heading (the fieldset's legend) */
