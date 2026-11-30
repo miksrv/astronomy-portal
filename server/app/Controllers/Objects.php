@@ -227,10 +227,7 @@ class Objects extends BaseApiController
             }
         }
 
-        // Save the catalog image
-        if (!empty($input['image'])) {
-            $input['image_file'] = $this->_saveCatalogImage($input['catalog_name'], $input['image']);
-        }
+        $image = $input['image'] ?? null;
         unset($input['image']);
 
         // What the editor looked up in SIMBAD from the form; without it the object is looked up below
@@ -245,6 +242,12 @@ class Objects extends BaseApiController
         $objectsModel = new ObjectsModel();
         if ($objectsModel->where('catalog_name', $input['catalog_name'])->withDeleted()->first()) {
             return $this->respondValidationErrors(['name' => lang('Objects.nameAlreadyExists')], null, 409);
+        }
+
+        // The image only after the name is known to be free: `<name>.png` of an existing object
+        // must not be overwritten by a create that is then refused
+        if (!empty($image)) {
+            $input['image_file'] = $this->_saveCatalogImage($input['catalog_name'], $image);
         }
 
         // Each category once, and only real ids: a duplicate would fail the insert below

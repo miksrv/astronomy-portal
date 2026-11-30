@@ -184,4 +184,21 @@ describe('EventForm', () => {
 
         await waitFor(() => expect(onDirtyChange).toHaveBeenLastCalledWith(true))
     })
+
+    // Saving a new cover refetches the event before the fields are saved: a failed save after
+    // that must leave the user's edits in the form, not the server's values
+    it('keeps unsaved edits when the same event is refetched', async () => {
+        const event = { id: 'event-1', title: 'Персеиды' }
+        const { container, rerender } = render(<EventForm initialData={event} />)
+        const title = () => container.querySelector('input[name="title"]') as HTMLInputElement
+
+        await waitFor(() => expect(title().value).toBe('Персеиды'))
+
+        fireEvent.change(title(), { target: { value: 'Геминиды' } })
+        rerender(<EventForm initialData={{ ...event, coverFileName: 'cover' }} />)
+        expect(title().value).toBe('Геминиды')
+
+        rerender(<EventForm initialData={{ id: 'event-2', title: 'Леониды' }} />)
+        await waitFor(() => expect(title().value).toBe('Леониды'))
+    })
 })

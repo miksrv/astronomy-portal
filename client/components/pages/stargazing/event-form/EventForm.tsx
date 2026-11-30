@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Controller, FieldErrors, useForm, useWatch } from 'react-hook-form'
 import { Button, Checkbox, Input, Message } from 'simple-react-ui-kit'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -115,8 +115,15 @@ export const EventForm: React.FC<EventFormProps> = ({
         }
     }
 
+    // Filled from the record once it arrives, and again only for another record: a refetch after
+    // a partial save (a new cover or file invalidates the record) must not wipe the unsaved edits
+    // Which record the form was filled from (`undefined` until the first fill; a new record has no key)
+    const syncedRecord = useRef<{ key?: string }>(undefined)
+
     useEffect(() => {
-        if (initialData) {
+        if (initialData && (!syncedRecord.current || syncedRecord.current.key !== initialData.id)) {
+            syncedRecord.current = { key: initialData.id }
+
             reset({
                 ...initialData,
                 date: toDateTimeLocalValue(initialData?.date?.date),
@@ -507,6 +514,7 @@ export const EventForm: React.FC<EventFormProps> = ({
                             }
                             previewSrc={coverSrc}
                             disabled={disabled}
+                            value={field.value}
                             onChange={field.onChange}
                             onBlur={field.onBlur}
                         />

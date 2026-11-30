@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect, useRef } from 'react'
 
 import Image from 'next/image'
 
@@ -14,6 +14,8 @@ interface ImageUploadFieldProps {
     /** Under the field: the formats, the size */
     hint?: string
     accept?: string
+    /** The file chosen in the form: when the form drops it (a reset), the input is cleared too */
+    value?: File
     disabled?: boolean
     onChange: (file?: File) => void
     onBlur?: () => void
@@ -22,7 +24,8 @@ interface ImageUploadFieldProps {
 /**
  * An image of a record (a photo, an event's cover): the one stored now and a file to replace it
  * with. A native file input can't be value-controlled (setting `value` to anything but '' throws),
- * so the chosen file lives in the form's state and the input stays uncontrolled.
+ * so the chosen file lives in the form's state and the input stays uncontrolled. Clearing it
+ * (`value = ''`) is allowed, so the input never shows a file the form no longer holds.
  */
 export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
     id,
@@ -31,41 +34,53 @@ export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
     previewSrc,
     hint,
     accept = 'image/png, image/gif, image/jpeg',
+    value,
     disabled,
     onChange,
     onBlur
-}) => (
-    <div className={styles.field}>
-        {!!previewSrc && (
-            <div className={styles.preview}>
-                <Image
-                    className={styles.image}
-                    src={previewSrc}
-                    fill={true}
-                    sizes={'(max-width: 768px) 100vw, 1200px'}
-                    alt={''}
-                />
-            </div>
-        )}
+}) => {
+    const inputRef = useRef<HTMLInputElement>(null)
 
-        <div>
-            <label
-                htmlFor={id}
-                className={styles.label}
-            >
-                {label}
-            </label>
-            <input
-                id={id}
-                name={name}
-                type={'file'}
-                accept={accept}
-                disabled={disabled}
-                className={styles.input}
-                onChange={(event) => onChange(event.target.files?.[0])}
-                onBlur={onBlur}
-            />
-            {!!hint && <p className={styles.hint}>{hint}</p>}
+    useEffect(() => {
+        if (!value && inputRef.current) {
+            inputRef.current.value = ''
+        }
+    }, [value])
+
+    return (
+        <div className={styles.field}>
+            {!!previewSrc && (
+                <div className={styles.preview}>
+                    <Image
+                        className={styles.image}
+                        src={previewSrc}
+                        fill={true}
+                        sizes={'(max-width: 768px) 100vw, 1200px'}
+                        alt={''}
+                    />
+                </div>
+            )}
+
+            <div>
+                <label
+                    htmlFor={id}
+                    className={styles.label}
+                >
+                    {label}
+                </label>
+                <input
+                    ref={inputRef}
+                    id={id}
+                    name={name}
+                    type={'file'}
+                    accept={accept}
+                    disabled={disabled}
+                    className={styles.input}
+                    onChange={(event) => onChange(event.target.files?.[0])}
+                    onBlur={onBlur}
+                />
+                {!!hint && <p className={styles.hint}>{hint}</p>}
+            </div>
         </div>
-    </div>
-)
+    )
+}

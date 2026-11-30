@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Controller, FieldErrors, useFieldArray, useForm } from 'react-hook-form'
 import { Button, Input, Message, Select } from 'simple-react-ui-kit'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -140,9 +140,16 @@ export const AstroPhotoForm: React.FC<AstroPhotoFormProps> = ({
 
     // Server data arrives a tick after mount (it's fetched by the parent page),
     // so the `defaultValues` above only cover the "create" case - re-sync the
-    // whole form once the real photo data shows up.
+    // whole form once the real photo data shows up. Only once per photo: a
+    // refetch after the fields were saved but the file failed must not wipe
+    // the chosen file and the unsaved edits
+    // Which record the form was filled from (`undefined` until the first fill; a new record has no key)
+    const syncedRecord = useRef<{ key?: string }>(undefined)
+
     useEffect(() => {
-        if (initialData) {
+        if (initialData && (!syncedRecord.current || syncedRecord.current.key !== initialData.id)) {
+            syncedRecord.current = { key: initialData.id }
+
             const initialFilterTypes = initialData.filters
                 ? (Object.keys(initialData.filters) as ApiModel.FilterTypes[])
                 : []
@@ -435,6 +442,7 @@ export const AstroPhotoForm: React.FC<AstroPhotoFormProps> = ({
                             previewSrc={
                                 initialData?.fileName ? createLargePhotoUrl(initialData as ApiModel.Photo) : undefined
                             }
+                            value={field.value}
                             disabled={isFormDisabled}
                             onChange={field.onChange}
                             onBlur={field.onBlur}

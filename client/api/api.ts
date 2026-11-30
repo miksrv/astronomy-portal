@@ -39,7 +39,14 @@ const baseQueryWithErrorTransform = (async (args, api, extraOptions) => {
         // fetchBaseQuery discards the transport-level HTTP status once we replace
         // `error` with just its `.data` below, so carry it forward explicitly -
         // the response body itself no longer repeats it (see ApiType.ResError).
-        const status = typeof rawError.status === 'number' ? rawError.status : undefined
+        // A body that isn't JSON (a proxy's HTML error page) keeps its HTTP status in
+        // `originalStatus`: an unknown page behind such a proxy is still a 404, not an outage.
+        const status =
+            typeof rawError.status === 'number'
+                ? rawError.status
+                : 'originalStatus' in rawError
+                  ? rawError.originalStatus
+                  : undefined
         return { ...result, error: { ...body, status } }
     }
     return result

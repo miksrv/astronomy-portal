@@ -316,6 +316,17 @@ class PushNotifications extends BaseApiController
                 $updateData['audience_event_id'] = $input['audienceEventId'];
             }
 
+            // An event campaign always names its event: without one it would go to everybody
+            if (
+                ($updateData['audience_type'] ?? $notification->audience_type) === 'event'
+                && array_key_exists('audience_event_id', $updateData)
+                && empty($updateData['audience_event_id'])
+            ) {
+                return $this->respondValidationErrors([
+                    'audienceEventId' => lang('PushNotifications.audienceEventIdRequired'),
+                ]);
+            }
+
             if (!empty($updateData)) {
                 $this->model->update($id, $updateData);
             }
@@ -654,6 +665,8 @@ class PushNotifications extends BaseApiController
                     'status'      => PushNotificationEntity::STATUS_SENDING,
                     'total_count' => $count,
                     'sent_at'     => Time::now()->toDateTimeString(),
+                    // The builder skips the model's timestamps
+                    'updated_at'  => Time::now()->toDateTimeString(),
                 ]);
 
             if ($db->affectedRows() !== 1) {

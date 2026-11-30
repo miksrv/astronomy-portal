@@ -607,6 +607,8 @@ class Mailings extends BaseApiController
                     'status'      => MailingEntity::STATUS_SENDING,
                     'total_count' => $count,
                     'sent_at'     => Time::now()->toDateTimeString(),
+                    // The builder skips the model's timestamps
+                    'updated_at'  => Time::now()->toDateTimeString(),
                 ]);
 
             if ($db->affectedRows() !== 1) {
