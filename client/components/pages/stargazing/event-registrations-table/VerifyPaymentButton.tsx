@@ -31,7 +31,15 @@ export const VerifyPaymentButton: React.FC<VerifyPaymentButtonProps> = ({ eventI
             </Button>
 
             {data && <div className={styles.verifyResult}>{data.message}</div>}
-            {error && <Message type={'error'}>{getErrorMessage(error)}</Message>}
+            {error && (
+                <Message type={'error'}>
+                    {getErrorMessage(error) ||
+                        t(
+                            'common.request-error',
+                            'Не удалось выполнить запрос. Проверьте соединение и попробуйте ещё раз.'
+                        )}
+                </Message>
+            )}
         </div>
     )
 }

@@ -135,7 +135,15 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onError }) => {
         <div className={styles.loginForm}>
             <p>{t('components.common.login-form.auth-description', 'Войдите по ссылке из письма или через сервис')}</p>
 
-            {magicLinkMessage && <Message type={'error'}>{magicLinkMessage}</Message>}
+            {magicLinkError && (
+                <Message type={'error'}>
+                    {magicLinkMessage ||
+                        t(
+                            'common.request-error',
+                            'Не удалось выполнить запрос. Проверьте соединение и попробуйте ещё раз.'
+                        )}
+                </Message>
+            )}
 
             <form
                 className={styles.emailRow}
@@ -169,7 +177,15 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onError }) => {
                 <span>{t('components.common.login-form.divider', 'или')}</span>
             </div>
 
-            {isError && <Message type={'error'}>{authErrorMessage || ''}</Message>}
+            {isError && (
+                <Message type={'error'}>
+                    {authErrorMessage ||
+                        t(
+                            'common.request-error',
+                            'Не удалось выполнить запрос. Проверьте соединение и попробуйте ещё раз.'
+                        )}
+                </Message>
+            )}
 
             <div className={styles.buttons}>
                 <Button
