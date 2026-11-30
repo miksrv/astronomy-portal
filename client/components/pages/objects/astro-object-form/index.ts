@@ -1,1 +1,1 @@
-export { AstroObjectForm, AstroObjectFormSkeleton, type AstroObjectFormType } from './AstroObjectForm'
+export { AstroObjectForm, type AstroObjectFormType } from './AstroObjectForm'

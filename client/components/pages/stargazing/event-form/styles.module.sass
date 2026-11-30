@@ -1,103 +1,17 @@
-@use '../../../../styles/mixins'
 @use '../../../../styles/variables' as variables
 
-.formSections
-    display: flex
-    flex-direction: column
-    gap: var(--space-4)
+// The layout of the form itself (groups, grid, hints, actions) is `components/common/form-layout`
 
-// Fields are laid out by the form; the kit sets no outer margins
-.formElement
-    margin-bottom: var(--space-3)
-
-.divider
-    margin: var(--space-4) 0
-    border: none
-    border-top: 1px solid var(--border)
-
-.sections
-    display: flex
-    flex-wrap: wrap
-    justify-content: space-between
-    align-items: flex-start
-    gap: var(--space-3)
-
-    & > div
-        flex: 1 1 200px
-        min-width: 0
-
-    @media only screen and (max-width: variables.$mobileMaxWidth)
-        flex-direction: column
-        align-items: stretch
-
-        & > div
-            flex-basis: auto
-            width: 100%
-
-.fieldWithHint
-    display: flex
-    flex-direction: column
-
-    .formElement
-        margin-bottom: var(--space-1)
-
-.hint
-    display: block
-    margin-bottom: var(--space-3)
-    font-size: var(--font-size-small)
-    line-height: 1.3
-    color: var(--text-color-secondary)
-
+// The address and "Найти по координатам" beside it, at the height of the field
 .addressRow
     display: flex
     align-items: flex-end
-    gap: var(--space-3)
-    margin-bottom: var(--space-3)
+    gap: var(--space-2)
 
-    .formElement
+    > :first-child
         flex: 1
-        margin-bottom: 0
+        min-width: 0
 
     @media only screen and (max-width: variables.$mobileMaxWidth)
         flex-direction: column
         align-items: stretch
-
-.locationSection
-    display: flex
-    align-items: flex-start
-    gap: var(--space-3)
-    margin-bottom: var(--space-3)
-
-    & > div
-        flex: 1 1 0
-        min-width: 0
-        width: 100%
-
-    @media only screen and (max-width: variables.$mobileMaxWidth)
-        flex-direction: column-reverse
-
-.coordsColumn
-    display: flex
-    flex-direction: column
-
-.addressColumn
-    display: flex
-    flex-direction: column
-
-.mapSection
-    margin-bottom: var(--space-3)
-
-.imageSection
-    flex-basis: 100%
-    width: 100%
-    margin-top: var(--space-3)
-    position: relative
-
-    .image
-        object-fit: cover
-        height: 500px !important
-        position: relative !important
-        border-radius: var(--radius-lg)
-
-.footer
-    +mixins.form-footer

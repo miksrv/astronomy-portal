@@ -116,7 +116,6 @@
             "reviews": "Participant reviews",
             "statistic-title": "Statistics",
             "guide-kicker": "Before the trip",
-            "save-error": "Save error",
             "edit-event": "Edit stargazing trip",
             "add-event": "Add stargazing trip",
             "title": "Stargazing trips",
@@ -201,7 +200,15 @@
                     "upload-cover": "Upload a cover:",
                     "end-after-start": "The event must end after it starts",
                     "registration-order": "Registration must open before it closes",
-                    "registration-before-event": "Registration must close no later than the date and time of the event"
+                    "registration-before-event": "Registration must close no later than the date and time of the event",
+                    "group-event": "Event",
+                    "group-time": "Date and time",
+                    "group-tickets": "Tickets",
+                    "group-registration": "Registration",
+                    "group-place": "Venue",
+                    "group-cover": "Cover",
+                    "description-hint": "The text on the event page. \"Preview\" shows it as visitors will see it",
+                    "coordinates-hint": "Type them in or move the marker on the map"
                 },
                 "event-media-filter": {
                     "label": "Filter by photographer",

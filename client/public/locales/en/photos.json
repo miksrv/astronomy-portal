@@ -3,9 +3,7 @@
         "pages": {
             "photos": {
                 "astro-photo-form": {
-                    "category": "Category",
                     "not-found": "Nothing found",
-                    "categories-placeholder": "Select one or more categories",
                     "objects": "Objects in the photo",
                     "objects-placeholder": "Select the objects that are in the photo",
                     "equipment": "Equipment",
@@ -26,7 +24,10 @@
                     "objects-required": "Select at least one object",
                     "equipments-required": "Select at least one piece of equipment",
                     "date-required": "Enter the processing date",
-                    "filters-required": "Add at least one filter"
+                    "filters-required": "Add at least one filter",
+                    "group-subject": "What is in the photo",
+                    "group-shooting": "Shooting",
+                    "group-file": "Photo file"
                 },
                 "photo-annotations": {
                     "compass": "North and east on the picture"
@@ -151,8 +152,7 @@
         },
         "photos-form": {
             "edit-title": "Editing the photo",
-            "add-title": "Adding a photo",
-            "save-error": "Could not save"
+            "add-title": "Adding a photo"
         },
         "photos": {
             "stat-photos": "photos in the gallery",

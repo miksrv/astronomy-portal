@@ -1,12 +1,22 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { Controller, FieldErrors, useFieldArray, useForm } from 'react-hook-form'
-import { Button, Container, Input, Select } from 'simple-react-ui-kit'
+import { Button, Input, Message, Select } from 'simple-react-ui-kit'
 import { zodResolver } from '@hookform/resolvers/zod'
 
-import Image from 'next/image'
 import { useTranslation } from 'next-i18next/pages'
 
 import { API, ApiModel } from '@/api'
+import { CategoriesSelect } from '@/components/common/categories-select'
+import {
+    FormActions,
+    FormField,
+    FormGrid,
+    FormLayout,
+    FormSection,
+    numberFieldValue,
+    parseNumberField
+} from '@/components/common/form-layout'
+import { ImageUploadField } from '@/components/common/image-upload-field'
 import { DateTimeInput } from '@/components/ui/date-time-input'
 import useApiFormError from '@/hooks/useApiFormError'
 import useScrollToApiFieldErrors from '@/hooks/useScrollToApiFieldErrors'
@@ -32,6 +42,8 @@ interface AstroPhotoFormProps {
     error?: unknown
     onSubmit?: (formData?: AstroPhotoFormType) => void
     onCancel?: () => void
+    /** The form differs from what was loaded (or, for a new photo, from empty) */
+    onDirtyChange?: (dirty: boolean) => void
 }
 
 interface AstroPhotoFilterFormValue {
@@ -53,14 +65,19 @@ interface AstroPhotoFormValues {
     upload?: File
 }
 
-export const AstroPhotoForm: React.FC<AstroPhotoFormProps> = ({ disabled, initialData, error, onSubmit, onCancel }) => {
+export const AstroPhotoForm: React.FC<AstroPhotoFormProps> = ({
+    disabled,
+    initialData,
+    error,
+    onSubmit,
+    onCancel,
+    onDirtyChange
+}) => {
     const { t } = useTranslation()
 
     const [selectedFilter, setSelectedFilter] = useState<ApiModel.FilterTypes>()
 
     const { data: objectsListData, isLoading: objectsListLoading } = API.useObjectsGetListQuery()
-
-    const { data: categoriesListData, isLoading: categoriesListLoading } = API.useCategoriesGetListQuery()
 
     const { data: equipmentListData, isLoading: equipmentListLoading } = API.useEquipmentsGetListQuery()
 
@@ -72,7 +89,7 @@ export const AstroPhotoForm: React.FC<AstroPhotoFormProps> = ({ disabled, initia
         reset,
         setValue,
         setError,
-        formState: { errors, isSubmitting }
+        formState: { errors, isSubmitting, isDirty }
     } = useForm<AstroPhotoFormValues>({
         resolver: zodResolver(photoSchema),
         // Not `mode: 'onChange'` + gating the button on `isValid`: with a
@@ -94,9 +111,20 @@ export const AstroPhotoForm: React.FC<AstroPhotoFormProps> = ({ disabled, initia
 
     const { fields, append, remove } = useFieldArray({ control, name: 'filters' })
 
-    const { fieldErrors } = useApiFormError(error)
+    const { message, fieldErrors } = useApiFormError(error)
     useSyncApiFieldErrors(fieldErrors, setError)
     useScrollToApiFieldErrors(fieldErrors)
+
+    // An error with no field to show it on (the server, the network, the file upload) goes above the actions
+    const formError =
+        error && !Object.keys(fieldErrors).length
+            ? message ||
+              t('common.request-error', 'Не удалось выполнить запрос. Проверьте соединение и попробуйте ещё раз.')
+            : undefined
+
+    useEffect(() => {
+        onDirtyChange?.(isDirty)
+    }, [isDirty, onDirtyChange])
 
     const addedFilterTypes = fields.map((field) => field.filter)
     const availableFilters = FILTER_KEYS.filter((filter) => !addedFilterTypes.includes(filter))
@@ -162,246 +190,239 @@ export const AstroPhotoForm: React.FC<AstroPhotoFormProps> = ({ disabled, initia
     }
 
     return (
-        <Container>
-            <form
-                className={styles.form}
-                onSubmit={handleSubmit(onValidSubmit, onInvalidSubmit)}
-                noValidate={true}
+        <FormLayout onSubmit={handleSubmit(onValidSubmit, onInvalidSubmit)}>
+            <FormSection
+                title={t('components.pages.photos.astro-photo-form.group-subject', 'Что на снимке')}
+                disabled={isFormDisabled}
             >
-                <Controller
-                    name={'categories'}
-                    control={control}
-                    render={({ field, fieldState }) => (
-                        <Select<number>
-                            data-testid={'categories'}
-                            multiple={true}
-                            required={true}
-                            closeOnSelect={true}
-                            disabled={isFormDisabled}
-                            className={styles.formElement}
-                            label={t('components.pages.photos.astro-photo-form.category', 'Категория')}
-                            notFoundCaption={t(
-                                'components.pages.photos.astro-photo-form.not-found',
-                                'Ничего не найдено'
-                            )}
-                            placeholder={t(
-                                'components.pages.photos.astro-photo-form.categories-placeholder',
-                                'Выберите одну или несколько категорий'
-                            )}
-                            loading={categoriesListLoading}
-                            value={field.value}
-                            error={fieldState.error?.message}
-                            options={categoriesListData?.items?.map((item) => ({
-                                key: item.id,
-                                value: item.title
-                            }))}
-                            onSelect={(values) => field.onChange(values?.map(({ key }) => key) ?? [])}
-                        />
-                    )}
-                />
-
-                <Controller
-                    name={'objects'}
-                    control={control}
-                    render={({ field, fieldState }) => (
-                        <Select<string>
-                            data-testid={'objects'}
-                            multiple={true}
-                            required={true}
-                            closeOnSelect={true}
-                            disabled={isFormDisabled}
-                            className={styles.formElement}
-                            label={t('components.pages.photos.astro-photo-form.objects', 'Объекты на фотографии')}
-                            notFoundCaption={t(
-                                'components.pages.photos.astro-photo-form.not-found',
-                                'Ничего не найдено'
-                            )}
-                            placeholder={t(
-                                'components.pages.photos.astro-photo-form.objects-placeholder',
-                                'Выберите объекты, которые есть на фотографии'
-                            )}
-                            loading={objectsListLoading}
-                            value={field.value}
-                            error={fieldState.error?.message}
-                            options={objectsListData?.items?.map((item) => ({
-                                key: item.name,
-                                value: formatObjectName(item.name)
-                            }))}
-                            onSelect={(values) => field.onChange(values?.map(({ key }) => key) ?? [])}
-                        />
-                    )}
-                />
-
-                <Controller
-                    name={'equipments'}
-                    control={control}
-                    render={({ field, fieldState }) => (
-                        <Select<number>
-                            data-testid={'equipments'}
-                            multiple={true}
-                            required={true}
-                            disabled={isFormDisabled}
-                            className={styles.fullRow}
-                            label={t('components.pages.photos.astro-photo-form.equipment', 'Оборудование')}
-                            notFoundCaption={t(
-                                'components.pages.photos.astro-photo-form.not-found',
-                                'Ничего не найдено'
-                            )}
-                            placeholder={t(
-                                'components.pages.photos.astro-photo-form.equipment-placeholder',
-                                'Выберите астрономическое оборудование'
-                            )}
-                            loading={equipmentListLoading}
-                            value={field.value}
-                            error={fieldState.error?.message}
-                            options={equipmentListData?.items?.map((item) => ({
-                                key: item.id,
-                                value: [item.brand, item.model].filter(Boolean).join(' ')
-                            }))}
-                            onSelect={(values) => field.onChange(values?.map(({ key }) => key) ?? [])}
-                        />
-                    )}
-                />
-
-                <EquipmentPresets
-                    onSelect={(equipments) =>
-                        setValue('equipments', equipments, { shouldValidate: true, shouldDirty: true })
-                    }
-                />
-
-                <Controller
-                    name={'date'}
-                    control={control}
-                    render={({ field, fieldState }) => (
-                        <DateTimeInput
-                            mode={'date'}
-                            required={true}
-                            disabled={isFormDisabled}
-                            className={styles.formElement}
-                            testId={'date'}
-                            label={t('components.pages.photos.astro-photo-form.processing-date', 'Дата обработки')}
-                            value={field.value}
-                            error={fieldState.error?.message}
-                            onChange={field.onChange}
-                        />
-                    )}
-                />
-
-                <div className={`${styles.addFilter} ${styles.fullRow}`}>
-                    <Select<ApiModel.FilterTypes>
-                        data-testid={'filters'}
-                        label={t('components.pages.photos.astro-photo-form.shooting-params', 'Параметры съемки')}
-                        placeholder={t('components.pages.photos.astro-photo-form.add-filter', 'Добавить фильтр')}
-                        value={selectedFilter}
-                        disabled={isFormDisabled}
-                        className={styles.filtersDropdown}
-                        error={errors.filters?.message}
-                        onSelect={(value) => setSelectedFilter(value?.[0]?.key)}
-                        options={availableFilters?.map((filter) => ({
-                            key: filter,
-                            value: filter
-                        }))}
-                    />
-
-                    <Button
-                        type={'button'}
-                        icon={'PlusCircle'}
-                        size={'medium'}
-                        aria-label={t('components.pages.photos.astro-photo-form.add-filter', 'Добавить фильтр')}
-                        disabled={!selectedFilter || isFormDisabled}
-                        onClick={handleAddFilter}
-                    />
-                </div>
-
-                <div className={`${styles.filterList} ${styles.fullRow}`}>
-                    {fields.map((field, index) => (
-                        <div
-                            key={field.id}
-                            className={styles.filterItem}
-                        >
-                            <span
-                                className={styles.filterChip}
-                                style={{ backgroundColor: getFilterColor(field.filter) }}
-                            >
-                                {field.filter}
-                            </span>
-
-                            <Controller
-                                name={`filters.${index}.frames`}
-                                control={control}
-                                render={({ field: framesField, fieldState }) => (
-                                    <Input
-                                        {...framesField}
-                                        disabled={isFormDisabled}
-                                        type={'number'}
-                                        placeholder={t(
-                                            'components.pages.photos.astro-photo-form.frames',
-                                            'Количество кадров'
-                                        )}
-                                        aria-label={`${field.filter}: ${t('components.pages.photos.astro-photo-form.frames-aria', 'количество кадров')}`}
-                                        value={Number.isNaN(framesField.value) ? '' : framesField.value}
-                                        error={fieldState.error?.message}
-                                        onChange={(e) => framesField.onChange(parseFloat(e.target.value))}
-                                    />
-                                )}
-                            />
-
-                            <Controller
-                                name={`filters.${index}.exposure`}
-                                control={control}
-                                render={({ field: exposureField, fieldState }) => (
-                                    <Input
-                                        {...exposureField}
-                                        disabled={isFormDisabled}
-                                        type={'number'}
-                                        placeholder={t(
-                                            'components.pages.photos.astro-photo-form.exposure',
-                                            'Выдержка (минут)'
-                                        )}
-                                        aria-label={`${field.filter}: ${t('components.pages.photos.astro-photo-form.exposure-aria', 'выдержка (минут)')}`}
-                                        value={Number.isNaN(exposureField.value) ? '' : exposureField.value}
-                                        error={fieldState.error?.message}
-                                        onChange={(e) => exposureField.onChange(parseFloat(e.target.value))}
-                                    />
-                                )}
-                            />
-
-                            <Button
-                                type={'button'}
-                                icon={'Close'}
-                                mode={'outline'}
-                                aria-label={`${t('components.pages.photos.astro-photo-form.remove-filter', 'Удалить фильтр')} ${field.filter}`}
+                <FormGrid>
+                    <Controller
+                        name={'categories'}
+                        control={control}
+                        render={({ field, fieldState }) => (
+                            <CategoriesSelect
+                                value={field.value}
+                                error={fieldState.error?.message}
                                 disabled={isFormDisabled}
-                                onClick={() => remove(index)}
+                                onChange={field.onChange}
                             />
-                        </div>
-                    ))}
-                </div>
+                        )}
+                    />
 
-                {!!initialData?.fileName && (
-                    <div className={`${styles.imageSection} ${styles.fullRow}`}>
-                        <Image
-                            className={styles.image}
-                            src={createLargePhotoUrl(initialData as ApiModel.Photo)}
-                            fill={true}
-                            alt={''}
+                    <Controller
+                        name={'objects'}
+                        control={control}
+                        render={({ field, fieldState }) => (
+                            <Select<string>
+                                data-testid={'objects'}
+                                multiple={true}
+                                required={true}
+                                closeOnSelect={true}
+                                disabled={isFormDisabled}
+                                label={t('components.pages.photos.astro-photo-form.objects', 'Объекты на фотографии')}
+                                notFoundCaption={t(
+                                    'components.pages.photos.astro-photo-form.not-found',
+                                    'Ничего не найдено'
+                                )}
+                                placeholder={t(
+                                    'components.pages.photos.astro-photo-form.objects-placeholder',
+                                    'Выберите объекты, которые есть на фотографии'
+                                )}
+                                loading={objectsListLoading}
+                                value={field.value}
+                                error={fieldState.error?.message}
+                                options={objectsListData?.items?.map((item) => ({
+                                    key: item.name,
+                                    value: formatObjectName(item.name)
+                                }))}
+                                onSelect={(values) => field.onChange(values?.map(({ key }) => key) ?? [])}
+                            />
+                        )}
+                    />
+                </FormGrid>
+            </FormSection>
+
+            <FormSection
+                title={t('components.pages.photos.astro-photo-form.group-shooting', 'Съёмка')}
+                disabled={isFormDisabled}
+            >
+                <FormGrid>
+                    <FormField fullRow={true}>
+                        <Controller
+                            name={'equipments'}
+                            control={control}
+                            render={({ field, fieldState }) => (
+                                <Select<number>
+                                    data-testid={'equipments'}
+                                    multiple={true}
+                                    required={true}
+                                    disabled={isFormDisabled}
+                                    label={t('components.pages.photos.astro-photo-form.equipment', 'Оборудование')}
+                                    notFoundCaption={t(
+                                        'components.pages.photos.astro-photo-form.not-found',
+                                        'Ничего не найдено'
+                                    )}
+                                    placeholder={t(
+                                        'components.pages.photos.astro-photo-form.equipment-placeholder',
+                                        'Выберите астрономическое оборудование'
+                                    )}
+                                    loading={equipmentListLoading}
+                                    value={field.value}
+                                    error={fieldState.error?.message}
+                                    options={equipmentListData?.items?.map((item) => ({
+                                        key: item.id,
+                                        value: [item.brand, item.model].filter(Boolean).join(' ')
+                                    }))}
+                                    onSelect={(values) => field.onChange(values?.map(({ key }) => key) ?? [])}
+                                />
+                            )}
                         />
-                    </div>
-                )}
 
+                        <EquipmentPresets
+                            onSelect={(equipments) =>
+                                setValue('equipments', equipments, { shouldValidate: true, shouldDirty: true })
+                            }
+                        />
+                    </FormField>
+
+                    <Controller
+                        name={'date'}
+                        control={control}
+                        render={({ field, fieldState }) => (
+                            <DateTimeInput
+                                mode={'date'}
+                                required={true}
+                                disabled={isFormDisabled}
+                                testId={'date'}
+                                label={t('components.pages.photos.astro-photo-form.processing-date', 'Дата обработки')}
+                                value={field.value}
+                                error={fieldState.error?.message}
+                                onChange={field.onChange}
+                            />
+                        )}
+                    />
+
+                    <FormField fullRow={true}>
+                        <div className={styles.filters}>
+                            <div className={styles.addFilter}>
+                                <Select<ApiModel.FilterTypes>
+                                    data-testid={'filters'}
+                                    label={t(
+                                        'components.pages.photos.astro-photo-form.shooting-params',
+                                        'Параметры съемки'
+                                    )}
+                                    placeholder={t(
+                                        'components.pages.photos.astro-photo-form.add-filter',
+                                        'Добавить фильтр'
+                                    )}
+                                    value={selectedFilter}
+                                    disabled={isFormDisabled}
+                                    className={styles.filtersDropdown}
+                                    error={errors.filters?.message}
+                                    onSelect={(value) => setSelectedFilter(value?.[0]?.key)}
+                                    options={availableFilters?.map((filter) => ({
+                                        key: filter,
+                                        value: filter
+                                    }))}
+                                />
+
+                                <Button
+                                    type={'button'}
+                                    icon={'PlusCircle'}
+                                    size={'medium'}
+                                    aria-label={t(
+                                        'components.pages.photos.astro-photo-form.add-filter',
+                                        'Добавить фильтр'
+                                    )}
+                                    disabled={!selectedFilter || isFormDisabled}
+                                    onClick={handleAddFilter}
+                                />
+                            </div>
+
+                            <div className={styles.filterList}>
+                                {fields.map((field, index) => (
+                                    <div
+                                        key={field.id}
+                                        className={styles.filterItem}
+                                    >
+                                        <span
+                                            className={styles.filterChip}
+                                            style={{ backgroundColor: getFilterColor(field.filter) }}
+                                        >
+                                            {field.filter}
+                                        </span>
+
+                                        <Controller
+                                            name={`filters.${index}.frames`}
+                                            control={control}
+                                            render={({ field: framesField, fieldState }) => (
+                                                <Input
+                                                    {...framesField}
+                                                    disabled={isFormDisabled}
+                                                    type={'number'}
+                                                    placeholder={t(
+                                                        'components.pages.photos.astro-photo-form.frames',
+                                                        'Количество кадров'
+                                                    )}
+                                                    aria-label={`${field.filter}: ${t('components.pages.photos.astro-photo-form.frames-aria', 'количество кадров')}`}
+                                                    value={numberFieldValue(framesField.value)}
+                                                    error={fieldState.error?.message}
+                                                    onChange={(event) => framesField.onChange(parseNumberField(event))}
+                                                />
+                                            )}
+                                        />
+
+                                        <Controller
+                                            name={`filters.${index}.exposure`}
+                                            control={control}
+                                            render={({ field: exposureField, fieldState }) => (
+                                                <Input
+                                                    {...exposureField}
+                                                    disabled={isFormDisabled}
+                                                    type={'number'}
+                                                    placeholder={t(
+                                                        'components.pages.photos.astro-photo-form.exposure',
+                                                        'Выдержка (минут)'
+                                                    )}
+                                                    aria-label={`${field.filter}: ${t('components.pages.photos.astro-photo-form.exposure-aria', 'выдержка (минут)')}`}
+                                                    value={numberFieldValue(exposureField.value)}
+                                                    error={fieldState.error?.message}
+                                                    onChange={(event) =>
+                                                        exposureField.onChange(parseNumberField(event))
+                                                    }
+                                                />
+                                            )}
+                                        />
+
+                                        <Button
+                                            type={'button'}
+                                            icon={'Close'}
+                                            mode={'outline'}
+                                            aria-label={`${t('components.pages.photos.astro-photo-form.remove-filter', 'Удалить фильтр')} ${field.filter}`}
+                                            disabled={isFormDisabled}
+                                            onClick={() => remove(index)}
+                                        />
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </FormField>
+                </FormGrid>
+            </FormSection>
+
+            <FormSection
+                title={t('components.pages.photos.astro-photo-form.group-file', 'Файл снимка')}
+                disabled={isFormDisabled}
+            >
                 <Controller
                     name={'upload'}
                     control={control}
-                    render={({ field: { value: _value, onChange, ...restField } }) => (
-                        // Native file inputs can't be value-controlled (setting `value` on
-                        // one to anything but '' throws), so `value` is intentionally
-                        // dropped from the spread and the input stays uncontrolled.
-                        <div className={styles.fullRow}>
-                            <label
-                                htmlFor={'astroPhotoUpload'}
-                                className={styles.formLabel}
-                            >
-                                {initialData?.fileName
+                    render={({ field }) => (
+                        <ImageUploadField
+                            id={'astroPhotoUpload'}
+                            name={field.name}
+                            label={
+                                initialData?.fileName
                                     ? t(
                                           'components.pages.photos.astro-photo-form.replace-photo',
                                           'Заменить фотографию:'
@@ -409,47 +430,48 @@ export const AstroPhotoForm: React.FC<AstroPhotoFormProps> = ({ disabled, initia
                                     : t(
                                           'components.pages.photos.astro-photo-form.upload-photo',
                                           'Загрузить фотографию:'
-                                      )}
-                            </label>
-                            <input
-                                {...restField}
-                                id={'astroPhotoUpload'}
-                                onChange={(e) => onChange(e.target.files?.[0])}
-                                type={'file'}
-                                disabled={isFormDisabled}
-                                className={styles.fileInput}
-                                accept={'image/png, image/gif, image/jpeg'}
-                            />
-                        </div>
+                                      )
+                            }
+                            previewSrc={
+                                initialData?.fileName ? createLargePhotoUrl(initialData as ApiModel.Photo) : undefined
+                            }
+                            disabled={isFormDisabled}
+                            onChange={field.onChange}
+                            onBlur={field.onBlur}
+                        />
                     )}
                 />
+            </FormSection>
 
-                <div className={styles.footer}>
-                    <Button
-                        type={'button'}
-                        mode={'outline'}
-                        label={t('common.cancel', 'Отмена')}
-                        disabled={isFormDisabled}
-                        onClick={onCancel}
-                    />
+            {formError && <Message type={'error'}>{formError}</Message>}
 
-                    <Button
-                        type={'submit'}
-                        mode={'primary'}
-                        label={t('common.save', 'Сохранить')}
-                        loading={isSubmitting}
-                        disabled={isFormDisabled}
-                    />
-                </div>
-            </form>
-        </Container>
+            <FormActions>
+                <Button
+                    type={'button'}
+                    mode={'outline'}
+                    label={t('common.cancel', 'Отмена')}
+                    disabled={isSubmitting}
+                    onClick={onCancel}
+                />
+
+                <Button
+                    type={'submit'}
+                    mode={'primary'}
+                    label={t('common.save', 'Сохранить')}
+                    loading={isSubmitting || (!!disabled && isDirty)}
+                    disabled={isFormDisabled}
+                />
+            </FormActions>
+        </FormLayout>
     )
 }
 
-const EquipmentPresets: React.FC<{
+interface EquipmentPresetsProps {
     onSelect: (equipments: number[]) => void
-}> = ({ onSelect }) => (
-    <div className={`${styles.presets} ${styles.fullRow}`}>
+}
+
+const EquipmentPresets: React.FC<EquipmentPresetsProps> = ({ onSelect }) => (
+    <div className={styles.presets}>
         {equipmentPresets.map((preset) => (
             <Button
                 key={preset.name}

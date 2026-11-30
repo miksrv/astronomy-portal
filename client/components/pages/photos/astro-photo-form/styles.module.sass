@@ -1,25 +1,13 @@
 @use '../../../../styles/variables' as variables
-@use '../../../../styles/mixins'
 @use '../../../../styles/typography' as type
 
-// Two columns of fields on wide screens (DESIGN.md → Forms)
-.form
-    display: grid
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr))
-    gap: var(--space-4)
-    align-items: start
+// The layout of the form itself (groups, grid, hints, actions) is `components/common/form-layout`
 
-.fullRow
-    grid-column: 1 / -1
-
-.formElement
-    margin: 0
-
-.formLabel
-    +type.secondary
-    font-weight: var(--font-weight-medium)
-    display: block
-    margin-bottom: var(--space-1)
+// The filter to add, and under it the filters added with their frames and exposure
+.filters
+    display: flex
+    flex-direction: column
+    gap: var(--space-2)
 
 .addFilter
     display: flex
@@ -64,52 +52,8 @@
     font-weight: var(--font-weight-semibold)
     text-align: center
 
-.imageSection
-    position: relative
-    aspect-ratio: 16 / 9
-    max-height: 420px
-    overflow: hidden
-    border-radius: var(--radius-lg)
-    background: var(--surface-2)
-
-    .image
-        object-fit: cover
-
-.fileInput
-    +type.body
-    max-width: 100%
-
-    &::file-selector-button
-        margin-right: var(--space-3)
-        padding: 0 var(--space-3)
-        height: 36px
-        border: 1px solid var(--border-strong)
-        border-radius: var(--radius-md)
-        background: var(--surface-2)
-        color: var(--text-color-primary)
-        font: inherit
-        cursor: pointer
-
-    &:focus-visible
-        outline: var(--focus-outline)
-
 .presets
     display: flex
     flex-wrap: wrap
     gap: var(--space-1) var(--space-2)
-    margin-top: calc(var(--space-2) * -1)
-
-// Actions: cancel first, primary last, right-aligned
-.footer
-    grid-column: 1 / -1
-    display: flex
-    justify-content: flex-end
-    gap: var(--space-2)
-    padding-top: var(--space-4)
-    border-top: 1px solid var(--border)
-
-    @media only screen and (max-width: variables.$mobileMaxWidth)
-        flex-direction: column-reverse
-
-        & > *
-            width: 100%
+    margin-top: var(--space-1)

@@ -1,14 +1,16 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { Controller, FieldErrors, useForm, useWatch } from 'react-hook-form'
-import { Button, Checkbox, Container, Input, TextArea } from 'simple-react-ui-kit'
+import { Button, Checkbox, Input, Message } from 'simple-react-ui-kit'
 import { zodResolver } from '@hookform/resolvers/zod'
 
-import Image from 'next/image'
 import { useTranslation } from 'next-i18next/pages'
 
 import { ApiModel, ApiType } from '@/api'
 import { hosts } from '@/api/constants'
 import { DEFAULT_EVENT_COORDINATES, EventMap } from '@/components/common/event-map'
+import { FormActions, FormField, FormGrid, FormLayout, FormSection } from '@/components/common/form-layout'
+import { ImageUploadField } from '@/components/common/image-upload-field'
+import { MarkdownEditor } from '@/components/common/markdown-editor'
 import { DateTimeInput } from '@/components/ui/date-time-input'
 import useApiFormError from '@/hooks/useApiFormError'
 import useScrollToApiFieldErrors from '@/hooks/useScrollToApiFieldErrors'
@@ -32,9 +34,18 @@ interface EventFormProps {
     error?: unknown
     onSubmit?: (formData?: EventFormType) => void
     onCancel?: () => void
+    /** The form differs from what was loaded (or, for a new event, from its defaults) */
+    onDirtyChange?: (dirty: boolean) => void
 }
 
-export const EventForm: React.FC<EventFormProps> = ({ disabled, initialData, error, onSubmit, onCancel }) => {
+export const EventForm: React.FC<EventFormProps> = ({
+    disabled,
+    initialData,
+    error,
+    onSubmit,
+    onCancel,
+    onDirtyChange
+}) => {
     const { t } = useTranslation()
     const [isGeocoding, setIsGeocoding] = useState(false)
     const eventFormSchema = useMemo(() => createEventFormSchema(t), [t])
@@ -46,7 +57,7 @@ export const EventForm: React.FC<EventFormProps> = ({ disabled, initialData, err
         getValues,
         setValue,
         setError,
-        formState: { errors }
+        formState: { isDirty }
     } = useForm<EventFormType>({
         resolver: zodResolver(eventFormSchema),
         // Prefill sensible defaults for a brand-new event. In edit mode the
@@ -67,13 +78,24 @@ export const EventForm: React.FC<EventFormProps> = ({ disabled, initialData, err
     // Server-side validation errors (field name -> message), synced into RHF
     // so they show up next to the matching input just like client-side
     // (zod) errors, instead of only in a generic banner.
-    const { fieldErrors } = useApiFormError(error)
+    const { message, fieldErrors } = useApiFormError(error)
     useSyncApiFieldErrors(fieldErrors, setError)
     useScrollToApiFieldErrors(fieldErrors, DATE_FIELD_ALIASES)
 
+    // An error with no field to show it on (the server, the network, the cover upload) goes above the actions
+    const formError =
+        error && !Object.keys(fieldErrors).length
+            ? message ||
+              t('common.request-error', 'Не удалось выполнить запрос. Проверьте соединение и попробуйте ещё раз.')
+            : undefined
+
+    useEffect(() => {
+        onDirtyChange?.(isDirty)
+    }, [isDirty, onDirtyChange])
+
     const handleMapChange = ({ latitude, longitude }: { latitude: number; longitude: number }) => {
-        setValue('latitude', latitude.toFixed(7))
-        setValue('longitude', longitude.toFixed(7))
+        setValue('latitude', latitude.toFixed(7), { shouldDirty: true })
+        setValue('longitude', longitude.toFixed(7), { shouldDirty: true })
     }
 
     const handleFindAddress = async () => {
@@ -86,7 +108,7 @@ export const EventForm: React.FC<EventFormProps> = ({ disabled, initialData, err
             const address = await reverseGeocode(latitude, longitude)
 
             if (address) {
-                setValue('address', address)
+                setValue('address', address, { shouldDirty: true })
             }
         } finally {
             setIsGeocoding(false)
@@ -112,6 +134,11 @@ export const EventForm: React.FC<EventFormProps> = ({ disabled, initialData, err
 
     const requiresRegistration = formValues.requiresRegistration ?? true
 
+    const coverSrc =
+        initialData?.coverFileName && initialData?.coverFileExt
+            ? `${hosts.stargazing}${initialData.id}/${initialData.coverFileName}.${initialData.coverFileExt}`
+            : undefined
+
     const onFormSubmit = (data: EventFormType) => {
         onSubmit?.(data)
     }
@@ -125,58 +152,65 @@ export const EventForm: React.FC<EventFormProps> = ({ disabled, initialData, err
     }
 
     return (
-        <form
-            className={styles.formSections}
-            onSubmit={handleSubmit(onFormSubmit, onFormInvalid)}
-            noValidate={true}
-        >
-            <Container>
-                <Controller
-                    name={'title'}
-                    control={control}
-                    render={({ field }) => (
-                        <Input
-                            {...field}
-                            required={true}
-                            disabled={disabled}
-                            className={styles.formElement}
-                            type={'input'}
-                            label={t('components.pages.stargazing.event-form.title', 'Заголовок')}
-                            error={errors.title?.message}
-                        />
-                    )}
-                />
+        <FormLayout onSubmit={handleSubmit(onFormSubmit, onFormInvalid)}>
+            <FormSection
+                title={t('components.pages.stargazing.event-form.group-event', 'Мероприятие')}
+                disabled={disabled}
+            >
+                <FormGrid columns={1}>
+                    <Controller
+                        name={'title'}
+                        control={control}
+                        render={({ field, fieldState }) => (
+                            <Input
+                                {...field}
+                                required={true}
+                                disabled={disabled}
+                                type={'input'}
+                                label={t('components.pages.stargazing.event-form.title', 'Заголовок')}
+                                error={fieldState.error?.message}
+                            />
+                        )}
+                    />
 
-                <Controller
-                    name={'content'}
-                    control={control}
-                    render={({ field }) => (
-                        <TextArea
-                            {...field}
-                            disabled={disabled}
-                            className={styles.formElement}
-                            label={t('components.pages.stargazing.event-form.description', 'Описание')}
-                            autoResize={true}
-                            error={errors.content?.message}
-                            style={{ width: '100%' }}
-                        />
-                    )}
-                />
-                <hr className={styles.divider} />
+                    <Controller
+                        name={'content'}
+                        control={control}
+                        render={({ field, fieldState }) => (
+                            <MarkdownEditor
+                                name={field.name}
+                                value={field.value ?? ''}
+                                disabled={disabled}
+                                label={t('components.pages.stargazing.event-form.description', 'Описание')}
+                                hint={t(
+                                    'components.pages.stargazing.event-form.description-hint',
+                                    'Текст на странице астровыезда. «Просмотр» показывает его так, как увидят посетители'
+                                )}
+                                error={fieldState.error?.message}
+                                onChange={field.onChange}
+                                onBlur={field.onBlur}
+                            />
+                        )}
+                    />
+                </FormGrid>
+            </FormSection>
 
-                <div className={styles.sections}>
+            <FormSection
+                title={t('components.pages.stargazing.event-form.group-time', 'Дата и время')}
+                disabled={disabled}
+            >
+                <FormGrid>
                     <Controller
                         name={'date'}
                         control={control}
-                        render={({ field }) => (
+                        render={({ field, fieldState }) => (
                             <DateTimeInput
-                                required={true}
-                                disabled={disabled}
                                 testId={'date'}
-                                className={styles.formElement}
                                 label={t('components.pages.stargazing.event-form.start', 'Начало')}
                                 value={field.value}
-                                error={errors.date?.message}
+                                error={fieldState.error?.message}
+                                required={true}
+                                disabled={disabled}
                                 hint={t(
                                     'components.pages.stargazing.event-form.orenburg-time-hint',
                                     'по Оренбургскому времени'
@@ -189,15 +223,14 @@ export const EventForm: React.FC<EventFormProps> = ({ disabled, initialData, err
                     <Controller
                         name={'endDate'}
                         control={control}
-                        render={({ field }) => (
+                        render={({ field, fieldState }) => (
                             <DateTimeInput
-                                disabled={disabled}
                                 testId={'end-date'}
-                                className={styles.formElement}
                                 label={t('components.pages.stargazing.event-form.end', 'Окончание')}
                                 value={field.value}
+                                error={fieldState.error?.message}
+                                disabled={disabled}
                                 minDate={toDatePart(formValues.date)}
-                                error={errors.endDate?.message}
                                 hint={t(
                                     'components.pages.stargazing.event-form.end-hint',
                                     'необязательно, по Оренбургскому времени'
@@ -206,126 +239,129 @@ export const EventForm: React.FC<EventFormProps> = ({ disabled, initialData, err
                             />
                         )}
                     />
-                </div>
-                <hr className={styles.divider} />
+                </FormGrid>
+            </FormSection>
 
-                <div className={styles.sections}>
-                    <div className={styles.fieldWithHint}>
-                        <Controller
-                            name={'tickets'}
-                            control={control}
-                            render={({ field }) => (
+            <FormSection
+                title={t('components.pages.stargazing.event-form.group-tickets', 'Билеты')}
+                disabled={disabled}
+            >
+                <FormGrid columns={3}>
+                    <Controller
+                        name={'tickets'}
+                        control={control}
+                        render={({ field, fieldState }) => (
+                            <FormField
+                                error={fieldState.error}
+                                hint={t(
+                                    'components.pages.stargazing.event-form.tickets-hint',
+                                    'Считается только по взрослым'
+                                )}
+                            >
                                 <Input
                                     {...field}
                                     required={true}
                                     disabled={disabled}
-                                    className={styles.formElement}
                                     type={'number'}
                                     label={t(
                                         'components.pages.stargazing.event-form.tickets',
                                         'Количество доступных мест'
                                     )}
-                                    error={errors.tickets?.message}
+                                    error={fieldState.error?.message}
                                 />
-                            )}
-                        />
-                        {!errors.tickets && (
-                            <small className={styles.hint}>
-                                {t(
-                                    'components.pages.stargazing.event-form.tickets-hint',
-                                    'Считается только по взрослым'
-                                )}
-                            </small>
+                            </FormField>
                         )}
-                    </div>
+                    />
 
-                    <div className={styles.fieldWithHint}>
-                        <Controller
-                            name={'ticketPrice'}
-                            control={control}
-                            render={({ field }) => (
+                    <Controller
+                        name={'ticketPrice'}
+                        control={control}
+                        render={({ field, fieldState }) => (
+                            <FormField
+                                error={fieldState.error}
+                                hint={t(
+                                    'components.pages.stargazing.event-form.price-hint',
+                                    '0 — бесплатно, дети до 18 лет бесплатно'
+                                )}
+                            >
                                 <Input
                                     {...field}
                                     disabled={disabled}
-                                    className={styles.formElement}
                                     type={'number'}
                                     label={t(
                                         'components.pages.stargazing.event-form.price',
                                         'Цена билета за взрослого, ₽'
                                     )}
-                                    error={errors.ticketPrice?.message}
+                                    error={fieldState.error?.message}
                                 />
-                            )}
-                        />
-                        {!errors.ticketPrice && (
-                            <small className={styles.hint}>
-                                {t(
-                                    'components.pages.stargazing.event-form.price-hint',
-                                    '0 — бесплатно, дети до 18 лет бесплатно'
-                                )}
-                            </small>
+                            </FormField>
                         )}
-                    </div>
+                    />
 
-                    <div className={styles.fieldWithHint}>
-                        <Controller
-                            name={'minAge'}
-                            control={control}
-                            render={({ field }) => (
+                    <Controller
+                        name={'minAge'}
+                        control={control}
+                        render={({ field, fieldState }) => (
+                            <FormField
+                                error={fieldState.error}
+                                hint={t(
+                                    'components.pages.stargazing.event-form.min-age-hint',
+                                    'необязательно, например 6'
+                                )}
+                            >
                                 <Input
                                     {...field}
                                     disabled={disabled}
-                                    className={styles.formElement}
                                     type={'number'}
                                     label={t(
                                         'components.pages.stargazing.event-form.min-age',
                                         'Возрастное ограничение, лет'
                                     )}
-                                    error={errors.minAge?.message}
+                                    error={fieldState.error?.message}
+                                />
+                            </FormField>
+                        )}
+                    />
+                </FormGrid>
+            </FormSection>
+
+            <FormSection
+                title={t('components.pages.stargazing.event-form.group-registration', 'Регистрация')}
+                disabled={disabled}
+            >
+                <FormGrid>
+                    <FormField fullRow={true}>
+                        <Controller
+                            name={'requiresRegistration'}
+                            control={control}
+                            render={({ field }) => (
+                                <Checkbox
+                                    label={t(
+                                        'components.pages.stargazing.event-form.requires-registration',
+                                        'Требуется регистрация'
+                                    )}
+                                    checked={field.value ?? true}
+                                    disabled={disabled}
+                                    onChange={(event) => field.onChange(event.target.checked)}
                                 />
                             )}
                         />
-                        {!errors.minAge && (
-                            <small className={styles.hint}>
-                                {t('components.pages.stargazing.event-form.min-age-hint', 'необязательно, например 6')}
-                            </small>
-                        )}
-                    </div>
-                </div>
+                    </FormField>
 
-                <Controller
-                    name={'requiresRegistration'}
-                    control={control}
-                    render={({ field }) => (
-                        <Checkbox
-                            className={styles.formElement}
-                            label={t(
-                                'components.pages.stargazing.event-form.requires-registration',
-                                'Требуется регистрация'
-                            )}
-                            checked={field.value ?? true}
-                            disabled={disabled}
-                            onChange={(e) => field.onChange(e.target.checked)}
-                        />
-                    )}
-                />
-
-                <div className={styles.sections}>
                     <Controller
                         name={'registrationStart'}
                         control={control}
-                        render={({ field }) => (
+                        render={({ field, fieldState }) => (
                             <DateTimeInput
-                                required={requiresRegistration}
-                                disabled={disabled || !requiresRegistration}
                                 testId={'registration-start'}
-                                className={styles.formElement}
                                 label={t(
                                     'components.pages.stargazing.event-form.registration-start',
                                     'Дата начала регистрации'
                                 )}
                                 value={field.value}
-                                error={errors.registrationStart?.message}
+                                error={fieldState.error?.message}
+                                required={requiresRegistration}
+                                disabled={disabled || !requiresRegistration}
                                 onChange={field.onChange}
                             />
                         )}
@@ -334,91 +370,63 @@ export const EventForm: React.FC<EventFormProps> = ({ disabled, initialData, err
                     <Controller
                         name={'registrationEnd'}
                         control={control}
-                        render={({ field }) => (
+                        render={({ field, fieldState }) => (
                             <DateTimeInput
-                                required={requiresRegistration}
-                                disabled={disabled || !requiresRegistration}
                                 testId={'registration-end'}
-                                className={styles.formElement}
                                 label={t(
                                     'components.pages.stargazing.event-form.registration-end',
                                     'Дата завершения регистрации'
                                 )}
                                 value={field.value}
+                                error={fieldState.error?.message}
+                                required={requiresRegistration}
+                                disabled={disabled || !requiresRegistration}
                                 minDate={toDatePart(formValues.registrationStart)}
-                                error={errors.registrationEnd?.message}
                                 onChange={field.onChange}
                             />
                         )}
                     />
-                </div>
-                <hr className={styles.divider} />
+                </FormGrid>
+            </FormSection>
 
-                <div className={styles.locationSection}>
-                    <div className={styles.coordsColumn}>
-                        <Controller
-                            name={'latitude'}
-                            control={control}
-                            render={({ field }) => (
-                                <Input
-                                    {...field}
-                                    disabled={disabled}
-                                    className={styles.formElement}
-                                    type={'number'}
-                                    label={t('components.pages.stargazing.event-form.latitude', 'Широта')}
-                                    error={errors.latitude?.message}
-                                />
-                            )}
-                        />
-
-                        <Controller
-                            name={'longitude'}
-                            control={control}
-                            render={({ field }) => (
-                                <Input
-                                    {...field}
-                                    disabled={disabled}
-                                    className={styles.formElement}
-                                    type={'number'}
-                                    label={t('components.pages.stargazing.event-form.longitude', 'Долгота')}
-                                    error={errors.longitude?.message}
-                                />
-                            )}
-                        />
-                    </div>
-
-                    <div className={styles.addressColumn}>
+            <FormSection
+                title={t('components.pages.stargazing.event-form.group-place', 'Место проведения')}
+                disabled={disabled}
+            >
+                <FormGrid>
+                    <FormField fullRow={true}>
                         <Controller
                             name={'location'}
                             control={control}
-                            render={({ field }) => (
+                            render={({ field, fieldState }) => (
                                 <Input
                                     {...field}
                                     disabled={disabled}
-                                    className={styles.formElement}
                                     type={'input'}
                                     label={t('components.pages.stargazing.event-form.location', 'Название площадки')}
-                                    error={errors.location?.message}
+                                    error={fieldState.error?.message}
                                 />
                             )}
                         />
+                    </FormField>
 
+                    <FormField fullRow={true}>
                         <div className={styles.addressRow}>
                             <Controller
                                 name={'address'}
                                 control={control}
-                                render={({ field }) => (
+                                render={({ field, fieldState }) => (
                                     <Input
                                         {...field}
                                         disabled={disabled}
-                                        className={styles.formElement}
                                         type={'input'}
                                         label={t('components.pages.stargazing.event-form.address', 'Адрес')}
-                                        error={errors.address?.message}
+                                        error={fieldState.error?.message}
                                     />
                                 )}
                             />
                             <Button
+                                type={'button'}
                                 mode={'secondary'}
                                 label={t(
                                     'components.pages.stargazing.event-form.find-by-coordinates',
@@ -429,69 +437,102 @@ export const EventForm: React.FC<EventFormProps> = ({ disabled, initialData, err
                                 onClick={handleFindAddress}
                             />
                         </div>
-                    </div>
-                </div>
+                    </FormField>
 
-                <div className={styles.mapSection}>
-                    <EventMap
-                        editable
-                        height={300}
-                        latitude={toCoordinate(formValues.latitude, DEFAULT_EVENT_COORDINATES.latitude)}
-                        longitude={toCoordinate(formValues.longitude, DEFAULT_EVENT_COORDINATES.longitude)}
-                        onChange={handleMapChange}
-                    />
-                </div>
-                <hr className={styles.divider} />
-
-                <div className={styles.imageSection}>
-                    {!!initialData?.coverFileName && !!initialData?.coverFileExt && (
-                        <Image
-                            className={styles.image}
-                            src={`${hosts.stargazing}${initialData.id}/${initialData.coverFileName}.${initialData.coverFileExt}`}
-                            fill={true}
-                            alt={''}
-                        />
-                    )}
-                </div>
-                <div style={{ marginTop: 15 }}>
-                    <label htmlFor={'event-cover-upload'}>
-                        {initialData?.coverFileName
-                            ? t('components.pages.stargazing.event-form.replace-cover', 'Заменить обложку:')
-                            : t('components.pages.stargazing.event-form.upload-cover', 'Загрузить обложку:')}
-                    </label>
                     <Controller
-                        name={'upload'}
+                        name={'latitude'}
                         control={control}
-                        render={({ field: { value: _value, onChange, ...field } }) => (
-                            <input
-                                {...field}
-                                id={'event-cover-upload'}
-                                disabled={disabled}
-                                onChange={(e) => onChange(e.target.files?.[0])}
-                                type={'file'}
-                                accept={'image/png, image/gif, image/jpeg'}
-                            />
+                        render={({ field, fieldState }) => (
+                            <FormField error={fieldState.error}>
+                                <Input
+                                    {...field}
+                                    disabled={disabled}
+                                    type={'number'}
+                                    label={t('components.pages.stargazing.event-form.latitude', 'Широта')}
+                                    error={fieldState.error?.message}
+                                />
+                            </FormField>
                         )}
                     />
-                </div>
 
-                <div className={styles.footer}>
-                    <Button
-                        mode={'outline'}
-                        label={t('common.cancel', 'Отмена')}
-                        disabled={disabled}
-                        onClick={onCancel}
+                    <Controller
+                        name={'longitude'}
+                        control={control}
+                        render={({ field, fieldState }) => (
+                            <FormField
+                                error={fieldState.error}
+                                hint={t(
+                                    'components.pages.stargazing.event-form.coordinates-hint',
+                                    'Можно ввести или передвинуть метку на карте'
+                                )}
+                            >
+                                <Input
+                                    {...field}
+                                    disabled={disabled}
+                                    type={'number'}
+                                    label={t('components.pages.stargazing.event-form.longitude', 'Долгота')}
+                                    error={fieldState.error?.message}
+                                />
+                            </FormField>
+                        )}
                     />
 
-                    <Button
-                        type={'submit'}
-                        mode={'primary'}
-                        variant={'positive'}
-                        label={t('common.save', 'Сохранить')}
-                        disabled={disabled}
-                    />
-                </div>
-            </Container>
-        </form>
+                    <FormField fullRow={true}>
+                        <EventMap
+                            editable
+                            height={300}
+                            latitude={toCoordinate(formValues.latitude, DEFAULT_EVENT_COORDINATES.latitude)}
+                            longitude={toCoordinate(formValues.longitude, DEFAULT_EVENT_COORDINATES.longitude)}
+                            onChange={handleMapChange}
+                        />
+                    </FormField>
+                </FormGrid>
+            </FormSection>
+
+            <FormSection
+                title={t('components.pages.stargazing.event-form.group-cover', 'Обложка')}
+                disabled={disabled}
+            >
+                <Controller
+                    name={'upload'}
+                    control={control}
+                    render={({ field }) => (
+                        <ImageUploadField
+                            id={'event-cover-upload'}
+                            name={field.name}
+                            label={
+                                initialData?.coverFileName
+                                    ? t('components.pages.stargazing.event-form.replace-cover', 'Заменить обложку:')
+                                    : t('components.pages.stargazing.event-form.upload-cover', 'Загрузить обложку:')
+                            }
+                            previewSrc={coverSrc}
+                            disabled={disabled}
+                            onChange={field.onChange}
+                            onBlur={field.onBlur}
+                        />
+                    )}
+                />
+            </FormSection>
+
+            {formError && <Message type={'error'}>{formError}</Message>}
+
+            <FormActions>
+                <Button
+                    type={'button'}
+                    mode={'outline'}
+                    label={t('common.cancel', 'Отмена')}
+                    disabled={disabled}
+                    onClick={onCancel}
+                />
+
+                <Button
+                    type={'submit'}
+                    mode={'primary'}
+                    label={t('common.save', 'Сохранить')}
+                    loading={!!disabled && isDirty}
+                    disabled={disabled}
+                />
+            </FormActions>
+        </FormLayout>
     )
 }
