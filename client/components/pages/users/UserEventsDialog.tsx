@@ -63,7 +63,15 @@ const UserEventsDialog: React.FC<UserEventsDialogProps> = ({ userId, userName, o
             onCloseDialog={onClose}
             maxWidth={'700px'}
         >
-            {!isFetching && error && <Message type={'error'}>{getErrorMessage(error)}</Message>}
+            {!isFetching && error && (
+                <Message type={'error'}>
+                    {getErrorMessage(error) ||
+                        t(
+                            'common.request-error',
+                            'Не удалось выполнить запрос. Проверьте соединение и попробуйте ещё раз.'
+                        )}
+                </Message>
+            )}
 
             {!error && (
                 <Table<ApiModel.AdminUserEvent>

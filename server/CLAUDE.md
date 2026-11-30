@@ -25,7 +25,7 @@ PATCH /auth/profile                 → Auth::updateProfile
 
 GET  /relay/list                    → Relay::list
 GET  /relay/light                   → Relay::light              [rate-limited: relay_light, 6/300s] ⚠ no auth check — cooldown heuristic only
-PUT  /relay/set                     → Relay::set
+PUT  /relay/set                     → Relay::set                (relay.control; only the relays of `RelayLibrary`'s list and state 0/1 — any other channel of the board, the roof buttons among them, is refused with 400)
 
 GET  /files/:path                   → Files::show
 
@@ -106,7 +106,7 @@ DELETE /mailings/:id                → Mailings::delete
 POST   /mailings/:id/upload         → Mailings::upload
 GET    /mailings/:id/preview        → Mailings::preview        (renders email_newsletter HTML, no send)
 POST   /mailings/:id/test           → Mailings::test           [rate-limited: mailings_test, 5/60s]
-POST   /mailings/:id/send           → Mailings::send
+POST   /mailings/:id/send           → Mailings::send            (the draft is claimed and its recipients queued in one transaction — a second launch gets 409; an event campaign without its event is refused, never sent to everybody; the same in PushNotifications::send)
 POST   /mailings/:id/cancel         → Mailings::cancel          (only from draft/sending; mid-send also cancels queued mailing_emails rows)
 
 GET    /push/vapid-key              → PushSubscriptions::vapidKey   (public)
@@ -136,7 +136,7 @@ DELETE /roles/:id                   → Roles::delete            (strips the rol
 
 GET    /comments                    → Comments::index          (+ `summary` = `{count, average}` of the entity's rated reviews)
 GET    /comments/random             → Comments::random         (`?minRating=1..5`, `?minLength=` characters narrow the pick; each event review carries `entity` = the event's title + date; + `summary` of the whole type) [publiccache:60]
-POST   /comments                    → Comments::create         [rate-limited: comments_create, 10/60s]
+POST   /comments                    → Comments::create         (an event review needs a confirmed booking; a photo comment an existing photo) [rate-limited: comments_create, 10/60s]
 DELETE /comments/:id                → Comments::delete
 
 GET  /sitemap                       → Sitemap::index

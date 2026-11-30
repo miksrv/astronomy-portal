@@ -46,7 +46,7 @@ describe('objects catalog utils', () => {
             nights: 9
         })
 
-        expect(trimmed.filters).toEqual({ H: { exposure: 19800 } })
+        expect(trimmed.filters).toStrictEqual({ H: { exposure: 19800 } })
         expect(trimmed.cover).toMatch(/IC1396\/IC1396-1_thumb\.jpeg$/)
         expect(trimmed).toMatchObject({ frames: 231, exposure: 69300, nights: 9, photosCount: 3, categories: [] })
     })
@@ -60,22 +60,22 @@ describe('objects catalog utils', () => {
 
     it('sorts names naturally', () => {
         const names = filterCatalog(catalog, DEFAULT_FILTERS).map(({ name }) => name)
-        expect(names).toEqual(['2023ixf', 'M_13', 'M_101', 'NGC_7000'])
+        expect(names).toStrictEqual(['2023ixf', 'M_13', 'M_101', 'NGC_7000'])
     })
 
     it('filters by category and status', () => {
-        expect(filterCatalog(catalog, { ...DEFAULT_FILTERS, category: 1 }).map(({ name }) => name)).toEqual([
+        expect(filterCatalog(catalog, { ...DEFAULT_FILTERS, category: 1 }).map(({ name }) => name)).toStrictEqual([
             '2023ixf',
             'M_101'
         ])
-        expect(filterCatalog(catalog, { ...DEFAULT_FILTERS, status: 'frames' }).map(({ name }) => name)).toEqual([
+        expect(filterCatalog(catalog, { ...DEFAULT_FILTERS, status: 'frames' }).map(({ name }) => name)).toStrictEqual([
             'M_13'
         ])
     })
 
     it('sorts numbers biggest first', () => {
         const names = filterCatalog(catalog, { ...DEFAULT_FILTERS, sort: 'exposure', direction: 'desc' })
-        expect(names.map(({ name }) => name).slice(0, 2)).toEqual(['M_13', 'M_101'])
+        expect(names.map(({ name }) => name).slice(0, 2)).toStrictEqual(['M_13', 'M_101'])
     })
 
     it('keeps only objects high enough tonight once the visibility is known', () => {
@@ -87,6 +87,6 @@ describe('objects catalog utils', () => {
                 M_13: { altitude: 60, level: 'high' },
                 M_101: { altitude: 20, level: 'none' }
             }).map(({ name }) => name)
-        ).toEqual(['M_13'])
+        ).toStrictEqual(['M_13'])
     })
 })

@@ -186,18 +186,18 @@ class VkClient
             $profile = $this->_fetchUserProfile($data->user_id);
 
             $userData->id    = $data->user_id ?? null;
-            $userData->name  = $data->first_name . ' ' . $data->last_name;
+            $userData->name  = trim(($data->first_name ?? '') . ' ' . ($data->last_name ?? ''));
             $userData->email = $data->email ?? null;
             $userData->sex   = !empty($data->sex)
                 ? ($data->sex === 2 ? 'male' : 'female')
                 : null;
 
             if (!empty($profile)) {
-                $userData->avatar = $profile->photo_400_orig;
-                $userData->name   = $profile->first_name . ' ' . $profile->last_name;
+                $userData->avatar = $profile->photo_400_orig ?? null;
+                $userData->name   = trim(($profile->first_name ?? '') . ' ' . ($profile->last_name ?? '')) ?: $userData->name;
             }
 
-            $userData->birthday = $data->birthday;
+            $userData->birthday = $data->birthday ?? null;
 
             return $userData;
         } catch (\Throwable $e) {

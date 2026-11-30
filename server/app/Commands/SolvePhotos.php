@@ -8,7 +8,6 @@ use App\Models\PhotosAstrometryModel;
 use App\Models\PhotosModel;
 use CodeIgniter\CLI\BaseCommand;
 use CodeIgniter\CLI\CLI;
-use Throwable;
 
 /**
  * Plate-solves photos on nova.astrometry.net from the command line: the backfill of the

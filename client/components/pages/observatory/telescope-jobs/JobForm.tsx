@@ -112,7 +112,12 @@ export const JobForm: React.FC<JobFormProps> = ({ config, onCreated, cancelHref 
     const { data: objects, isLoading: objectsLoading } = API.useObjectsGetListQuery()
     const [lookupSimbad, { isFetching: simbadLoading, error: simbadError }] = API.useLazyObjectsSimbadLookupQuery()
     const [createJob, { isLoading: saving, error: saveError }] = API.useTelescopeCreateJobMutation()
-    const { message: formError, fieldErrors } = useApiFormError(saveError)
+    const { message: saveMessage, fieldErrors } = useApiFormError(saveError)
+    // A failure with no message of its own (the network, a proxy) still has to be shown
+    const formError = saveError
+        ? saveMessage ||
+          t('common.request-error', 'Не удалось выполнить запрос. Проверьте соединение и попробуйте ещё раз.')
+        : undefined
 
     // The target: chosen, or typed by hand
     // Out of the sky's range is as unreadable as a typo (the API refuses it too)

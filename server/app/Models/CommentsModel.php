@@ -237,6 +237,8 @@ class CommentsModel extends ApplicationBaseModel
             ->where('eu.user_id', $userId)
             ->where('eu.event_id', $eventId)
             ->where('eu.deleted_at IS NULL')
+            // A failed or never-paid booking did not attend
+            ->where('eu.status', 'confirmed')
             ->groupStart()
                 ->where('eu.checkin_at IS NOT NULL')
                 ->orWhere('e.date <', date('Y-m-d H:i:s'))

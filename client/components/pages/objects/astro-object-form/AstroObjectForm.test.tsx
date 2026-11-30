@@ -1,5 +1,3 @@
-import React from 'react'
-
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 import { API } from '@/api'
@@ -202,7 +200,7 @@ describe('AstroObjectForm', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Добавить объект' }))
 
         await waitFor(() => expect(handleSubmit).toHaveBeenCalled())
-        expect(handleSubmit.mock.calls[0][0]).toEqual(
+        expect(handleSubmit.mock.calls[0][0]).toStrictEqual(
             expect.objectContaining({ ra: 202.4696, dec: 47.1952, magnitude: 8.36, simbad: M51 })
         )
     })
@@ -230,7 +228,7 @@ describe('AstroObjectForm', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Добавить объект' }))
 
         await waitFor(() => expect(handleSubmit).toHaveBeenCalled())
-        expect(handleSubmit.mock.calls[0][0]).toEqual(expect.objectContaining({ name: 'M_33', simbad: null }))
+        expect(handleSubmit.mock.calls[0][0]).toStrictEqual(expect.objectContaining({ name: 'M_33', simbad: null }))
     })
 
     it('offers SIMBAD coordinates when they differ from the typed ones instead of overwriting them', async () => {

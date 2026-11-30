@@ -1,4 +1,3 @@
-import React from 'react'
 import { getCookie } from 'cookies-next'
 
 import { GetServerSidePropsResult, NextPage } from 'next'
@@ -36,13 +35,13 @@ interface StargazingPageProps {
 }
 
 const StargazingPage: NextPage<StargazingPageProps> = ({ upcomingData, pastEvents }) => {
-    const { t } = useTranslation()
+    const { t, i18n } = useTranslation()
 
     const title = t('pages.stargazing.title', 'Астровыезды')
 
     // Only the active upcoming event gets Event markup — /stargazing is a listing page,
     // and /stargazing/history / past entries here are covered by their own event page.
-    const upcomingEventJsonLd = upcomingData ? buildEventJsonLd(upcomingData) : null
+    const upcomingEventJsonLd = upcomingData ? buildEventJsonLd(upcomingData, i18n.language) : null
 
     return (
         <AppLayout

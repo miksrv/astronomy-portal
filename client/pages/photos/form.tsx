@@ -1,130 +1,90 @@
-import React, { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 import { GetServerSidePropsResult, NextPage } from 'next'
 import { useRouter } from 'next/router'
 import { useTranslation } from 'next-i18next/pages'
 
 import { API, ApiModel, wrapper } from '@/api'
-import { AppFooter, AppLayout, AppToolbar } from '@/components/common'
+import { AppFooter, AppLayout, AppToolbar, useUnsavedChangesGuard } from '@/components/common'
+import { FormSkeleton } from '@/components/common/form-layout'
 import { AstroPhotoForm, AstroPhotoFormType } from '@/components/pages/photos'
-import useSnackbar from '@/hooks/useSnackbar'
 import { requirePermissionSSR } from '@/utils/adminAuth'
-import { getErrorMessage, getFieldErrors } from '@/utils/errors'
 
-// TODO: Добавить проерку на редактирование фото - сохранять только если есть изменения
 const PhotoFormPage: NextPage<object> = () => {
     const router = useRouter()
-    const snackbar = useSnackbar()
 
-    const { id } = router.query
+    const id = typeof router.query.id === 'string' ? router.query.id : undefined
     const { t } = useTranslation()
 
-    const [formData, setFormData] = useState<AstroPhotoFormType>()
-    const [formFile, setFormFile] = useState<File>()
+    // The photo this form has written: the edited one, or the one just created (its file may
+    // still fail to upload, and the next attempt must update it, not create another)
+    const [savedId, setSavedId] = useState<string>()
+    const [saved, setSaved] = useState(false)
+    const [dirty, setDirty] = useState(false)
 
-    const {
-        data: photoData,
-        isLoading: photoLoading
-        // isError
-    } = API.usePhotosGetItemQuery(id as string, {
+    const { data: photoData, isLoading: photoLoading } = API.usePhotosGetItemQuery(id as string, {
         skip: !id
     })
 
-    const [createPhoto, { data: createdData, error: createError, isLoading: createLoading, isSuccess: createSuccess }] =
-        API.usePhotosPostMutation()
+    const [createPhoto, { error: createError, isLoading: createLoading }] = API.usePhotosPostMutation()
+    const [updatePhoto, { error: updateError, isLoading: updateLoading }] = API.usePhotoPatchMutation()
+    const [uploadPhoto, { error: uploadError, isLoading: uploadLoading }] = API.usePhotosPostUploadMutation()
 
-    const [
-        updatePhoto,
-        {
-            // data: updatedData,
-            error: updateError,
-            isLoading: updateLoading,
-            isSuccess: updateSuccess
-        }
-    ] = API.usePhotoPatchMutation()
-
-    const [
-        uploadPhoto,
-        {
-            // data: uploadedData,
-            // error: uploadError,
-            isLoading: uploadLoading,
-            isSuccess: uploadSuccess
-        }
-    ] = API.usePhotosPostUploadMutation()
+    // Leaving with unsaved changes asks first; the redirect after a save doesn't
+    const guard = useUnsavedChangesGuard(dirty && !saved)
 
     const handleSubmit = async (data?: AstroPhotoFormType) => {
         if (!data) {
             return
         }
 
-        const updatedFormData = { ...formData, ...data, upload: undefined }
+        const { upload, ...fields } = data
+        const photoId = savedId ?? fields.id
 
-        setFormData(updatedFormData)
-        setFormFile(data?.upload)
+        const result = photoId ? await updatePhoto({ ...fields, id: photoId }) : await createPhoto(fields)
 
-        if (updatedFormData?.id) {
-            await updatePhoto(updatedFormData)
-        } else {
-            await createPhoto(updatedFormData)
-        }
-    }
-
-    const handleCancel = () => {
-        router.back()
-    }
-
-    const currentPageTitle = photoData?.id
-        ? t('pages.photos-form.edit-title', 'Редактирование фотографии')
-        : t('pages.photos-form.add-title', 'Добавление фотографии')
-
-    useEffect(() => {
-        if ((createdData as ApiModel.Photo)?.id) {
-            setFormData({
-                ...formData,
-                id: (createdData as ApiModel.Photo).id
-            })
-        }
-    }, [createdData])
-
-    useEffect(() => {
-        if ((formData?.id || photoData?.id) && formFile) {
-            const formDataObject = new FormData()
-            formDataObject.append('id', formData?.id || photoData?.id || '')
-            formDataObject.append('file', formFile)
-            void uploadPhoto(formDataObject)
-        }
-    }, [formData?.id, photoData?.id, formFile])
-
-    const saveError = createError || updateError
-
-    // A field-tied error is already surfaced inline on the field itself
-    // (plus a scroll to it - see AstroPhotoForm) - a toast on top would
-    // just be noise. Only a message with no specific field needs its own,
-    // since there's nothing to scroll to.
-    useEffect(() => {
-        if (saveError && Object.keys(getFieldErrors(saveError)).length === 0) {
-            snackbar.push(getErrorMessage(saveError) ?? t('pages.photos-form.save-error', 'Ошибка сохранения'), {
-                type: 'error'
-            })
-        }
-    }, [saveError])
-
-    // Once saved, go straight to the photo's page - but only once there's
-    // nothing left pending: if this submit included a new file, that still
-    // has to finish uploading first (the effect above kicks it off once
-    // `formData.id` is set).
-    const targetPhotoId = formData?.id
-
-    useEffect(() => {
-        if (!targetPhotoId) {
+        if (result.error) {
             return
         }
 
-        if (formFile ? uploadSuccess : createSuccess || updateSuccess) {
-            void router.push(`/photos/${targetPhotoId}`)
+        const targetId = photoId ?? (result.data as ApiModel.Photo | undefined)?.id
+
+        if (!targetId) {
+            return
         }
-    }, [targetPhotoId, formFile, createSuccess, updateSuccess, uploadSuccess])
+
+        setSavedId(targetId)
+
+        // The file goes after the photo itself: it is stored under the photo's id
+        if (upload) {
+            const fileData = new FormData()
+            fileData.append('id', targetId)
+            fileData.append('file', upload)
+
+            const uploaded = await uploadPhoto(fileData)
+
+            if (uploaded.error) {
+                return
+            }
+        }
+
+        setSaved(true)
+    }
+
+    // Back where the editor came from: the photo's page, or the gallery for a new one
+    const handleCancel = () => guard.navigate(id ? `/photos/${id}` : '/photos')
+
+    const handleDirtyChange = useCallback((value: boolean) => setDirty(value), [])
+
+    useEffect(() => {
+        if (saved && savedId) {
+            void router.push(`/photos/${savedId}`)
+        }
+    }, [saved, savedId])
+
+    const currentPageTitle = id
+        ? t('pages.photos-form.edit-title', 'Редактирование фотографии')
+        : t('pages.photos-form.add-title', 'Добавление фотографии')
 
     return (
         <AppLayout
@@ -143,21 +103,20 @@ const PhotoFormPage: NextPage<object> = () => {
                 ]}
             />
 
-            <AstroPhotoForm
-                disabled={
-                    photoLoading ||
-                    createLoading ||
-                    updateLoading ||
-                    uploadLoading ||
-                    createSuccess ||
-                    updateSuccess ||
-                    uploadSuccess
-                }
-                initialData={photoData}
-                error={saveError}
-                onSubmit={handleSubmit}
-                onCancel={handleCancel}
-            />
+            {id && photoLoading ? (
+                <FormSkeleton />
+            ) : (
+                <AstroPhotoForm
+                    disabled={createLoading || updateLoading || uploadLoading || saved}
+                    initialData={photoData}
+                    error={createError || updateError || uploadError}
+                    onSubmit={handleSubmit}
+                    onCancel={handleCancel}
+                    onDirtyChange={handleDirtyChange}
+                />
+            )}
+
+            {guard.dialog}
 
             <AppFooter />
         </AppLayout>

@@ -94,7 +94,7 @@ export const TonightStrip: React.FC<TonightStripProps> = ({ objects, visibility 
                             <img
                                 className={styles.photo}
                                 src={object.cover as string}
-                                alt={''}
+                                alt={object.title}
                                 width={56}
                                 height={56}
                                 loading={'lazy'}

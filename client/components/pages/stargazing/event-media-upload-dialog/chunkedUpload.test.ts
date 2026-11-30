@@ -77,12 +77,12 @@ describe('uploadMediaInChunks', () => {
 
         const sentChunks = mocks.chunk.mock.calls.map(([args]) => (args as { formData: FormData }).formData)
 
-        expect(sentChunks.map((formData) => formData.get('chunkIndex'))).toEqual(['0', '1', '2'])
-        expect(sentChunks.map((formData) => (formData.get('chunk') as Blob).size)).toEqual([10, 10, 5])
+        expect(sentChunks.map((formData) => formData.get('chunkIndex'))).toStrictEqual(['0', '1', '2'])
+        expect(sentChunks.map((formData) => (formData.get('chunk') as Blob).size)).toStrictEqual([10, 10, 5])
 
         // 1/3, 2/3, 3/3 - the dialog's overall bar moves within a single
         // large file, not only when the whole file lands.
-        expect(onProgress.mock.calls.map(([fraction]) => fraction)).toEqual([1 / 3, 2 / 3, 1])
+        expect(onProgress.mock.calls.map(([fraction]) => fraction)).toStrictEqual([1 / 3, 2 / 3, 1])
     })
 
     it('uses the server-issued chunkSize, not a client-side constant', async () => {
@@ -136,7 +136,7 @@ describe('uploadMediaInChunks', () => {
 
         const result = await uploadMediaInChunks(asHandlers(mocks), makeOptions())
 
-        expect(result).toEqual({ error: { status: 400 }, status: 'error' })
+        expect(result).toStrictEqual({ error: { status: 400 }, status: 'error' })
         expect(mocks.chunk).not.toHaveBeenCalled()
         // No session exists yet, so there is nothing to clean up server-side.
         expect(mocks.cancel).not.toHaveBeenCalled()
@@ -147,7 +147,7 @@ describe('uploadMediaInChunks', () => {
 
         const result = await uploadMediaInChunks(asHandlers(mocks), makeOptions())
 
-        expect(result).toEqual({ status: 'canceled' })
+        expect(result).toStrictEqual({ status: 'canceled' })
         expect(mocks.cancel).not.toHaveBeenCalled()
     })
 
@@ -156,7 +156,7 @@ describe('uploadMediaInChunks', () => {
 
         const result = await uploadMediaInChunks(asHandlers(mocks), makeOptions({ isCanceled: () => true }))
 
-        expect(result).toEqual({ status: 'canceled' })
+        expect(result).toStrictEqual({ status: 'canceled' })
         expect(mocks.init).not.toHaveBeenCalled()
     })
 
@@ -165,7 +165,7 @@ describe('uploadMediaInChunks', () => {
 
         const result = await uploadMediaInChunks(asHandlers(mocks), makeOptions())
 
-        expect(result).toEqual({ status: 'canceled' })
+        expect(result).toStrictEqual({ status: 'canceled' })
         expect(mocks.cancel).toHaveBeenCalledWith({ sessionId: 'sess1' })
     })
 
@@ -181,7 +181,7 @@ describe('uploadMediaInChunks', () => {
             makeOptions({ isCanceled: () => canceled, onProgress })
         )
 
-        expect(result).toEqual({ status: 'canceled' })
+        expect(result).toStrictEqual({ status: 'canceled' })
         expect(mocks.chunk).toHaveBeenCalledTimes(1)
         expect(mocks.cancel).toHaveBeenCalledWith({ sessionId: 'sess1' })
         expect(mocks.finalize).not.toHaveBeenCalled()
@@ -192,7 +192,7 @@ describe('uploadMediaInChunks', () => {
 
         const result = await uploadMediaInChunks(asHandlers(mocks), makeOptions())
 
-        expect(result).toEqual({ error: { status: 500 }, status: 'error' })
+        expect(result).toStrictEqual({ error: { status: 500 }, status: 'error' })
         expect(mocks.cancel).not.toHaveBeenCalled()
     })
 
@@ -210,7 +210,7 @@ describe('uploadMediaInChunks', () => {
 
         const result = await uploadMediaInChunks(asHandlers(mocks), makeOptions())
 
-        expect(result).toEqual({ error: { status: 500 }, status: 'error' })
+        expect(result).toStrictEqual({ error: { status: 500 }, status: 'error' })
         expect(mocks.cancel).not.toHaveBeenCalled()
     })
 
@@ -219,7 +219,7 @@ describe('uploadMediaInChunks', () => {
 
         const result = await uploadMediaInChunks(asHandlers(mocks), makeOptions())
 
-        expect(result).toEqual({ status: 'canceled' })
+        expect(result).toStrictEqual({ status: 'canceled' })
         expect(mocks.cancel).toHaveBeenCalledWith({ sessionId: 'sess1' })
     })
 

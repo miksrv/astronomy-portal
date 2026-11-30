@@ -49,7 +49,7 @@ class SystemCron extends BaseCommand
     }
 
     /**
-     * Seats held by unpaid bookings whose 20-minute payment hold ran out are freed, so an
+     * Seats held by unpaid bookings whose payment hold (`payment.sessionTimeoutSecs`, an hour by default) ran out are freed, so an
      * abandoned booking doesn't block the event even when nobody books it. Every expired
      * payment is checked with the bank first, and one paid after its hold expired is
      * confirmed (with the ticket email) or refunded — the same path as on the site.

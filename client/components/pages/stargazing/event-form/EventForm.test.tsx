@@ -1,11 +1,20 @@
-import React from 'react'
-
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 
 import { EventForm } from './EventForm'
 
 jest.mock('@/api')
 jest.mock('@/api/constants', () => ({ hosts: { stargazing: '' } }))
+
+// react-markdown is ESM-only; the editor has its own tests
+jest.mock('@/components/common/markdown-editor', () => ({
+    MarkdownEditor: ({ name, value, onChange }: { name: string; value: string; onChange: (v: string) => void }) => (
+        <textarea
+            name={name}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+        />
+    )
+}))
 
 // Drives one DateTimeInput instance (identified by its `testId`) through the
 // mocked Calendar + hour/minute Selects — the calendar must be set first,
@@ -153,5 +162,43 @@ describe('EventForm', () => {
         )
 
         expect(screen.getByText('Слишком длинный заголовок')).toBeDefined()
+    })
+
+    // An error that belongs to no field (the server, the network, the cover upload) has nowhere
+    // to show inline, so it goes above the actions
+    it('shows an error with no field above the actions', () => {
+        render(<EventForm error={{ message: 'Не удалось сохранить обложку' }} />)
+
+        expect(screen.getByText('Не удалось сохранить обложку')).toBeDefined()
+    })
+
+    it('reports that the form was changed', async () => {
+        const onDirtyChange = jest.fn()
+        const { container } = render(<EventForm onDirtyChange={onDirtyChange} />)
+
+        expect(onDirtyChange).toHaveBeenLastCalledWith(false)
+
+        fireEvent.change(container.querySelector('input[name="title"]') as HTMLInputElement, {
+            target: { value: 'Персеиды' }
+        })
+
+        await waitFor(() => expect(onDirtyChange).toHaveBeenLastCalledWith(true))
+    })
+
+    // Saving a new cover refetches the event before the fields are saved: a failed save after
+    // that must leave the user's edits in the form, not the server's values
+    it('keeps unsaved edits when the same event is refetched', async () => {
+        const event = { id: 'event-1', title: 'Персеиды' }
+        const { container, rerender } = render(<EventForm initialData={event} />)
+        const title = () => container.querySelector('input[name="title"]') as HTMLInputElement
+
+        await waitFor(() => expect(title().value).toBe('Персеиды'))
+
+        fireEvent.change(title(), { target: { value: 'Геминиды' } })
+        rerender(<EventForm initialData={{ ...event, coverFileName: 'cover' }} />)
+        expect(title().value).toBe('Геминиды')
+
+        rerender(<EventForm initialData={{ id: 'event-2', title: 'Леониды' }} />)
+        await waitFor(() => expect(title().value).toBe('Леониды'))
     })
 })

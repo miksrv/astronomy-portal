@@ -78,8 +78,8 @@ export const removeMarkdown = (text?: string): string => {
     // Remove headers (#, ##, ###, etc.)
     let result = text.replace(/^#+\s+/gm, '')
 
-    // Remove links [text](link) and ![text](link)
-    result = result.replace(/!?\[.*?\]\(.*?\)/g, '')
+    // Remove images ![text](link); a link [text](link) keeps its text
+    result = result.replace(/!\[.*?\]\(.*?\)/g, '').replace(/\[(.*?)\]\(.*?\)/g, '$1')
 
     // Remove inline code (`code`) and multiple quotes
     result = result.replace(/`{1,3}.*?`{1,3}/g, '')

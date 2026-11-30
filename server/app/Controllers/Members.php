@@ -93,7 +93,7 @@ class Members extends BaseApiController
      * List of events a user has registered for (non-cancelled). Available to
      * an ADMIN for any user, or to a regular user for their own history.
      */
-    public function events(string $id = null): ResponseInterface
+    public function events(?string $id = null): ResponseInterface
     {
         if (!$this->session->isAuth) {
             return $this->respondUnauthorized(lang('App.accessDenied'));
@@ -132,7 +132,7 @@ class Members extends BaseApiController
      * PATCH /members/:id/roles
      * Replaces a user's full set of assigned roles. Body: { roleIds: number[] }.
      */
-    public function updateRoles(string $id = null): ResponseInterface
+    public function updateRoles(?string $id = null): ResponseInterface
     {
         if (!$this->session->isAuth) {
             return $this->respondUnauthorized(lang('App.accessDenied'));

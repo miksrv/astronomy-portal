@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Message } from 'simple-react-ui-kit'
 
 import { GetServerSidePropsResult, NextPage } from 'next'
@@ -8,7 +8,8 @@ import { useTranslation } from 'next-i18next/pages'
 
 import { API, ApiModel, wrapper } from '@/api'
 import { AppFooter, AppLayout, AppToolbar, useUnsavedChangesGuard } from '@/components/common'
-import { AstroObjectForm, AstroObjectFormSkeleton, AstroObjectFormType } from '@/components/pages/objects'
+import { FormSkeleton } from '@/components/common/form-layout'
+import { AstroObjectForm, AstroObjectFormType } from '@/components/pages/objects'
 import { requirePermissionSSR } from '@/utils/adminAuth'
 import { formatObjectName } from '@/utils/strings'
 
@@ -102,7 +103,7 @@ const ObjectFormPage: NextPage<object> = () => {
                     <Link href={'/objects'}>{t('pages.objects-form.back-to-catalog', 'Вернуться к объектам')}</Link>
                 </Message>
             ) : id && objectLoading ? (
-                <AstroObjectFormSkeleton />
+                <FormSkeleton height={960} />
             ) : (
                 <AstroObjectForm
                     disabled={createLoading || updateLoading || saved}

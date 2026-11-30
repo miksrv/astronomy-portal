@@ -79,19 +79,6 @@ class ObjectFitsFilesModel extends ApplicationBaseModel
     protected $deletedField       = 'deleted_at';
 
     /**
-     * Retrieves a summary of all FITS files: object name, filter, observation date,
-     * exposure time, and file size. Used for telescope statistics aggregation.
-     *
-     * @return array Array of ObjectFitsFileEntity objects with the selected fields.
-     */
-    public function getObjectStatistic(): array
-    {
-        return $this
-            ->select('object, filter, date_obs, exptime, file_size')
-            ->findAll();
-    }
-
-    /**
      * SQL expression for the observing night a frame belongs to: `date_obs` is UTC and the
      * observatory is UTC+5, so a night runs from local noon (07:00 UTC) to the next local
      * noon and is named after the evening it started on.

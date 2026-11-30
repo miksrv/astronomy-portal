@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react'
+import { useEffect } from 'react'
 
 import type { GetServerSidePropsResult, NextPage } from 'next'
 import Head from 'next/head'

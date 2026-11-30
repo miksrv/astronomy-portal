@@ -3,9 +3,7 @@
         "pages": {
             "photos": {
                 "astro-photo-form": {
-                    "category": "Категория",
                     "not-found": "Ничего не найдено",
-                    "categories-placeholder": "Выберите одну или несколько категорий",
                     "objects": "Объекты на фотографии",
                     "objects-placeholder": "Выберите объекты, которые есть на фотографии",
                     "equipment": "Оборудование",
@@ -26,7 +24,10 @@
                     "objects-required": "Выберите хотя бы один объект",
                     "equipments-required": "Выберите хотя бы одно оборудование",
                     "date-required": "Укажите дату обработки",
-                    "filters-required": "Добавьте хотя бы один фильтр"
+                    "filters-required": "Добавьте хотя бы один фильтр",
+                    "group-subject": "Что на снимке",
+                    "group-shooting": "Съёмка",
+                    "group-file": "Файл снимка"
                 },
                 "photo-annotations": {
                     "compass": "Север и восток на снимке"
@@ -155,8 +156,7 @@
         },
         "photos-form": {
             "edit-title": "Редактирование фотографии",
-            "add-title": "Добавление фотографии",
-            "save-error": "Ошибка сохранения"
+            "add-title": "Добавление фотографии"
         },
         "photos": {
             "stat-photos": "снимков в галерее",

@@ -65,6 +65,15 @@ class RelayLibrary {
     }
 
     /**
+     * Whether the relay is one the site may switch. The board has more channels than the
+     * list above (the roof buttons among them, see observatory/docs/safety.md): those are
+     * never reachable from the API.
+     */
+    public function isKnownRelay(int $relayId): bool {
+        return in_array($relayId, $this->relayListRU, true);
+    }
+
+    /**
      * Set relay state by ID
      * @param int $relayId
      * @param int $state

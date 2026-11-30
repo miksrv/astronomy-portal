@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { getCookie } from 'cookies-next'
 import { Button, Container, Message, Spinner } from 'simple-react-ui-kit'
 

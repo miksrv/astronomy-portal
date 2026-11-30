@@ -1,5 +1,3 @@
-import React from 'react'
-
 import { GetServerSidePropsResult, NextPage } from 'next'
 import { useTranslation } from 'next-i18next/pages'
 

@@ -31,6 +31,8 @@ export interface AppLayoutProps extends Omit<NextSeoProps, 'children' | 'titleTe
     children?: React.ReactNode
 }
 
+const DEFAULT_OG_IMAGES = [{ url: '/images/og-index.jpg', width: 1200, height: 630 }]
+
 export const AppLayout: React.FC<AppLayoutProps> = ({ fullWidth, noTopMargin, noBrandSuffix, children, ...props }) => {
     const { t, i18n } = useTranslation()
     const dispatch = useAppDispatch()
@@ -123,12 +125,15 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ fullWidth, noTopMargin, no
                         title: props?.openGraph?.title ?? props.title,
                         description: props?.openGraph?.description ?? props.description,
                         type: props?.openGraph?.type ?? 'website',
-                        images: props?.openGraph?.images?.map((image) => ({
-                            ...image,
-                            url: image.url.startsWith('http')
-                                ? image.url
-                                : `${SITE_LINK}${image.url.replace(/^\//, '')}`
-                        })),
+                        // A page without a picture of its own is shared with the site's card
+                        images: (props?.openGraph?.images?.length ? props.openGraph.images : DEFAULT_OG_IMAGES).map(
+                            (image) => ({
+                                ...image,
+                                url: image.url.startsWith('http')
+                                    ? image.url
+                                    : `${SITE_LINK}${image.url.replace(/^\//, '')}`
+                            })
+                        ),
                         siteName,
                         locale: i18n.language === 'ru' ? 'ru_RU' : 'en_US'
                     },

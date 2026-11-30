@@ -6,6 +6,7 @@ use App\Enums\Permission;
 use App\Libraries\LocaleLibrary;
 use App\Libraries\SessionLibrary;
 use App\Models\CommentsModel;
+use App\Models\PhotosModel;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Services;
 use Exception;
@@ -202,6 +203,8 @@ class Comments extends BaseApiController
                 if (!$this->model->canReviewEvent($userId, $entityId)) {
                     return $this->respondForbidden(lang('Comments.commentNotEligible'));
                 }
+            } elseif (!(new PhotosModel())->find($entityId)) {
+                return $this->respondInvalidRequest("create() called for a photo that does not exist ($entityId)");
             }
 
             if ($this->model->hasReviewed($userId, $entityType, $entityId)) {

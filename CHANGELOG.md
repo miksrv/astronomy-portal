@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## 4.17.6
+
+Fixes after a review of the site and the API.
+
+### Patch Changes
+
+- A mailing or push campaign can no longer be launched twice by a double click
+- The meeting point of an event is hidden again after a declined or expired payment; only confirmed participants can leave a review
+- A connection error now shows a message instead of an empty red box
+- The event, photo and object forms look and behave the same: fields in groups, a warning before leaving with unsaved changes, the event description with formatting and a preview
+- A photo or cover that failed to upload is now reported instead of being silently skipped
+- Pages share better in messengers and search: a preview picture everywhere, correct English links, clearer image descriptions
+- An API outage no longer makes event pages look deleted to search engines
+- Libraries updated to their latest versions
+
 ## 4.17.5
 
 ### Patch Changes

@@ -1,5 +1,3 @@
-import React from 'react'
-
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 
 import { API } from '@/api'
@@ -160,5 +158,13 @@ describe('AstroPhotoForm', () => {
         render(<AstroPhotoForm error={{ message: 'Ошибка сохранения', errors: { date: 'Некорректная дата' } }} />)
 
         expect(await screen.findByText('Некорректная дата')).toBeDefined()
+    })
+
+    // A failed file upload has no field of its own: without this the editor would never learn
+    // that the photo was saved without its file
+    it('shows an error with no field above the actions', () => {
+        render(<AstroPhotoForm error={{ message: 'Файл слишком большой' }} />)
+
+        expect(screen.getByText('Файл слишком большой')).toBeDefined()
     })
 })

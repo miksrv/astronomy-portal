@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react'
+import { useMemo } from 'react'
 import { cn } from 'simple-react-ui-kit'
 
 import { GetServerSidePropsResult, NextPage } from 'next'
@@ -92,7 +92,9 @@ const ObjectItemPage: NextPage<ObjectItemPageProps> = ({
     }, [objectData.aliases, objectName])
     const title = objectData.title || name
     const description = createSeoDescription(objectData.description)
-    const pageUrl = createPageUrl(i18n.language, `objects/${objectName}`)
+    // The API finds an object whatever the case of the name in the URL: the canonical is its stored name
+    const canonicalPath = `objects/${objectData.name || objectName}`
+    const pageUrl = createPageUrl(i18n.language, canonicalPath)
 
     // People find these pages by the object's name ("туманность сердце", "ngc 7331") and
     // mostly want to see it, so the <title> promises the photos when there are any
@@ -202,7 +204,7 @@ const ObjectItemPage: NextPage<ObjectItemPageProps> = ({
 
     return (
         <AppLayout
-            canonical={`objects/${objectName}`}
+            canonical={canonicalPath}
             title={seoTitle}
             description={description}
             openGraph={{ type: 'article', images }}

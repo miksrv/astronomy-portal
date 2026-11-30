@@ -63,8 +63,8 @@ describe('strings', () => {
             expect(removeMarkdown('`code`')).toBe('')
         })
 
-        it('removes links', () => {
-            expect(removeMarkdown('[link text](https://example.com)')).toBe('')
+        it('keeps the text of a link', () => {
+            expect(removeMarkdown('[link text](https://example.com)')).toBe('link text')
         })
 
         it('removes image links', () => {

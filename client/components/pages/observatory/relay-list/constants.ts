@@ -3,7 +3,7 @@ import { IconTypes } from 'simple-react-ui-kit'
 /** How often the relay states are re-read while the tab is visible */
 export const RELAY_POLLING_MS = 15_000
 
-/** The lamp inside the observatory is wired to the LED flat panel relay (`LIGHT_SWITCH_NAME` on the server) */
+/** The lamp inside the observatory is wired to the LED flat panel relay */
 export const LIGHT_RELAY_ID = 7
 
 /**

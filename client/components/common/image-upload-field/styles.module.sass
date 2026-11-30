@@ -1,0 +1,46 @@
+@use '../../../styles/typography' as type
+
+.field
+    display: flex
+    flex-direction: column
+    gap: var(--space-3)
+    min-width: 0
+
+.preview
+    position: relative
+    aspect-ratio: 16 / 9
+    max-height: 420px
+    overflow: hidden
+    border-radius: var(--radius-lg)
+    background: var(--surface-2)
+
+.image
+    object-fit: cover
+
+.label
+    +type.secondary
+    font-weight: var(--font-weight-medium)
+    display: block
+    margin-bottom: var(--space-1)
+
+.input
+    +type.body
+    max-width: 100%
+
+    &::file-selector-button
+        margin-right: var(--space-3)
+        padding: 0 var(--space-3)
+        height: 36px
+        border: 1px solid var(--border-strong)
+        border-radius: var(--radius-md)
+        background: var(--surface-2)
+        color: var(--text-color-primary)
+        font: inherit
+        cursor: pointer
+
+    &:focus-visible
+        outline: var(--focus-outline)
+
+.hint
+    +type.caption
+    margin: var(--space-1) 0 0

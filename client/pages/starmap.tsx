@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 
 import { GetServerSidePropsResult, NextPage } from 'next'
 import Head from 'next/head'

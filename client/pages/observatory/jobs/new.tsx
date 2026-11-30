@@ -1,4 +1,3 @@
-import React from 'react'
 import { Button, Message, Skeleton } from 'simple-react-ui-kit'
 
 import { GetServerSidePropsResult, NextPage } from 'next'

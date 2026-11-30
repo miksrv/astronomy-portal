@@ -14,8 +14,8 @@ const nights = toTelescopeNights([
 
 describe('telescopeActivity', () => {
     it('reads the statistic, the latest night first', () => {
-        expect(nights.map(({ date }) => date)).toEqual(['2024-10-15', '2024-10-14', '2023-01-02'])
-        expect(nights[0]).toEqual({ date: '2024-10-15', exposure: 12300, frames: 41, objects: ['NGC_281'] })
+        expect(nights.map(({ date }) => date)).toStrictEqual(['2024-10-15', '2024-10-14', '2023-01-02'])
+        expect(nights[0]).toStrictEqual({ date: '2024-10-15', exposure: 12300, frames: 41, objects: ['NGC_281'] })
     })
 
     it('shades a night by its hours of exposure', () => {
@@ -27,13 +27,13 @@ describe('telescopeActivity', () => {
     })
 
     it('lists the years with nights', () => {
-        expect(getActivityYears(nights)).toEqual([2023, 2024])
+        expect(getActivityYears(nights)).toStrictEqual([2023, 2024])
     })
 
     it('lays a year out in Monday-first weeks', () => {
         const weeks = getActivityWeeks(2024, nights)
         // 1 Jan 2024 is a Monday: no padding before it
-        expect(weeks[0]?.days[0]).toEqual({ date: '2024-01-01', inYear: true, night: undefined })
+        expect(weeks[0]?.days[0]).toStrictEqual({ date: '2024-01-01', inYear: true, night: undefined })
         expect(weeks[0]?.month).toBe(0)
         expect(weeks.every(({ days }) => days.length === 7)).toBe(true)
         expect(weeks.flatMap(({ days }) => days).filter(({ inYear }) => inYear)).toHaveLength(366)
@@ -42,6 +42,6 @@ describe('telescopeActivity', () => {
     })
 
     it('sums a year up', () => {
-        expect(getYearTotals(nights, 2024)).toEqual({ nights: 2, exposure: 28800, frames: 96, objects: 2 })
+        expect(getYearTotals(nights, 2024)).toStrictEqual({ nights: 2, exposure: 28800, frames: 96, objects: 2 })
     })
 })

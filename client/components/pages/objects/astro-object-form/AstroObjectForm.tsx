@@ -1,12 +1,22 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Controller, FieldErrors, useForm, useWatch } from 'react-hook-form'
-import { Button, Container, Input, Message, Select, Skeleton } from 'simple-react-ui-kit'
+import { Button, Input, Message } from 'simple-react-ui-kit'
 import { zodResolver } from '@hookform/resolvers/zod'
 
 import { useTranslation } from 'next-i18next/pages'
 
 import { API, ApiModel, ApiType } from '@/api'
 import { MarkdownEditor, SimbadPanel, StarMap } from '@/components/common'
+import { CategoriesSelect } from '@/components/common/categories-select'
+import {
+    FormActions,
+    FormField,
+    FormGrid,
+    FormLayout,
+    FormSection,
+    numberFieldValue,
+    parseNumberField
+} from '@/components/common/form-layout'
 import useApiFormError from '@/hooks/useApiFormError'
 import useScrollToApiFieldErrors from '@/hooks/useScrollToApiFieldErrors'
 import useSyncApiFieldErrors from '@/hooks/useSyncApiFieldErrors'
@@ -88,8 +98,6 @@ export const AstroObjectForm: React.FC<AstroObjectFormProps> = ({
 
     const isEdit = !!initialData?.name
 
-    const { data: categoriesListData, isLoading: categoriesListLoading } = API.useCategoriesGetListQuery()
-
     const objectSchema = useMemo(() => buildObjectSchema(t), [t])
 
     const {
@@ -118,7 +126,11 @@ export const AstroObjectForm: React.FC<AstroObjectFormProps> = ({
     useScrollToApiFieldErrors(fieldErrors)
 
     // An error with no field to show it on (the server, the network) goes above the actions
-    const formError = message && !Object.keys(fieldErrors).length ? message : undefined
+    const formError =
+        error && !Object.keys(fieldErrors).length
+            ? message ||
+              t('common.request-error', 'Не удалось выполнить запрос. Проверьте соединение и попробуйте ещё раз.')
+            : undefined
 
     const raText = useWatch({ control, name: 'ra' })
     const decText = useWatch({ control, name: 'dec' })
@@ -134,9 +146,15 @@ export const AstroObjectForm: React.FC<AstroObjectFormProps> = ({
 
     // Server data arrives a tick after mount (it's fetched by the parent page),
     // so the `defaultValues` above only cover the "create" case - re-sync the
-    // whole form once the real object data shows up.
+    // whole form once the real object data shows up - once per object, so a
+    // refetch never wipes edits that are not saved yet.
+    // Which record the form was filled from (`undefined` until the first fill; a new record has no key)
+    const syncedRecord = useRef<{ key?: string }>(undefined)
+
     useEffect(() => {
-        if (initialData) {
+        if (initialData && (!syncedRecord.current || syncedRecord.current.key !== initialData.name)) {
+            syncedRecord.current = { key: initialData.name }
+
             reset({
                 categories: initialData.categories ?? [],
                 name: initialData.name ?? '',
@@ -265,460 +283,392 @@ export const AstroObjectForm: React.FC<AstroObjectFormProps> = ({
         [t]
     )
 
-    const numberField = (value: number) => (Number.isNaN(value) ? '' : value)
-
     return (
-        <Container>
-            <form
-                className={styles.form}
-                onSubmit={handleSubmit(onValidSubmit, onInvalidSubmit)}
-                noValidate={true}
+        <FormLayout onSubmit={handleSubmit(onValidSubmit, onInvalidSubmit)}>
+            <FormSection
+                title={t('components.pages.objects.astro-object-form.group-object', 'Объект')}
+                disabled={isFormDisabled}
             >
-                <fieldset
-                    className={styles.group}
-                    disabled={isFormDisabled}
-                >
-                    <legend className={styles.legend}>
-                        {t('components.pages.objects.astro-object-form.group-object', 'Объект')}
-                    </legend>
-
-                    <div className={styles.grid}>
-                        <Controller
-                            name={'name'}
-                            control={control}
-                            render={({ field, fieldState }) => (
-                                <div className={styles.field}>
-                                    <div className={styles.nameRow}>
-                                        <Input
-                                            {...field}
-                                            size={'medium'}
-                                            required={true}
-                                            // The object's key: its frames and photos are linked by it.
-                                            // The value stays in the form (Controller), so it is still sent
-                                            disabled={isFormDisabled || isEdit}
-                                            autoComplete={'off'}
-                                            spellCheck={false}
-                                            className={styles.formElement}
-                                            label={t(
-                                                'components.pages.objects.astro-object-form.catalog-name',
-                                                'Имя объекта в каталогах'
-                                            )}
-                                            error={fieldState.error?.message}
-                                        />
-                                        <Button
-                                            type={'button'}
-                                            mode={'secondary'}
-                                            icon={'Search'}
-                                            className={styles.simbadButton}
-                                            loading={simbadLoading}
-                                            disabled={isFormDisabled || simbadLoading}
-                                            label={
-                                                isEdit && (storedSimbad || simbadValue)
-                                                    ? t(
-                                                          'components.pages.objects.astro-object-form.simbad-refresh',
-                                                          'Обновить из SIMBAD'
-                                                      )
-                                                    : t('components.common.simbad-panel.lookup', 'Найти в SIMBAD')
-                                            }
-                                            onClick={handleSimbadLookup}
-                                        />
-                                    </div>
-                                    {!fieldState.error && (
-                                        <p className={styles.hint}>
-                                            {isEdit
+                <FormGrid>
+                    <Controller
+                        name={'name'}
+                        control={control}
+                        render={({ field, fieldState }) => (
+                            <FormField
+                                error={fieldState.error}
+                                hint={
+                                    isEdit
+                                        ? t(
+                                              'components.pages.objects.astro-object-form.name-hint-edit',
+                                              'По имени связаны кадры и снимки, оно не меняется'
+                                          )
+                                        : t(
+                                              'components.pages.objects.astro-object-form.name-hint',
+                                              'Как в FITS-кадрах и архиве observatory-api: M_51, NGC_7000, Sh2_155'
+                                          )
+                                }
+                            >
+                                <div className={styles.nameRow}>
+                                    <Input
+                                        {...field}
+                                        size={'medium'}
+                                        required={true}
+                                        // The object's key: its frames and photos are linked by it.
+                                        // The value stays in the form (Controller), so it is still sent
+                                        disabled={isFormDisabled || isEdit}
+                                        autoComplete={'off'}
+                                        spellCheck={false}
+                                        label={t(
+                                            'components.pages.objects.astro-object-form.catalog-name',
+                                            'Имя объекта в каталогах'
+                                        )}
+                                        error={fieldState.error?.message}
+                                    />
+                                    <Button
+                                        type={'button'}
+                                        mode={'secondary'}
+                                        icon={'Search'}
+                                        className={styles.simbadButton}
+                                        loading={simbadLoading}
+                                        disabled={isFormDisabled || simbadLoading}
+                                        label={
+                                            isEdit && (storedSimbad || simbadValue)
                                                 ? t(
-                                                      'components.pages.objects.astro-object-form.name-hint-edit',
-                                                      'По имени связаны кадры и снимки, оно не меняется'
+                                                      'components.pages.objects.astro-object-form.simbad-refresh',
+                                                      'Обновить из SIMBAD'
                                                   )
-                                                : t(
-                                                      'components.pages.objects.astro-object-form.name-hint',
-                                                      'Как в FITS-кадрах и архиве observatory-api: M_51, NGC_7000, Sh2_155'
-                                                  )}
-                                        </p>
-                                    )}
+                                                : t('components.common.simbad-panel.lookup', 'Найти в SIMBAD')
+                                        }
+                                        onClick={handleSimbadLookup}
+                                    />
                                 </div>
-                            )}
-                        />
+                            </FormField>
+                        )}
+                    />
 
+                    <Controller
+                        name={'title'}
+                        control={control}
+                        render={({ field, fieldState }) => (
+                            <FormField
+                                error={fieldState.error}
+                                hint={t(
+                                    'components.pages.objects.astro-object-form.title-hint',
+                                    'Как объект называют люди; это заголовок его страницы'
+                                )}
+                            >
+                                <Input
+                                    {...field}
+                                    size={'medium'}
+                                    required={true}
+                                    disabled={isFormDisabled}
+                                    label={t('components.pages.objects.astro-object-form.title', 'Название объекта')}
+                                    error={fieldState.error?.message}
+                                />
+                            </FormField>
+                        )}
+                    />
+
+                    <Controller
+                        name={'categories'}
+                        control={control}
+                        render={({ field, fieldState }) => (
+                            <FormField fullRow={true}>
+                                <CategoriesSelect
+                                    value={field.value}
+                                    error={fieldState.error?.message}
+                                    disabled={isFormDisabled}
+                                    onChange={field.onChange}
+                                />
+                            </FormField>
+                        )}
+                    />
+
+                    <FormField fullRow={true}>
+                        <SimbadPanel
+                            facts={simbadValue ?? storedSimbad}
+                            fresh={!!simbadValue}
+                            filled={filled}
+                            ra={ra}
+                            dec={dec}
+                            loading={simbadLoading}
+                            error={simbadError}
+                            emptyText={
+                                isEdit
+                                    ? t(
+                                          'components.pages.objects.astro-object-form.simbad-none',
+                                          'Объект ещё не сверялся с SIMBAD. Нажмите «Найти в SIMBAD» — подставим тип, угловой размер и другие обозначения.'
+                                      )
+                                    : t(
+                                          'components.pages.objects.astro-object-form.simbad-create',
+                                          'Нажмите «Найти в SIMBAD» — подставим координаты, тип, угловой размер и звёздную величину. Если не нажимать, данные подтянутся из SIMBAD при сохранении.'
+                                      )
+                            }
+                            note={
+                                simbadValue
+                                    ? t(
+                                          'components.pages.objects.astro-object-form.simbad-fresh',
+                                          'Тип, размер и обозначения сохранятся вместе с формой.'
+                                      )
+                                    : t(
+                                          'components.pages.objects.astro-object-form.simbad-stored',
+                                          'Данные SIMBAD, сохранённые у объекта.'
+                                      )
+                            }
+                            onUseCoordinates={handleUseSimbadCoordinates}
+                        />
+                    </FormField>
+                </FormGrid>
+            </FormSection>
+
+            <FormSection
+                title={t('components.pages.objects.astro-object-form.group-position', 'Положение на небе')}
+                disabled={isFormDisabled}
+            >
+                <div className={styles.position}>
+                    <FormGrid>
                         <Controller
-                            name={'title'}
+                            name={'ra'}
                             control={control}
                             render={({ field, fieldState }) => (
-                                <div className={styles.field}>
+                                <FormField
+                                    error={fieldState.error}
+                                    hint={
+                                        ra !== undefined && ra >= 0 && ra < 360
+                                            ? `= ${formatRAShort(ra)} · ${Number(ra.toFixed(4)).toLocaleString(i18n.language)}°`
+                                            : t(
+                                                  'components.pages.objects.astro-object-form.ra-hint',
+                                                  'В градусах или часах атласа: 202.47, 13:29:53, 13h 29m 53s'
+                                              )
+                                    }
+                                >
                                     <Input
                                         {...field}
                                         size={'medium'}
                                         required={true}
                                         disabled={isFormDisabled}
-                                        className={styles.formElement}
+                                        autoComplete={'off'}
                                         label={t(
-                                            'components.pages.objects.astro-object-form.title',
-                                            'Название объекта'
+                                            'components.pages.objects.astro-object-form.ra',
+                                            'Прямое восхождение (RA)'
                                         )}
                                         error={fieldState.error?.message}
                                     />
-                                    {!fieldState.error && (
-                                        <p className={styles.hint}>
-                                            {t(
-                                                'components.pages.objects.astro-object-form.title-hint',
-                                                'Как объект называют люди; это заголовок его страницы'
-                                            )}
-                                        </p>
-                                    )}
-                                </div>
+                                </FormField>
                             )}
                         />
 
                         <Controller
-                            name={'categories'}
+                            name={'dec'}
                             control={control}
                             render={({ field, fieldState }) => (
-                                <Select<number>
-                                    data-testid={'categories'}
-                                    multiple={true}
-                                    required={true}
-                                    closeOnSelect={true}
-                                    disabled={isFormDisabled}
-                                    className={`${styles.formElement} ${styles.fullRow}`}
-                                    label={t('components.pages.objects.astro-object-form.category', 'Категория')}
-                                    notFoundCaption={t(
-                                        'components.pages.objects.astro-object-form.not-found',
-                                        'Ничего не найдено'
-                                    )}
-                                    placeholder={t(
-                                        'components.pages.objects.astro-object-form.categories-placeholder',
-                                        'Выберите одну или несколько категорий'
-                                    )}
-                                    loading={categoriesListLoading}
-                                    value={field.value}
-                                    error={fieldState.error?.message}
-                                    options={categoriesListData?.items?.map((item) => ({
-                                        key: item.id,
-                                        value: item.title
-                                    }))}
-                                    onSelect={(values) => field.onChange(values?.map(({ key }) => key) ?? [])}
-                                />
-                            )}
-                        />
-
-                        <div className={styles.fullRow}>
-                            <SimbadPanel
-                                facts={simbadValue ?? storedSimbad}
-                                fresh={!!simbadValue}
-                                filled={filled}
-                                ra={ra}
-                                dec={dec}
-                                loading={simbadLoading}
-                                error={simbadError}
-                                emptyText={
-                                    isEdit
-                                        ? t(
-                                              'components.pages.objects.astro-object-form.simbad-none',
-                                              'Объект ещё не сверялся с SIMBAD. Нажмите «Найти в SIMBAD» — подставим тип, угловой размер и другие обозначения.'
-                                          )
-                                        : t(
-                                              'components.pages.objects.astro-object-form.simbad-create',
-                                              'Нажмите «Найти в SIMBAD» — подставим координаты, тип, угловой размер и звёздную величину. Если не нажимать, данные подтянутся из SIMBAD при сохранении.'
-                                          )
-                                }
-                                note={
-                                    simbadValue
-                                        ? t(
-                                              'components.pages.objects.astro-object-form.simbad-fresh',
-                                              'Тип, размер и обозначения сохранятся вместе с формой.'
-                                          )
-                                        : t(
-                                              'components.pages.objects.astro-object-form.simbad-stored',
-                                              'Данные SIMBAD, сохранённые у объекта.'
-                                          )
-                                }
-                                onUseCoordinates={handleUseSimbadCoordinates}
-                            />
-                        </div>
-                    </div>
-                </fieldset>
-
-                <fieldset
-                    className={styles.group}
-                    disabled={isFormDisabled}
-                >
-                    <legend className={styles.legend}>
-                        {t('components.pages.objects.astro-object-form.group-position', 'Положение на небе')}
-                    </legend>
-
-                    <div className={styles.position}>
-                        <div className={styles.grid}>
-                            <Controller
-                                name={'ra'}
-                                control={control}
-                                render={({ field, fieldState }) => (
-                                    <div className={styles.field}>
-                                        <Input
-                                            {...field}
-                                            size={'medium'}
-                                            required={true}
-                                            disabled={isFormDisabled}
-                                            autoComplete={'off'}
-                                            className={styles.formElement}
-                                            label={t(
-                                                'components.pages.objects.astro-object-form.ra',
-                                                'Прямое восхождение (RA)'
-                                            )}
-                                            error={fieldState.error?.message}
-                                        />
-                                        {!fieldState.error && (
-                                            <p className={styles.hint}>
-                                                {ra !== undefined && ra >= 0 && ra < 360
-                                                    ? `= ${formatRAShort(ra)} · ${Number(ra.toFixed(4)).toLocaleString(i18n.language)}°`
-                                                    : t(
-                                                          'components.pages.objects.astro-object-form.ra-hint',
-                                                          'В градусах или часах атласа: 202.47, 13:29:53, 13h 29m 53s'
-                                                      )}
-                                            </p>
-                                        )}
-                                    </div>
-                                )}
-                            />
-
-                            <Controller
-                                name={'dec'}
-                                control={control}
-                                render={({ field, fieldState }) => (
-                                    <div className={styles.field}>
-                                        <Input
-                                            {...field}
-                                            size={'medium'}
-                                            required={true}
-                                            disabled={isFormDisabled}
-                                            autoComplete={'off'}
-                                            className={styles.formElement}
-                                            label={t(
-                                                'components.pages.objects.astro-object-form.dec',
-                                                'Склонение (Dec)'
-                                            )}
-                                            error={fieldState.error?.message}
-                                        />
-                                        {!fieldState.error && (
-                                            <p className={styles.hint}>
-                                                {dec !== undefined && Math.abs(dec) <= 90
-                                                    ? `= ${formatDECShort(dec)} · ${Number(dec.toFixed(4)).toLocaleString(i18n.language)}°`
-                                                    : t(
-                                                          'components.pages.objects.astro-object-form.dec-hint',
-                                                          'В градусах: 47.195, −5.39 или +47:11:43'
-                                                      )}
-                                            </p>
-                                        )}
-                                    </div>
-                                )}
-                            />
-                        </div>
-
-                        <div className={styles.map}>
-                            <StarMap
-                                className={styles.mapCanvas}
-                                zoom={7}
-                                config={MAP_CONFIG}
-                                viewControls={viewControls}
-                                objects={
-                                    hasPosition
-                                        ? [
-                                              {
-                                                  ra: ra as number,
-                                                  dec: dec as number,
-                                                  name: nameValue || 'Unknown'
-                                              }
-                                          ]
-                                        : undefined
-                                }
-                            />
-                            {!hasPosition && (
-                                <p className={styles.mapEmpty}>
-                                    {t(
-                                        'components.pages.objects.astro-object-form.map-empty',
-                                        'Введите координаты — объект появится на карте'
-                                    )}
-                                </p>
-                            )}
-                        </div>
-                    </div>
-                </fieldset>
-
-                <fieldset
-                    className={styles.group}
-                    disabled={isFormDisabled}
-                >
-                    <legend className={styles.legend}>
-                        {t('components.pages.objects.astro-object-form.group-facts', 'Характеристики')}
-                        <span className={styles.optional}>
-                            {t('components.pages.objects.astro-object-form.optional', 'необязательно')}
-                        </span>
-                    </legend>
-
-                    <div className={styles.grid}>
-                        <Controller
-                            name={'distance'}
-                            control={control}
-                            render={({ field, fieldState }) => (
-                                <div className={styles.field}>
+                                <FormField
+                                    error={fieldState.error}
+                                    hint={
+                                        dec !== undefined && Math.abs(dec) <= 90
+                                            ? `= ${formatDECShort(dec)} · ${Number(dec.toFixed(4)).toLocaleString(i18n.language)}°`
+                                            : t(
+                                                  'components.pages.objects.astro-object-form.dec-hint',
+                                                  'В градусах: 47.195, −5.39 или +47:11:43'
+                                              )
+                                    }
+                                >
                                     <Input
                                         {...field}
                                         size={'medium'}
+                                        required={true}
                                         disabled={isFormDisabled}
-                                        className={styles.formElement}
-                                        label={t(
-                                            'components.pages.objects.astro-object-form.distance',
-                                            'Расстояние, св. лет'
-                                        )}
-                                        type={'number'}
-                                        min={0}
-                                        inputMode={'decimal'}
-                                        value={numberField(field.value)}
+                                        autoComplete={'off'}
+                                        label={t('components.pages.objects.astro-object-form.dec', 'Склонение (Dec)')}
                                         error={fieldState.error?.message}
-                                        onChange={(e) => field.onChange(parseFloat(e.target.value))}
                                     />
-                                    {!fieldState.error && (
-                                        <p className={styles.hint}>
-                                            {t(
-                                                'components.pages.objects.astro-object-form.distance-hint',
-                                                'Заполняется вручную. Если оставить пустым, расстояние не покажется на странице объекта'
-                                            )}
-                                        </p>
-                                    )}
-                                </div>
+                                </FormField>
                             )}
                         />
+                    </FormGrid>
 
-                        <Controller
-                            name={'magnitude'}
-                            control={control}
-                            render={({ field, fieldState }) => (
-                                <div className={styles.field}>
-                                    <Input
-                                        {...field}
-                                        size={'medium'}
-                                        disabled={isFormDisabled}
-                                        className={styles.formElement}
-                                        label={t(
-                                            'components.pages.objects.astro-object-form.magnitude',
-                                            'Звёздная величина'
-                                        )}
-                                        type={'number'}
-                                        step={0.1}
-                                        inputMode={'decimal'}
-                                        value={numberField(field.value)}
-                                        error={fieldState.error?.message}
-                                        onChange={(e) => field.onChange(parseFloat(e.target.value))}
-                                    />
-                                    {!fieldState.error && (
-                                        <p className={styles.hint}>
-                                            {isEdit
-                                                ? t(
-                                                      'components.pages.objects.astro-object-form.magnitude-hint',
-                                                      'Видимая, в полосе V. Ваше значение главнее: SIMBAD заполняет только пустое поле'
-                                                  )
-                                                : t(
-                                                      'components.pages.objects.astro-object-form.magnitude-hint-create',
-                                                      'Видимая, в полосе V. Пусто — подставим из SIMBAD; своё значение можно ввести всегда'
-                                                  )}
-                                        </p>
-                                    )}
-                                </div>
-                            )}
+                    <div className={styles.map}>
+                        <StarMap
+                            className={styles.mapCanvas}
+                            zoom={7}
+                            config={MAP_CONFIG}
+                            viewControls={viewControls}
+                            objects={
+                                hasPosition
+                                    ? [
+                                          {
+                                              ra: ra as number,
+                                              dec: dec as number,
+                                              name: nameValue || 'Unknown'
+                                          }
+                                      ]
+                                    : undefined
+                            }
                         />
+                        {!hasPosition && (
+                            <p className={styles.mapEmpty}>
+                                {t(
+                                    'components.pages.objects.astro-object-form.map-empty',
+                                    'Введите координаты — объект появится на карте'
+                                )}
+                            </p>
+                        )}
                     </div>
-                </fieldset>
+                </div>
+            </FormSection>
 
-                <fieldset
-                    className={styles.group}
-                    disabled={isFormDisabled}
-                >
-                    <legend className={styles.legend}>
-                        {t('components.pages.objects.astro-object-form.group-about', 'Описание и архив')}
-                    </legend>
-
-                    <div className={styles.stack}>
-                        <Controller
-                            name={'description'}
-                            control={control}
-                            render={({ field, fieldState }) => (
-                                <MarkdownEditor
-                                    name={field.name}
-                                    value={field.value}
+            <FormSection
+                title={t('components.pages.objects.astro-object-form.group-facts', 'Характеристики')}
+                optional={true}
+                disabled={isFormDisabled}
+            >
+                <FormGrid>
+                    <Controller
+                        name={'distance'}
+                        control={control}
+                        render={({ field, fieldState }) => (
+                            <FormField
+                                error={fieldState.error}
+                                hint={t(
+                                    'components.pages.objects.astro-object-form.distance-hint',
+                                    'Заполняется вручную. Если оставить пустым, расстояние не покажется на странице объекта'
+                                )}
+                            >
+                                <Input
+                                    {...field}
+                                    size={'medium'}
                                     disabled={isFormDisabled}
                                     label={t(
-                                        'components.pages.objects.astro-object-form.description',
-                                        'Описание объекта'
+                                        'components.pages.objects.astro-object-form.distance',
+                                        'Расстояние, св. лет'
                                     )}
-                                    hint={t(
-                                        'components.pages.objects.astro-object-form.description-hint',
-                                        'Раздел «Об объекте» на его странице. «Просмотр» показывает текст так, как его увидят посетители'
+                                    type={'number'}
+                                    min={0}
+                                    inputMode={'decimal'}
+                                    value={numberFieldValue(field.value)}
+                                    error={fieldState.error?.message}
+                                    onChange={(event) => field.onChange(parseNumberField(event))}
+                                />
+                            </FormField>
+                        )}
+                    />
+
+                    <Controller
+                        name={'magnitude'}
+                        control={control}
+                        render={({ field, fieldState }) => (
+                            <FormField
+                                error={fieldState.error}
+                                hint={
+                                    isEdit
+                                        ? t(
+                                              'components.pages.objects.astro-object-form.magnitude-hint',
+                                              'Видимая, в полосе V. Ваше значение главнее: SIMBAD заполняет только пустое поле'
+                                          )
+                                        : t(
+                                              'components.pages.objects.astro-object-form.magnitude-hint-create',
+                                              'Видимая, в полосе V. Пусто — подставим из SIMBAD; своё значение можно ввести всегда'
+                                          )
+                                }
+                            >
+                                <Input
+                                    {...field}
+                                    size={'medium'}
+                                    disabled={isFormDisabled}
+                                    label={t(
+                                        'components.pages.objects.astro-object-form.magnitude',
+                                        'Звёздная величина'
+                                    )}
+                                    type={'number'}
+                                    step={0.1}
+                                    inputMode={'decimal'}
+                                    value={numberFieldValue(field.value)}
+                                    error={fieldState.error?.message}
+                                    onChange={(event) => field.onChange(parseNumberField(event))}
+                                />
+                            </FormField>
+                        )}
+                    />
+                </FormGrid>
+            </FormSection>
+
+            <FormSection
+                title={t('components.pages.objects.astro-object-form.group-about', 'Описание и архив')}
+                disabled={isFormDisabled}
+            >
+                <FormGrid columns={1}>
+                    <Controller
+                        name={'description'}
+                        control={control}
+                        render={({ field, fieldState }) => (
+                            <MarkdownEditor
+                                name={field.name}
+                                value={field.value}
+                                disabled={isFormDisabled}
+                                label={t('components.pages.objects.astro-object-form.description', 'Описание объекта')}
+                                hint={t(
+                                    'components.pages.objects.astro-object-form.description-hint',
+                                    'Раздел «Об объекте» на его странице. «Просмотр» показывает текст так, как его увидят посетители'
+                                )}
+                                error={fieldState.error?.message}
+                                onChange={field.onChange}
+                                onBlur={field.onBlur}
+                            />
+                        )}
+                    />
+
+                    <Controller
+                        name={'fitsCloudLink'}
+                        control={control}
+                        render={({ field, fieldState }) => (
+                            <FormField
+                                error={fieldState.error}
+                                hint={t(
+                                    'components.pages.objects.astro-object-form.fits-link-hint',
+                                    'Папка в облаке с кадрами объекта — для кнопки «Скачать FITS-архив»'
+                                )}
+                            >
+                                <Input
+                                    {...field}
+                                    size={'medium'}
+                                    type={'url'}
+                                    inputMode={'url'}
+                                    disabled={isFormDisabled}
+                                    label={t(
+                                        'components.pages.objects.astro-object-form.fits-link',
+                                        'Ссылка на FITS файлы'
                                     )}
                                     error={fieldState.error?.message}
-                                    onChange={field.onChange}
-                                    onBlur={field.onBlur}
                                 />
-                            )}
-                        />
-
-                        <Controller
-                            name={'fitsCloudLink'}
-                            control={control}
-                            render={({ field, fieldState }) => (
-                                <div className={styles.field}>
-                                    <Input
-                                        {...field}
-                                        size={'medium'}
-                                        type={'url'}
-                                        inputMode={'url'}
-                                        disabled={isFormDisabled}
-                                        className={styles.formElement}
-                                        label={t(
-                                            'components.pages.objects.astro-object-form.fits-link',
-                                            'Ссылка на FITS файлы'
-                                        )}
-                                        error={fieldState.error?.message}
-                                    />
-                                    {!fieldState.error && (
-                                        <p className={styles.hint}>
-                                            {t(
-                                                'components.pages.objects.astro-object-form.fits-link-hint',
-                                                'Папка в облаке с кадрами объекта — для кнопки «Скачать FITS-архив»'
-                                            )}
-                                        </p>
-                                    )}
-                                </div>
-                            )}
-                        />
-                    </div>
-                </fieldset>
-
-                {formError && <Message type={'error'}>{formError}</Message>}
-
-                <div className={styles.footer}>
-                    <Button
-                        type={'button'}
-                        mode={'outline'}
-                        label={t('common.cancel', 'Отмена')}
-                        disabled={isSubmitting}
-                        onClick={onCancel}
+                            </FormField>
+                        )}
                     />
+                </FormGrid>
+            </FormSection>
 
-                    <Button
-                        type={'submit'}
-                        mode={'primary'}
-                        label={
-                            isEdit
-                                ? t('components.pages.objects.astro-object-form.save', 'Сохранить изменения')
-                                : t('components.pages.objects.astro-object-form.create', 'Добавить объект')
-                        }
-                        loading={isSubmitting || (!!disabled && isDirty)}
-                        disabled={isFormDisabled}
-                    />
-                </div>
-            </form>
-        </Container>
+            {formError && <Message type={'error'}>{formError}</Message>}
+
+            <FormActions>
+                <Button
+                    type={'button'}
+                    mode={'outline'}
+                    label={t('common.cancel', 'Отмена')}
+                    disabled={isSubmitting}
+                    onClick={onCancel}
+                />
+
+                <Button
+                    type={'submit'}
+                    mode={'primary'}
+                    label={
+                        isEdit
+                            ? t('components.pages.objects.astro-object-form.save', 'Сохранить изменения')
+                            : t('components.pages.objects.astro-object-form.create', 'Добавить объект')
+                    }
+                    loading={isSubmitting || (!!disabled && isDirty)}
+                    disabled={isFormDisabled}
+                />
+            </FormActions>
+        </FormLayout>
     )
 }
-
-/** The form's place while the edited object loads */
-export const AstroObjectFormSkeleton: React.FC = () => <Skeleton className={styles.formSkeleton} />

@@ -35,11 +35,11 @@ describe('weather', () => {
     })
 
     it('combines weather, darkness and the Moon into a verdict', () => {
-        expect(getObservingVerdict('good', -30, -10, 0.9)).toEqual({ verdict: 'clear-dark', level: 'good' })
-        expect(getObservingVerdict('good', -30, 20, 0.9)).toEqual({ verdict: 'clear-bright-moon', level: 'good' })
-        expect(getObservingVerdict('good', -5, -10, 0)).toEqual({ verdict: 'waiting-darkness', level: 'warning' })
+        expect(getObservingVerdict('good', -30, -10, 0.9)).toStrictEqual({ verdict: 'clear-dark', level: 'good' })
+        expect(getObservingVerdict('good', -30, 20, 0.9)).toStrictEqual({ verdict: 'clear-bright-moon', level: 'good' })
+        expect(getObservingVerdict('good', -5, -10, 0)).toStrictEqual({ verdict: 'waiting-darkness', level: 'warning' })
         expect(getObservingVerdict('warning', -30, -10, 0).verdict).toBe('borderline')
-        expect(getObservingVerdict('danger', -30, -10, 0)).toEqual({ verdict: 'closed', level: 'danger' })
+        expect(getObservingVerdict('danger', -30, -10, 0)).toStrictEqual({ verdict: 'closed', level: 'danger' })
         expect(getObservingVerdict(undefined, -30, -10, 0).verdict).toBe('unknown')
     })
 

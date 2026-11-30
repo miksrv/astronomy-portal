@@ -187,7 +187,15 @@ export const EventRegistrationsTable: React.FC<EventRegistrationsTableProps> = (
                 </div>
             </div>
 
-            {error && <Message type={'error'}>{getErrorMessage(error)}</Message>}
+            {error && (
+                <Message type={'error'}>
+                    {getErrorMessage(error) ||
+                        t(
+                            'common.request-error',
+                            'Не удалось выполнить запрос. Проверьте соединение и попробуйте ещё раз.'
+                        )}
+                </Message>
+            )}
 
             {!error && (
                 <Table<RegistrationRow>

@@ -1,4 +1,3 @@
-import React from 'react'
 import { Button } from 'simple-react-ui-kit'
 
 import { GetStaticPropsResult, NextPage } from 'next'
@@ -24,7 +23,7 @@ const Error404Page: NextPage = () => {
                 })}
             </Head>
             <div className={'errorPage'}>
-                <h1>{t('pages.404.heading', 'Houston, we have a problem')}</h1>
+                <h1>{t('pages.404.heading', 'Хьюстон, у нас проблема')}</h1>
                 <h2>{t('pages.404.subheading', 'Страница не найдена')}</h2>
                 <p>
                     {t(

@@ -22,7 +22,7 @@ describe('observingLog', () => {
             { filter: 'L', exposure: 60 }
         ])
 
-        expect(frames).toEqual([
+        expect(frames).toStrictEqual([
             {
                 time: '2020-07-09T20:26:15Z',
                 filter: 'H',
@@ -43,7 +43,7 @@ describe('observingLog', () => {
             { time: '2020-07-09T22:00:00Z', filter: 'H', exposure: 600 }
         ])
 
-        expect(nights.map(({ date }) => date)).toEqual(['2020-07-09', '2020-07-08'])
+        expect(nights.map(({ date }) => date)).toStrictEqual(['2020-07-09', '2020-07-08'])
         expect(nights[0]).toMatchObject({ exposure: 1200, filters: { H: 2, O: 1 }, ccdTemp: -10 })
         expect(nights[0]?.frames.map(({ time }) => time)[0]).toBe('2020-07-09T19:00:00Z')
         expect(nights[0]?.moon).toBeGreaterThanOrEqual(0)

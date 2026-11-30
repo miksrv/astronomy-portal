@@ -10,7 +10,7 @@ use Firebase\JWT\Key;
  * @param string|null $encodedToken
  * @return User|null
  */
-function validateAuthToken(string $encodedToken = null):? UserEntity {
+function validateAuthToken(?string $encodedToken = null):? UserEntity {
     if (!$encodedToken) {
         return null;
     }
@@ -59,12 +59,4 @@ function generateAuthToken(string $email, string $sessionToken): string {
     ];
 
     return JWT::encode($payload, Services::getSecretKey(), 'HS256');
-}
-
-/**
- * @param string $password
- * @return string
- */
-function hashUserPassword(string $password): string {
-    return password_hash($password, PASSWORD_ARGON2ID);
 }
