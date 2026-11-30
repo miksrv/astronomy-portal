@@ -1,28 +1,35 @@
-import React from 'react'
-
 import { GetStaticPropsContext, GetStaticPropsResult, NextPage } from 'next'
+import { useTranslation } from 'next-i18next/pages'
 
-import { SITE_LINK, wrapper } from '@/api'
+import { wrapper } from '@/api'
 import { ContentText, StaticInfoPageLayout } from '@/components/common'
 import type { ContentPageData } from '@/utils/content'
 import { loadContentPage } from '@/utils/content.server'
+import { createPageUrl } from '@/utils/helpers'
 import { initSSRLocale } from '@/utils/ssrLocale'
 
 type PrivacyPolicyPageProps = Pick<ContentPageData, 'title' | 'description' | 'html'>
 
 /** The text of the page is `client/content/privacy.<locale>.md` */
 const PrivacyPolicyPage: NextPage<PrivacyPolicyPageProps> = ({ title, description, html }) => {
+    const { t, i18n } = useTranslation()
+
     const webPageSchema = {
         '@context': 'https://schema.org',
         '@type': 'WebPage',
-        '@id': `${SITE_LINK}privacy`,
+        '@id': createPageUrl(i18n.language, 'privacy'),
         name: title,
-        url: `${SITE_LINK}privacy`,
+        url: createPageUrl(i18n.language, 'privacy'),
         description,
         breadcrumb: {
             '@type': 'BreadcrumbList',
             itemListElement: [
-                { '@type': 'ListItem', position: 1, name: 'Главная', item: SITE_LINK },
+                {
+                    '@type': 'ListItem',
+                    position: 1,
+                    name: t('common.look-at-the-stars', 'Смотри на звёзды'),
+                    item: createPageUrl(i18n.language)
+                },
                 { '@type': 'ListItem', position: 2, name: title }
             ]
         }

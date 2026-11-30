@@ -67,7 +67,8 @@ const makeUrl = (path: string, changefreq: string, priority: string, lastmod?: s
         )
         .join('')
 
-const CONTENT_PAGES_EDITED = '2025-01-01T00:00:00.000Z'
+// The last edit of client/content/*.md: move it along when the texts change
+const CONTENT_PAGES_EDITED = '2026-11-19T00:00:00.000Z'
 
 const staticPages: StaticPage[] = [
     { url: '', priority: '1.0', changefreq: 'daily' },
@@ -86,6 +87,7 @@ const staticPages: StaticPage[] = [
     // { url: 'observatory/history', priority: '0.6', changefreq: 'monthly', lastmod: CONTENT_PAGES_EDITED },
     ...(TELESCOPE_JOBS_ENABLED ? [{ url: 'observatory/jobs', priority: '0.6', changefreq: 'daily' }] : []),
     { url: 'observatory/weather', priority: '0.5', changefreq: 'always' },
+    { url: 'privacy', priority: '0.3', changefreq: 'yearly', lastmod: CONTENT_PAGES_EDITED },
     { url: 'starmap', priority: '0.9', changefreq: 'monthly', lastmod: '2026-10-29T00:00:00.000Z' }
 ]
 

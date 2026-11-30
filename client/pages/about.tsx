@@ -1,14 +1,13 @@
-import React from 'react'
-
 import { GetStaticPropsContext, GetStaticPropsResult, NextPage } from 'next'
 import { useTranslation } from 'next-i18next/pages'
 import { JsonLdScript } from 'next-seo'
 
-import { SITE_LINK, wrapper } from '@/api'
+import { wrapper } from '@/api'
 import { AppFooter, AppLayout, AppToolbar, ContentText } from '@/components/common'
 import { ProjectTeam } from '@/components/pages/about'
 import type { ContentPageData } from '@/utils/content'
 import { loadContentPage, sectionsHtml } from '@/utils/content.server'
+import { createPageUrl } from '@/utils/helpers'
 import { initSSRLocale } from '@/utils/ssrLocale'
 
 import styles from './about.module.sass'
@@ -25,14 +24,14 @@ interface AboutPageProps extends Pick<ContentPageData, 'title' | 'description'> 
  * the observatory included. The team carousel sits between its first `##` section and the rest
  */
 const AboutPage: NextPage<AboutPageProps> = ({ title, description, textTop, textBottom }) => {
-    const { t } = useTranslation()
+    const { t, i18n } = useTranslation()
 
     const aboutPageSchema = {
         '@context': 'https://schema.org',
         '@type': 'AboutPage',
-        '@id': `${SITE_LINK}about`,
+        '@id': createPageUrl(i18n.language, 'about'),
         name: 'О проекте «Смотри на звёзды»',
-        url: `${SITE_LINK}about`,
+        url: createPageUrl(i18n.language, 'about'),
         description: 'Любительская астрономическая обсерватория, астровыезды и астрофотографии в Оренбурге',
         author: {
             '@type': 'Person',

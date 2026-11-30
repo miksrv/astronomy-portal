@@ -1,5 +1,3 @@
-import React from 'react'
-
 import { GetStaticPropsContext, GetStaticPropsResult, NextPage } from 'next'
 import { useTranslation } from 'next-i18next/pages'
 
@@ -7,6 +5,7 @@ import { SITE_LINK, wrapper } from '@/api'
 import { ContentText, StaticInfoPageLayout } from '@/components/common'
 import type { ContentPageData } from '@/utils/content'
 import { loadContentPage } from '@/utils/content.server'
+import { createPageUrl } from '@/utils/helpers'
 import { initSSRLocale } from '@/utils/ssrLocale'
 
 type ObservatoryOverviewPageProps = Pick<ContentPageData, 'title' | 'description' | 'html'>
@@ -16,15 +15,15 @@ type ObservatoryOverviewPageProps = Pick<ContentPageData, 'title' | 'description
  * Fully static, built once per deploy: the photos and objects are linked from the text.
  */
 const ObservatoryOverviewPage: NextPage<ObservatoryOverviewPageProps> = ({ title, description, html }) => {
-    const { t } = useTranslation()
+    const { t, i18n } = useTranslation()
 
     const techArticleSchema = {
         '@context': 'https://schema.org',
         '@type': 'TechArticle',
-        '@id': `${SITE_LINK}observatory/overview`,
+        '@id': createPageUrl(i18n.language, 'observatory/overview'),
         headline: title,
         description,
-        url: `${SITE_LINK}observatory/overview`,
+        url: createPageUrl(i18n.language, 'observatory/overview'),
         image: `${SITE_LINK}photos/observatory-3.jpeg`,
         author: {
             '@type': 'Organization',

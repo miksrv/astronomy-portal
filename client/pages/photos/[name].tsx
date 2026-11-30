@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { cn } from 'simple-react-ui-kit'
 
 import { GetServerSidePropsResult, NextPage } from 'next'
@@ -107,7 +107,9 @@ const PhotoItemPage: NextPage<PhotoItemPageProps> = ({
     const objectNames = objects.map(({ name }) => formatObjectName(name)).join(', ')
     const objectTitles = objects.map(({ title }) => title).join(', ')
     const date = formatCalendarDate(photo.date, i18n.language)
-    const pageUrl = createPageUrl(i18n.language, `photos/${photoId}`)
+    // The API finds a photo whatever the case of the id in the URL: the canonical is its stored id
+    const canonicalPath = `photos/${photo.id || photoId}`
+    const pageUrl = createPageUrl(i18n.language, canonicalPath)
     const original = `${hosts.photo}${photo.dirName}/${photo.fileName}.${photo.fileExt}`
     const firstCategory = categories[0]
 
@@ -179,7 +181,7 @@ const PhotoItemPage: NextPage<PhotoItemPageProps> = ({
 
     return (
         <AppLayout
-            canonical={`photos/${photoId}`}
+            canonical={canonicalPath}
             title={seoTitle}
             description={
                 equipmentDescription

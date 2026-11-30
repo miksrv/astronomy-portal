@@ -4,6 +4,7 @@ import { ApiModel, ApiType } from '@/api'
 import { hosts } from '@/api/constants'
 import { SITE_LINK } from '@/utils/constants'
 import { toISODateTime } from '@/utils/dates'
+import { createPageUrl } from '@/utils/helpers'
 
 import { removeMarkdown, sliceText } from './strings'
 
@@ -45,14 +46,14 @@ const buildReviewJsonLd = (comment: ApiModel.Comment) => ({
         : {})
 })
 
-export const buildEventJsonLd = (event: ApiModel.Event, reviews?: EventReviewsData) => {
+export const buildEventJsonLd = (event: ApiModel.Event, language?: string, reviews?: EventReviewsData) => {
     const start = event.date?.date
     const startDate = toISODateTime(start)
     const endDate = toISODateTime(
         event.endDate?.date ?? (start ? dayjs.utc(start).add(DEFAULT_EVENT_DURATION_HOURS, 'hour').toDate() : undefined)
     )
 
-    const eventUrl = `${SITE_LINK}stargazing/${event.id}`
+    const eventUrl = createPageUrl(language, `stargazing/${event.id}`)
     const coverImageUrl =
         event.coverFileName && event.coverFileExt
             ? `${hosts.stargazing}${event.id}/${event.coverFileName}.${event.coverFileExt}`

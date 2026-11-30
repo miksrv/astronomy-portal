@@ -77,7 +77,7 @@ export const ObjectRow: React.FC<ObjectRowProps> = ({ object, categoryTitles, vi
                     <img
                         className={styles.thumb}
                         src={object.cover}
-                        alt={''}
+                        alt={object.title ? `${name} — ${object.title}` : name}
                         width={48}
                         height={48}
                         loading={'lazy'}

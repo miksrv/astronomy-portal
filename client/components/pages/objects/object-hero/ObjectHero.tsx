@@ -253,6 +253,8 @@ export const ObjectHero: React.FC<ObjectHeroProps> = ({
                         the h1 itself takes no box and the two lines keep their own layout */}
                     <h1 className={styles.heading}>
                         <span className={styles.title}>{name}</span>
+                        {/* The space keeps the two apart where the heading is read as plain text */}
+                        {subtitle && ' '}
                         {subtitle && <span className={styles.subtitle}>{subtitle}</span>}
                     </h1>
 

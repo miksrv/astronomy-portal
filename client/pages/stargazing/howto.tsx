@@ -1,13 +1,12 @@
-import React from 'react'
-
 import { GetStaticPropsContext, GetStaticPropsResult, NextPage } from 'next'
 import { useTranslation } from 'next-i18next/pages'
 
-import { SITE_LINK, wrapper } from '@/api'
+import { wrapper } from '@/api'
 import { ContentText, StaticInfoPageLayout } from '@/components/common'
 import { StargazingGuideMore } from '@/components/pages/stargazing/stargazing-guide'
 import type { ContentPageData } from '@/utils/content'
 import { loadContentPage } from '@/utils/content.server'
+import { createPageUrl } from '@/utils/helpers'
 import { initSSRLocale } from '@/utils/ssrLocale'
 
 type StargazingHowToPageProps = Pick<ContentPageData, 'title' | 'description' | 'html' | 'steps'>
@@ -17,14 +16,14 @@ type StargazingHowToPageProps = Pick<ContentPageData, 'title' | 'description' | 
  * (the list items opening with a `###`) are also the steps of the HowTo structured data
  */
 const StargazingHowToPage: NextPage<StargazingHowToPageProps> = ({ title, description, html, steps }) => {
-    const { t } = useTranslation()
+    const { t, i18n } = useTranslation()
 
     const howToSchema = {
         '@context': 'https://schema.org',
         '@type': 'HowTo',
         name: title,
         description,
-        url: `${SITE_LINK}stargazing/howto`,
+        url: createPageUrl(i18n.language, 'stargazing/howto'),
         step: steps.map((step, index) => ({
             '@type': 'HowToStep',
             position: index + 1,

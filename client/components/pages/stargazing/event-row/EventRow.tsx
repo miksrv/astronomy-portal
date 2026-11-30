@@ -106,7 +106,7 @@ export const EventRow: React.FC<EventRowProps> = ({
                 <div className={cn(styles.thumbnail, !coverFileName && styles.thumbnailEmpty)}>
                     {coverFileName ? (
                         <Image
-                            alt={''}
+                            alt={itemTitle}
                             fill
                             sizes={'(max-width: 768px) 128px, 240px'}
                             src={`${hosts.stargazing}${id}/${coverFileName}.${coverFileExt}`}

@@ -1,5 +1,3 @@
-import React from 'react'
-
 import { GetStaticPropsContext, GetStaticPropsResult, NextPage } from 'next'
 import { useTranslation } from 'next-i18next/pages'
 
@@ -8,20 +6,21 @@ import { ContentText, StaticInfoPageLayout } from '@/components/common'
 import { StargazingGuideMore } from '@/components/pages/stargazing/stargazing-guide'
 import type { ContentPageData } from '@/utils/content'
 import { loadContentPage } from '@/utils/content.server'
+import { createPageUrl } from '@/utils/helpers'
 import { initSSRLocale } from '@/utils/ssrLocale'
 
 type StargazingWherePageProps = Pick<ContentPageData, 'title' | 'description' | 'html'>
 
 /** The text of the page is `client/content/stargazing-where.<locale>.md` */
 const StargazingWherePage: NextPage<StargazingWherePageProps> = ({ title, description, html }) => {
-    const { t } = useTranslation()
+    const { t, i18n } = useTranslation()
 
     const touristAttractionSchema = {
         '@context': 'https://schema.org',
         '@type': 'TouristAttraction',
         name: title,
         description,
-        url: `${SITE_LINK}stargazing/where`,
+        url: createPageUrl(i18n.language, 'stargazing/where'),
         address: {
             '@type': 'PostalAddress',
             addressLocality: 'Оренбург',

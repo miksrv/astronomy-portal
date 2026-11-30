@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { getCookie } from 'cookies-next'
 import { Button } from 'simple-react-ui-kit'
 
@@ -35,7 +35,7 @@ interface StargazingItemPageProps {
 }
 
 const StargazingItemPage: NextPage<StargazingItemPageProps> = ({ eventId, event, eventsList }) => {
-    const { t } = useTranslation()
+    const { t, i18n } = useTranslation()
 
     const user = useAppSelector((state) => state.auth.user)
 
@@ -121,6 +121,7 @@ const StargazingItemPage: NextPage<StargazingItemPageProps> = ({ eventId, event,
     const eventJsonLd = event
         ? buildEventJsonLd(
               event,
+              i18n.language,
               reviewsData
                   ? { items: reviewsData.items, summary: reviewsData.summary, total: reviewsData.total }
                   : undefined
@@ -200,6 +201,7 @@ const StargazingItemPage: NextPage<StargazingItemPageProps> = ({ eventId, event,
             title={title}
             description={sliceText(removeMarkdown(event?.content || ''), 160)}
             openGraph={{
+                type: 'article',
                 images: coverImageUrl ? [{ url: coverImageUrl }] : undefined
             }}
         >
@@ -371,12 +373,17 @@ export const getServerSideProps = wrapper.getServerSideProps(
 
             // The event itself and the list for the prev/next links do not depend on
             // each other: one round trip to the API instead of two
-            const [{ data: eventsData }, { data: eventData, isError }] = await Promise.all([
+            const [{ data: eventsData }, { data: eventData, isError, error }] = await Promise.all([
                 store.dispatch(API.endpoints?.eventGetList.initiate()),
                 store.dispatch(API.endpoints?.eventGetItem.initiate(eventId))
             ])
 
-            if (isError) {
+            // Only an unknown id is a 404: an API outage must not tell crawlers the page is gone
+            if (isError && (error as { status?: number } | undefined)?.status !== 404) {
+                throw new Error(`Events API unavailable: ${eventId}`)
+            }
+
+            if (!eventData) {
                 return { notFound: true }
             }
 

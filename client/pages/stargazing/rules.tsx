@@ -1,27 +1,26 @@
-import React from 'react'
-
 import { GetStaticPropsContext, GetStaticPropsResult, NextPage } from 'next'
 import { useTranslation } from 'next-i18next/pages'
 
-import { SITE_LINK, wrapper } from '@/api'
+import { wrapper } from '@/api'
 import { ContentText, StaticInfoPageLayout } from '@/components/common'
 import { StargazingGuideMore } from '@/components/pages/stargazing/stargazing-guide'
 import type { ContentPageData } from '@/utils/content'
 import { loadContentPage } from '@/utils/content.server'
+import { createPageUrl } from '@/utils/helpers'
 import { initSSRLocale } from '@/utils/ssrLocale'
 
 type StargazingRulesPageProps = Pick<ContentPageData, 'title' | 'description' | 'html'>
 
 /** The text of the page is `client/content/stargazing-rules.<locale>.md` */
 const StargazingRulesPage: NextPage<StargazingRulesPageProps> = ({ title, description, html }) => {
-    const { t } = useTranslation()
+    const { t, i18n } = useTranslation()
 
     const webPageSchema = {
         '@context': 'https://schema.org',
         '@type': 'WebPage',
-        '@id': `${SITE_LINK}stargazing/rules`,
+        '@id': createPageUrl(i18n.language, 'stargazing/rules'),
         name: title,
-        url: `${SITE_LINK}stargazing/rules`,
+        url: createPageUrl(i18n.language, 'stargazing/rules'),
         description,
         breadcrumb: {
             '@type': 'BreadcrumbList',
@@ -30,7 +29,7 @@ const StargazingRulesPage: NextPage<StargazingRulesPageProps> = ({ title, descri
                     '@type': 'ListItem',
                     position: 1,
                     name: t('menu.stargazing', 'Астровыезды'),
-                    item: `${SITE_LINK}stargazing`
+                    item: createPageUrl(i18n.language, 'stargazing')
                 },
                 { '@type': 'ListItem', position: 2, name: title }
             ]
