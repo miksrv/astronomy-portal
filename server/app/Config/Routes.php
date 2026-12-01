@@ -106,6 +106,8 @@ $routes->group('objects', static function ($routes) {
 /** Photos Controller **/
 $routes->group('photos', static function ($routes) {
     $routes->get('/', 'Photos::list', ['filter' => 'publiccache:300']);
+    // Declared before (:any), which would take "footprints" for a photo id
+    $routes->get('footprints', 'Photos::footprints', ['filter' => 'publiccache:300']);
     // Declared before (:any), which also matches "id/astrometry"
     $routes->get('(:segment)/astrometry', 'Photos::astrometry/$1', ['filter' => 'publiccache:300']);
     $routes->post('(:segment)/astrometry', 'Photos::solve/$1');

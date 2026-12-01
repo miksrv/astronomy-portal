@@ -61,6 +61,7 @@ PATCH  /objects/:name               → Objects::update
 DELETE /objects/:name               → Objects::delete
 
 GET    /photos                      → Photos::list
+GET    /photos/footprints           → Photos::footprints (public; the solved photos as frames on the sky for the star map — `photoId`, `date`, `objects`, the file, `width`/`height` of the solved file and the linear WCS `crval`/`crpix`/`cd`, newest first; cached 5 min as `photos_list_footprints`, dropped with the photo list and by `PhotosAstrometryModel` when a re-solve starts or a solve ends (found or failed), from the site and from `photos:solve` alike; declared before GET /photos/:id)
 GET    /photos/:id/astrometry       → Photos::astrometry (public; the plate solve — centre, scale, rotation, WCS, annotations; 404 until solved; declared before GET /photos/:id)
 POST   /photos/:id/astrometry       → Photos::solve      (photos.manage; one step of the solve — starts it when there is none, otherwise moves it along — and returns the row; a finished solve is returned as is unless the body carries `restart: true` (the editor's "Перерешать" button), so a late poll never re-uploads the picture; the editor's browser polls it every few seconds after an upload, so there is no cron; 503 without `astrometry.apiKey`)
 GET    /photos/:id                  → Photos::show       (no side effects: the view counter moved to POST /photos/:id/view)

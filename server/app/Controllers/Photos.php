@@ -85,6 +85,38 @@ class Photos extends BaseApiController
     }
 
     /**
+     * The plate-solved photos as frames on the sky: where each picture sits and how it is
+     * turned (the linear part of its WCS), for the star map's "our photos on the sky" layer.
+     * Public; cached like the photo list and dropped with it on every photo write and on a
+     * finished solve.
+     */
+    public function footprints(): ResponseInterface
+    {
+        try {
+            $cache    = \Config\Services::cache();
+            $cacheKey = PhotosAstrometryModel::FOOTPRINTS_CACHE_KEY;
+
+            if (($cached = $cache->get($cacheKey)) !== null) {
+                return $this->respond($cached);
+            }
+
+            $items   = (new PhotosAstrometryModel())->getFootprints();
+            $payload = [
+                'count' => count($items),
+                'items' => $items,
+            ];
+
+            $cache->save($cacheKey, $payload, 300);
+
+            return $this->respond($payload);
+        } catch (Exception $e) {
+            log_message('error', '{exception}', ['exception' => $e]);
+
+            return $this->respondServerError(lang('General.serverError'));
+        }
+    }
+
+    /**
      * Counts one view of a photo. Called by the photo page from the browser once it
      * is open, so server renders and crawlers (which fetch the item many times a day)
      * no longer inflate the counter, and a GET stays free of writes.
@@ -295,7 +327,9 @@ class Photos extends BaseApiController
             return $this->respond($row);
         }
 
-        return $this->respond(AstrometrySolver::fromConfig()->step($row));
+        $row = AstrometrySolver::fromConfig()->step($row);
+
+        return $this->respond($row);
     }
 
     /**

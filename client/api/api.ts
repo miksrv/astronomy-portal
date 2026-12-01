@@ -450,13 +450,21 @@ export const API = createApi({
         photosSolve: builder.mutation<ApiModel.PhotoAstrometry, { id: string; restart?: boolean }>({
             invalidatesTags: (result, error, { id }) =>
                 result && (result.status === 'success' || result.status === 'failed')
-                    ? [{ id: `astrometry-${id}`, type: 'Photos' }]
+                    ? [
+                          { id: `astrometry-${id}`, type: 'Photos' },
+                          { id: 'FOOTPRINTS', type: 'Photos' }
+                      ]
                     : [],
             query: ({ id, restart }) => ({
                 body: restart ? { restart: true } : undefined,
                 method: 'POST',
                 url: `photos/${id}/astrometry`
             })
+        }),
+        // The solved photos as frames on the sky, for the star map's layer of our own pictures
+        photosGetFootprints: builder.query<ApiType.Photos.FootprintsResponse, void>({
+            providesTags: () => [{ id: 'FOOTPRINTS', type: 'Photos' }],
+            query: () => 'photos/footprints'
         }),
         photosGetList: builder.query<ApiType.Photos.Response, Maybe<ApiType.Photos.Request>>({
             providesTags: () => [{ id: 'LIST', type: 'Photos' }],
@@ -471,6 +479,8 @@ export const API = createApi({
             })
         }),
         photosPostUpload: builder.mutation<ApiType.Photos.PostResponse | ApiType.ResError, FormData>({
+            // A new picture no longer fits the place the old one had on the star map
+            invalidatesTags: () => [{ id: 'FOOTPRINTS', type: 'Photos' }],
             query: (formData) => ({
                 body: formData,
                 method: 'POST',
@@ -478,7 +488,10 @@ export const API = createApi({
             })
         }),
         photoPatch: builder.mutation<ApiType.Photos.PostResponse | ApiType.ResError, ApiType.Photos.PostRequest>({
-            invalidatesTags: (result, error, { id }) => [{ id, type: 'Photos' }],
+            invalidatesTags: (result, error, { id }) => [
+                { id, type: 'Photos' },
+                { id: 'FOOTPRINTS', type: 'Photos' }
+            ],
             query: ({ id, ...formState }) => ({
                 body: formState,
                 method: 'PATCH',
