@@ -637,22 +637,33 @@
         font-size: 8px
         fill: var(--text-color-secondary)
 
-    // Mobile: the rail stays exactly where it is on desktop (only its buttons grow to a
-    // thumb target); the panels and the popup become bottom sheets
+    // Mobile: the rail stays exactly where it is on desktop (only its buttons grow for a
+    // finger); the panels and the popup become bottom sheets
     @media (max-width: variables.$mobileMaxWidth)
-        // Thumb-sized targets: real boxes rather than an invisible ::before halo, because
+        // Bigger targets as real boxes rather than an invisible ::before halo, because
         // the 4px gaps between neighbours leave no room for one without overlapping hits.
         // The rail grows with them, which is what $rail-width-mobile accounts for. Doubled
         // to beat the kit's `.button.small` height.
         .railButton.railButton, .quickBarButton.quickBarButton
             flex: 0 0 auto
-            width: 44px
-            min-width: 44px
-            height: 44px
+            width: starmap.$control-mobile
+            min-width: starmap.$control-mobile
+            height: starmap.$control-mobile
+
+            svg
+                width: 18px
+                min-width: 18px
+                height: 18px
+
+        // A touch screen zooms with a pinch (and a double tap): the two zoom buttons would
+        // only make the rail longer over a sky that is already short of room
+        @media (pointer: coarse)
+            .railZoom.railZoom
+                display: none
 
         // Under the status chip, right of the view-controls rail; text and buttons stack
         .geoNudge
-            top: calc(#{starmap.$inset} + var(--size-control-small) + var(--space-2))
+            top: calc(#{starmap.$inset} + #{starmap.$control-mobile} + var(--space-2))
             left: starmap.$rail-width-mobile
             right: starmap.$inset
             transform: none
@@ -672,6 +683,8 @@
             right: starmap.$inset
             bottom: auto
             left: starmap.$rail-width-mobile
+            // As tall as the rail button it stands next to
+            height: starmap.$control-mobile
             max-width: none
             justify-content: center
 
@@ -1009,6 +1022,9 @@
 .starMapFit
     height: 100% !important
     overflow: hidden
+    // The page behind a full-screen map has nowhere to scroll: no rubber band or
+    // pull-to-refresh from a drag that starts on a control or reaches the map's edge
+    overscroll-behavior: none
 
     // Centered both ways. The canvas always spans the full container width (both modes);
     // whichever side overflows — the projection's height on landscape, or the width after
@@ -1019,11 +1035,15 @@
         top: 50%
         left: 50%
         transform: translate(-50%, -50%)
+        // Every gesture on the full-screen map belongs to the map (sky mode: d3-celestial's
+        // touch handling, which reads touch events and is not affected): the browser must not
+        // scroll or bounce the page under a vertical drag
+        touch-action: none
 
 // Horizon mode drives its own drag/zoom (useHorizonNavigation) through pointer events, so
 // the browser must not claim the gestures first — a one-finger drag would otherwise scroll
-// the page instead of turning the dome. Sky mode is left alone: there d3-celestial's own
-// touch handling is still in charge.
+// the page instead of turning the dome. On the small maps sky mode is left alone, so the
+// page under them still scrolls.
 .starMapHorizon
     :global(canvas)
         touch-action: none
