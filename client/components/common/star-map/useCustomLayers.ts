@@ -1,9 +1,12 @@
-import { RefObject, useCallback, useLayoutEffect } from 'react'
+import { RefObject, useCallback, useLayoutEffect, useRef } from 'react'
 
 import { POINT_RADIUS, stylePoint, styleText } from './constants'
 import { drawHorizonOverlay } from './horizonOverlay'
-import { HorizonView } from './horizonView'
+import { computeZenith, HorizonView } from './horizonView'
 import { drawMeteorRadiants, MeteorShower } from './meteorShowers'
+import { isDaylight } from './nightPreset'
+import { altitudeFromZenith, PreparedFootprint } from './photoFootprints'
+import { FootprintLayer } from './photoFootprintsLayer'
 import { StarMapTelescope } from './telescope'
 import { drawTelescope } from './telescopeLayer'
 import { HitResult, StarMapSettings } from './types'
@@ -17,6 +20,9 @@ export interface UseCustomLayersOptions {
     /** Horizon mode: the direction the visitor is looking (see useHorizonNavigation) */
     viewRef: RefObject<HorizonView>
     showersRef: RefObject<MeteorShower[] | null>
+    /** The observatory's photos placed on the sky (usePhotoFootprintsLayer) */
+    footprintsRef: RefObject<PreparedFootprint[]>
+    photoLayerRef: RefObject<FootprintLayer | null>
     /** Where the observatory's telescope points, if it is shown on the map */
     telescopeRef: RefObject<StarMapTelescope | null | undefined>
     /** The moment the map is currently computed for (useCelestialDisplay) */
@@ -36,16 +42,63 @@ export const useCustomLayers = ({
     settingsRef,
     viewRef,
     showersRef,
+    footprintsRef,
+    photoLayerRef,
     telescopeRef,
     resolveDate,
     language
 }: UseCustomLayersOptions): void => {
     const compassLabels = useCompassLabels()
 
+    // "Is it day" for the photo layer, per place and minute: asked on every redraw, and the
+    // time flow redraws many times a second
+    const daylightCacheRef = useRef<{ key: string; value: boolean }>({ key: '', value: false })
+
     const drawCustomLayersInner = useCallback(
         (currentSettings: StarMapSettings) => {
+            // The observatory's photos first: markers and labels go on top of them. Under a
+            // daylight sky (horizon mode with the atmosphere on) they are left out, like the stars.
+            let photographed: Set<string> | undefined
+
+            if (showSettings && currentSettings.photosShow && footprintsRef.current.length && photoLayerRef.current) {
+                let daylight = false
+
+                if (currentSettings.viewMode === 'horizon' && currentSettings.atmosphere) {
+                    const when = resolveDate()
+                    const key = `${currentSettings.geopos[0]}_${currentSettings.geopos[1]}_${Math.floor(when.getTime() / 60_000)}`
+
+                    if (daylightCacheRef.current.key !== key) {
+                        daylightCacheRef.current = { key, value: isDaylight(currentSettings.geopos, when) }
+                    }
+
+                    daylight = daylightCacheRef.current.value
+                }
+
+                if (daylight) {
+                    photoLayerRef.current.reset()
+                } else if (currentSettings.viewMode === 'horizon') {
+                    // Frames under the horizon are behind the ground drawn below
+                    const [ra, dec] = computeZenith(currentSettings.geopos, resolveDate())
+                    const zenith = { ra, dec }
+
+                    photographed = photoLayerRef.current.draw(
+                        footprintsRef.current,
+                        (footprint) => altitudeFromZenith(footprint.center, zenith) > -footprint.size / 2
+                    )
+                } else {
+                    photographed = photoLayerRef.current.draw(footprintsRef.current)
+                }
+            } else {
+                photoLayerRef.current?.reset()
+            }
+
             if (!showSettings || currentSettings.customObjectsShow) {
                 Celestial.container.selectAll('.sky-points').each((point: HitResult['point']) => {
+                    // The picture itself stands for the object once it is drawn
+                    if (photographed?.has(point.id)) {
+                        return
+                    }
+
                     if (Celestial.clip(point.geometry.coordinates)) {
                         const pointCoords = Celestial.mapProjection(point.geometry.coordinates)
 
@@ -86,7 +139,17 @@ export const useCustomLayers = ({
                 })
             }
         },
-        [showSettings, showersRef, telescopeRef, viewRef, resolveDate, language, compassLabels]
+        [
+            showSettings,
+            showersRef,
+            footprintsRef,
+            photoLayerRef,
+            telescopeRef,
+            viewRef,
+            resolveDate,
+            language,
+            compassLabels
+        ]
     )
 
     // Drawn from Celestial's end-of-redraw callback (addCallback), NOT from the layer's

@@ -1,56 +1,89 @@
 import React from 'react'
-import { cn, Icon } from 'simple-react-ui-kit'
+import { Icon } from 'simple-react-ui-kit'
 
-import { ConstellationLinesIcon, DeepSkyIcon, PlanetIcon, RadiantIcon, StarIcon } from '@/components/icons'
+import { MoonPhaseIcon } from '@/components/common/moon-phase-icon'
+import {
+    ClusterIcon,
+    ConstellationLinesIcon,
+    DeepSkyIcon,
+    GlobularIcon,
+    NebulaIcon,
+    PlanetaryNebulaIcon,
+    PlanetDiscIcon,
+    PlanetIcon,
+    RadiantIcon,
+    StarIcon
+} from '@/components/icons'
 
+import { DEEP_SKY_ICON_COLORS, OBJECT_ICON_COLORS, PLANET_ICON_COLORS } from './constants'
 import { SearchItemKind } from './searchIndex'
 
 import styles from './styles.module.sass'
 
-interface KindIconProps {
+/** Glyph of a deep-sky object by its catalog type code; anything else is drawn as a galaxy */
+const DEEP_SKY_GLYPHS: Record<string, React.FC<React.SVGProps<SVGSVGElement>>> = {
+    oc: ClusterIcon,
+    gc: GlobularIcon,
+    pn: PlanetaryNebulaIcon,
+    snr: NebulaIcon,
+    bn: NebulaIcon,
+    en: NebulaIcon,
+    rn: NebulaIcon,
+    sfr: NebulaIcon
+}
+
+interface ObjectIconProps {
     kind: SearchItemKind
-    /** Pixel size of the glyph (kit icons scale via font-size, outline icons via width/height) */
-    size?: number
-    className?: string
+    /** Sun, Moon and planets: the astronomy-engine body name, which picks the planet's colour */
+    body?: string
+    /** Deep-sky objects: the catalog's type code ('oc', 'gc', 's', 'pn'…) */
+    dsoType?: string
+    /** The Moon is drawn in the phase it has at this moment; today's when not given */
+    date?: Date
 }
 
 /**
- * Object-kind glyph shared by the search results and the info popup header — replaces
- * the old text glyphs (✦ ✧ ☄ …), which were cryptic and mislabelled constellations
- * with a comet. Decorative: the kind is also spelled out next to it.
+ * The icon of a sky object in a round tinted badge — the one icon of the search results, the
+ * "tonight" list and the info panel: the Moon in its phase, a planet in its own colour (rings for Saturn only), a
+ * deep-sky object by what it is — a cluster, a nebula, a galaxy — and a meteor shower as
+ * streaks out of its radiant; a constellation is its lines, a portal photo a picture. Decorative: the kind is spelled out in words next to it.
  */
-export const KindIcon: React.FC<KindIconProps> = ({ kind, size = 16, className }) => {
-    const outline = { width: size, height: size }
+export const ObjectIcon: React.FC<ObjectIconProps> = ({ kind, body, dsoType, date }) => {
+    let color: string | undefined
+    let glyph: React.ReactNode
 
-    const glyph = (() => {
-        switch (kind) {
-            case 'star':
-                return <StarIcon {...outline} />
-            case 'dso':
-                return <DeepSkyIcon {...outline} />
-            case 'constellation':
-                return <ConstellationLinesIcon {...outline} />
-            case 'planet':
-                return <PlanetIcon {...outline} />
-            case 'radiant':
-                return <RadiantIcon {...outline} />
-            case 'sun':
-                return <Icon name={'Sun'} />
-            case 'moon':
-                return <Icon name={'Moon'} />
-            case 'portal':
-                return <Icon name={'Photo'} />
-            default:
-                return null
-        }
-    })()
+    if (kind === 'moon') {
+        glyph = <MoonPhaseIcon date={date ?? new Date()} />
+    } else if (kind === 'sun') {
+        color = OBJECT_ICON_COLORS.sun
+        glyph = <Icon name={'Sun'} />
+    } else if (kind === 'planet') {
+        color = PLANET_ICON_COLORS[body ?? '']
+        glyph = body === 'Saturn' ? <PlanetIcon /> : <PlanetDiscIcon />
+    } else if (kind === 'radiant') {
+        color = OBJECT_ICON_COLORS.radiant
+        glyph = <RadiantIcon />
+    } else if (kind === 'star') {
+        color = OBJECT_ICON_COLORS.star
+        glyph = <StarIcon />
+    } else if (kind === 'constellation') {
+        color = OBJECT_ICON_COLORS.constellation
+        glyph = <ConstellationLinesIcon />
+    } else if (kind === 'portal') {
+        color = OBJECT_ICON_COLORS.portal
+        glyph = <Icon name={'Photo'} />
+    } else {
+        const Glyph = DEEP_SKY_GLYPHS[dsoType ?? ''] ?? DeepSkyIcon
 
-    // Only the size is per-instance; the layout lives in the .kindIcon class
+        color = DEEP_SKY_ICON_COLORS[dsoType ?? ''] ?? OBJECT_ICON_COLORS.galaxy
+        glyph = <Glyph />
+    }
+
     return (
         <span
-            className={cn(styles.kindIcon, className)}
+            className={styles.objectIcon}
             aria-hidden={'true'}
-            style={{ fontSize: size }}
+            style={color ? { color } : undefined}
         >
             {glyph}
         </span>

@@ -4,7 +4,7 @@ import { cn, Container, Input, Spinner } from 'simple-react-ui-kit'
 import { useTranslation } from 'next-i18next/pages'
 
 import { loadConstellations, loadDsoCatalog, loadDsoNames, loadStarCatalog, loadStarNames } from './catalogs'
-import { KindIcon } from './kindIcons'
+import { ObjectIcon } from './ObjectIcon'
 import { buildSearchIndex, matchSearchItems, SearchItem } from './searchIndex'
 import { StarMapObject } from './StarMap'
 import { useBodyLabels } from './useBodyLabels'
@@ -197,9 +197,10 @@ const StarMapSearch: React.FC<StarMapSearchProps> = ({ open, objects, dsoCatalog
                             onMouseEnter={() => setActiveIndex(index)}
                             onClick={() => onSelect(item)}
                         >
-                            <KindIcon
+                            <ObjectIcon
                                 kind={item.kind}
-                                className={styles.searchResultIcon}
+                                body={item.id}
+                                dsoType={item.dsoType}
                             />
                             <span className={styles.searchResultText}>
                                 <span className={styles.searchResultName}>{item.name}</span>

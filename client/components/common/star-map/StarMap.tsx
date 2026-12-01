@@ -9,7 +9,8 @@ import { useCelestialScripts } from './useCelestialScripts'
 
 import styles from './styles.module.sass'
 
-export type StarMapObject = Pick<ApiModel.Object, 'name' | 'ra' | 'dec'>
+/** `photosCount` is only read by the "tonight" list, to mark the objects the archive has a photo of */
+export type StarMapObject = Pick<ApiModel.Object, 'name' | 'ra' | 'dec'> & Pick<Partial<ApiModel.Object>, 'photosCount'>
 
 type CustomConfigType = typeof customConfig
 

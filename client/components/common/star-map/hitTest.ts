@@ -21,6 +21,8 @@ export type BuiltinHit = {
     ra: number
     dec: number
     magnitude?: number
+    /** DSOs: the catalog's type code */
+    type?: string
 }
 
 export const HIT_RADIUS = {
@@ -118,7 +120,14 @@ export const findBuiltinHit = (x: number, y: number, options: BuiltinHitOptions)
 
         if (dso) {
             const { item } = dso
-            return { kind: 'dso', id: item.id, ra: item.ra, dec: item.dec, magnitude: item.mag }
+            return {
+                kind: 'dso',
+                id: item.id,
+                ra: item.ra,
+                dec: item.dec,
+                magnitude: item.mag,
+                ...(item.type ? { type: item.type } : {})
+            }
         }
     }
 

@@ -1,6 +1,8 @@
 import { RefObject, useCallback, useEffect, useRef } from 'react'
 import { Body } from 'astronomy-engine'
 
+import { formatObjectName } from '@/utils/strings'
+
 import {
     CatalogPosition,
     getDsoDisplayName,
@@ -19,6 +21,7 @@ import {
 } from './hitTest'
 import { getShowerDisplayName, isShowerActive, MeteorShower } from './meteorShowers'
 import { BodyPosition, computeBodyInfo, computeFixedObjectInfo, getBodyPositions, ObjectInfoData } from './objectInfo'
+import { FootprintLayer } from './photoFootprintsLayer'
 import { SearchItem } from './searchIndex'
 import { StarMapObject } from './StarMap'
 import { PendingPopup, StarMapSettings } from './types'
@@ -30,6 +33,8 @@ import { dsoCatalogFile, findHitPoint } from './utils'
  * look-around drag — without the threshold it would open a random popup or close the open one.
  */
 const CLICK_MOVE_TOLERANCE_PX = 4
+
+type PhotoObjectHit = { name: string; ra: number; dec: number }
 
 export interface UseCanvasInteractionOptions {
     /** The #celestial-map element — listeners live here, Celestial re-creates the canvas on rebuilds */
@@ -48,6 +53,8 @@ export interface UseCanvasInteractionOptions {
     openPendingPopup: (pending: PendingPopup) => void
     /** Horizon mode: turn the view towards a J2000 RA/Dec (no-op in sky mode) */
     lookAt: (ra: number, dec: number) => void
+    /** The observatory's photos drawn on the sky: a click on one opens its object */
+    photoLayerRef?: RefObject<FootprintLayer | null>
 }
 
 export interface CanvasInteractionController {
@@ -77,7 +84,8 @@ export const useCanvasInteraction = ({
     resolveDate,
     hidePopup,
     openPendingPopup,
-    lookAt
+    lookAt,
+    photoLayerRef
 }: UseCanvasInteractionOptions): CanvasInteractionController => {
     const rafRef = useRef<number>(0)
 
@@ -164,7 +172,7 @@ export const useCanvasInteraction = ({
 
     /** Click on one of d3-celestial's built-in objects → astronomy info panel (FE-8) */
     const handleBuiltinClick = useCallback(
-        async (x: number, y: number) => {
+        async (x: number, y: number, onMiss?: () => void) => {
             const currentSettings = settingsRef.current
             const when = resolveDate()
             const geopos = currentSettings.geopos
@@ -179,7 +187,12 @@ export const useCanvasInteraction = ({
             const hit = findBuiltinHit(x, y, buildHitOptions(stars, dsos))
 
             if (!hit) {
-                hidePopup()
+                if (onMiss) {
+                    onMiss()
+                } else {
+                    hidePopup()
+                }
+
                 return
             }
 
@@ -225,7 +238,14 @@ export const useCanvasInteraction = ({
 
                 displayName = getDsoDisplayName(hit.id, names, language)
                 info = computeFixedObjectInfo(
-                    { kind: 'dso', name: displayName, magnitude: hit.magnitude, ra: hit.ra, dec: hit.dec },
+                    {
+                        kind: 'dso',
+                        name: displayName,
+                        dsoType: hit.type,
+                        magnitude: hit.magnitude,
+                        ra: hit.ra,
+                        dec: hit.dec
+                    },
                     geopos,
                     when
                 )
@@ -234,6 +254,23 @@ export const useCanvasInteraction = ({
             openPendingPopup({ name: displayName, object: '', ra: hit.ra, dec: hit.dec, info, infoDate: when })
         },
         [buildHitOptions, hidePopup, openPendingPopup, resolveDate, settingsRef, showersRef, bodyLabels, language]
+    )
+
+    /** The portal object of the photo drawn under a canvas point, if any */
+    const findPhotoObject = useCallback(
+        (x: number, y: number): PhotoObjectHit | null => {
+            // Topmost first; a frame whose objects the portal does not list lets the one under it answer
+            for (const footprint of photoLayerRef?.current?.hitTest(x, y) ?? []) {
+                const known = footprint.objects.find((name) => objects?.some((object) => object.name === name))
+
+                if (known) {
+                    return { name: known, ra: footprint.center.ra, dec: footprint.center.dec }
+                }
+            }
+
+            return null
+        },
+        [photoLayerRef, objects]
     )
 
     // Canvas mouse/click interaction. Cursor: grab over empty sky (the map pans on drag),
@@ -282,7 +319,7 @@ export const useCanvasInteraction = ({
                 const x = e.clientX - rect.left
                 const y = e.clientY - rect.top
 
-                let hasHit = Boolean(findHitPoint(x, y))
+                let hasHit = Boolean(findHitPoint(x, y)) || Boolean(findPhotoObject(x, y))
 
                 if (!hasHit && showSettings) {
                     ensureHoverCatalogs()
@@ -350,7 +387,23 @@ export const useCanvasInteraction = ({
                     dec: Number(dec)
                 })
             } else if (showSettings) {
-                void handleBuiltinClick(x, y)
+                // A star, a planet or the Moon in front of a photo keeps its own card; a click on
+                // the rest of the picture opens the photo's object, like its marker would
+                const photo = findPhotoObject(x, y)
+
+                void handleBuiltinClick(
+                    x,
+                    y,
+                    photo
+                        ? () =>
+                              openPendingPopup({
+                                  name: formatObjectName(photo.name),
+                                  object: photo.name,
+                                  ra: photo.ra,
+                                  dec: photo.dec
+                              })
+                        : undefined
+                )
             } else {
                 hidePopup()
             }
@@ -383,6 +436,7 @@ export const useCanvasInteraction = ({
         showSettings,
         ensureHoverCatalogs,
         findHoverHit,
+        findPhotoObject,
         handleBuiltinClick,
         hidePopup,
         openPendingPopup
@@ -425,18 +479,22 @@ export const useCanvasInteraction = ({
                 return
             }
 
-            const info = computeFixedObjectInfo(
-                {
-                    kind: item.kind === 'star' ? 'star' : 'dso',
-                    name: item.name,
-                    designation: item.secondary,
-                    magnitude: item.magnitude,
-                    ra: item.ra,
-                    dec: item.dec
-                },
-                geopos,
-                when
-            )
+            const info: ObjectInfoData = {
+                ...computeFixedObjectInfo(
+                    {
+                        kind: item.kind === 'star' || item.kind === 'radiant' ? item.kind : 'dso',
+                        name: item.name,
+                        designation: item.secondary,
+                        dsoType: item.dsoType,
+                        magnitude: item.magnitude,
+                        ra: item.ra,
+                        dec: item.dec
+                    },
+                    geopos,
+                    when
+                ),
+                ...item.info
+            }
 
             openPendingPopup({ name: item.name, object: '', ra: item.ra, dec: item.dec, info, infoDate: when })
         },

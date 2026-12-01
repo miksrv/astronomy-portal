@@ -1,5 +1,6 @@
 import { RefObject, useCallback, useEffect, useMemo, useRef } from 'react'
 
+import { toCelestialLon } from './angles'
 import { keepCanvasCssSize, readZoomFactor, withoutAnimations } from './celestialApi'
 import { customConfig, defaultConfig } from './config'
 import {
@@ -13,6 +14,7 @@ import {
 import { detachCelestialZoom } from './horizonNavigation'
 import { fitHorizonToView, ViewportSize } from './horizonOverlay'
 import { DOME_VIEW, HorizonView, isDomeView, viewToCenter } from './horizonView'
+import { fitZoomFactor } from './photoFootprints'
 import { StarMapObject, StarMapProps } from './StarMap'
 import { advanceClock, TIME_RATE_MIN } from './timeFlow'
 import { StarMapSettings } from './types'
@@ -85,6 +87,11 @@ export interface CelestialDisplayController {
     /** Horizon mode: turn the view towards a J2000 RA/Dec (search hits) */
     lookAt: (ra: number, dec: number) => void
     /**
+     * Bring a field of the sky into view and zoom until it takes a good part of the frame —
+     * the "show the photo on the sky" action. `sizeDeg` is the field's longer side.
+     */
+    zoomToField: (ra: number, dec: number, sizeDeg: number) => void
+    /**
      * Toolbar rail "fit view": horizon mode re-centers on the zenith and fits the whole
      * dome into the canvas (same as after the first display); sky mode resets the zoom to
      * the config's base level and leaves the user's center alone.
@@ -131,6 +138,8 @@ export const useCelestialDisplay = ({
     const drawCustomLayersRef = useRef<() => void>(() => undefined)
 
     const initializedRef = useRef<boolean>(false)
+    // The delayed zoom of zoomToField: it belongs to the map it was started on
+    const zoomTimeoutRef = useRef<ReturnType<typeof setTimeout>>(undefined)
     // Last container size seen by the fitContainer ResizeObserver — avoids redundant
     // resize()/fit calls on ticks that didn't change anything.
     const lastFitWidthRef = useRef<number>(0)
@@ -399,6 +408,7 @@ export const useCelestialDisplay = ({
         // own window-resize listener, which would otherwise resize a detached canvas.
         const teardown = () => {
             clearPopupTimers()
+            clearTimeout(zoomTimeoutRef.current)
 
             if (!initializedRef.current) {
                 return
@@ -732,6 +742,72 @@ export const useCelestialDisplay = ({
         })
     }, [settingsRef, viewRef, readViewport, resolveDate, horizon])
 
+    // The field is centered first (an animated flight in sky mode, an instant turn in horizon
+    // mode) and zoomed once it is there: the scale is measured at the field itself, where the
+    // projection will actually draw it. The zoom is instant — Celestial times its zoom
+    // animation by the factor, and a 20× zoom would take six seconds.
+    const zoomToField = useCallback(
+        (ra: number, dec: number, sizeDeg: number) => {
+            if (!initializedRef.current) {
+                return
+            }
+
+            // Asked at the moment it is used: the delayed zoom runs seconds after the click
+            const isHorizonNow = () => Boolean(showSettings) && settingsRef.current.viewMode === 'horizon'
+
+            const zoomToFit = () => {
+                if (!initializedRef.current) {
+                    return
+                }
+
+                try {
+                    const lon = toCelestialLon(ra)
+                    const step = dec > 89 ? -0.1 : 0.1
+                    const at = Celestial.mapProjection([lon, dec])
+                    const near = Celestial.mapProjection([lon, dec + step])
+                    const canvas: HTMLCanvasElement | undefined = Celestial.context?.canvas
+                    const ratio = window.devicePixelRatio || 1
+                    const viewport =
+                        readViewport() ??
+                        (canvas ? { width: canvas.width / ratio, height: canvas.height / ratio } : null)
+
+                    if (!at || !near || !viewport) {
+                        return
+                    }
+
+                    const pixelsPerDegree = Math.hypot(near[0] - at[0], near[1] - at[1]) / Math.abs(step)
+                    const factor = fitZoomFactor(sizeDeg, pixelsPerDegree, viewport)
+
+                    if (factor) {
+                        withoutAnimations(() => zoomBy(factor), isHorizonNow())
+                    }
+                } catch (error) {
+                    console.warn(error)
+                }
+            }
+
+            clearTimeout(zoomTimeoutRef.current)
+
+            if (isHorizonNow()) {
+                horizon.lookAt(ra, dec)
+                zoomToFit()
+
+                return
+            }
+
+            let duration = 0
+
+            try {
+                duration = Celestial.rotate({ center: [ra, dec, 0] }) || 0
+            } catch (error) {
+                console.warn(error)
+            }
+
+            zoomTimeoutRef.current = setTimeout(zoomToFit, duration + 50)
+        },
+        [showSettings, settingsRef, readViewport, zoomBy, horizon]
+    )
+
     return {
         initializedRef,
         drawCustomLayersRef,
@@ -742,6 +818,7 @@ export const useCelestialDisplay = ({
         measureViewScale: horizon.measureViewScale,
         ensureLookAroundZoom: horizon.ensureLookAroundZoom,
         lookAt: horizon.lookAt,
-        fitView
+        fitView,
+        zoomToField
     }
 }

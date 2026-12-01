@@ -51,8 +51,13 @@
                     "set": "Set",
                     "active-period": "Activity",
                     "peak": "Peak",
+                    "best-time": "Best time",
+                    "not-visible": "not visible at night",
+                    "moon-distance": "From the Moon",
                     "active-now": "active",
                     "inactive": "not active",
+                    "chart-best": "Altitude of {{name}} over the day: highest in the dark at {{time}}, {{altitude}}°",
+                    "chart-low": "Altitude of {{name}} over the day: not above the horizon in the dark",
                     "kind-star": "Star",
                     "kind-dso": "Deep sky object",
                     "kind-planet": "Planet",
@@ -60,7 +65,8 @@
                     "kind-moon": "Moon",
                     "kind-radiant": "Meteor shower radiant",
                     "kind-constellation": "Constellation",
-                    "kind-portal": "Portal astrophoto"
+                    "kind-portal": "Portal astrophoto",
+                    "moon-lit": "Moon lit"
                 },
                 "quick-bar": {
                     "constellation-lines": "Constellation lines",
@@ -72,6 +78,8 @@
                     "meteor-showers": "Meteor shower radiants",
                     "horizon-mode": "Sky above you: horizon view",
                     "atmosphere": "Atmosphere: daylight and twilight sky",
+                    "night-vision": "Night mode: a red screen keeps your eyes adapted to the dark",
+                    "gyro": "Point your phone at the sky: the map turns with it",
                     "title": "Quick layer toggles"
                 },
                 "settings": {
@@ -88,6 +96,7 @@
                     "show-dso": "Deep Sky Objects",
                     "show-dso-full": "More objects",
                     "show-custom-objects": "Observatory objects",
+                    "show-photos": "Observatory photos on the sky",
                     "meteor-showers": "Meteor shower radiants",
                     "constellations": "Constellations",
                     "constellation-names": "Names",
@@ -106,6 +115,29 @@
                     "hint": "Type the name of a star, constellation, planet or object",
                     "no-results": "Nothing found"
                 },
+                "tonight": {
+                    "title": "What to see tonight",
+                    "type-galaxy": "Galaxy",
+                    "type-nebula": "Nebula",
+                    "type-open-cluster": "Open cluster",
+                    "type-globular-cluster": "Globular cluster",
+                    "type-planetary-nebula": "Planetary nebula",
+                    "type-supernova-remnant": "Supernova remnant",
+                    "magnitude": "mag {{value}}",
+                    "moon-lit": "{{percent}}% lit",
+                    "shower-rate": "up to {{rate}} meteors an hour at the peak",
+                    "has-photo": "The observatory has a photo",
+                    "moon-near": "A bright Moon is nearby",
+                    "twilight-hours": "A bright night: twilight from {{from}} to {{to}}",
+                    "dark-hours": "Dark from {{from}} to {{to}}",
+                    "no-night": "It does not get dark at this place now: the nights are too bright",
+                    "empty": "Nothing notable climbs high tonight",
+                    "solar-system": "The Moon and planets",
+                    "deep-sky": "Deep sky",
+                    "showers": "Meteor showers",
+                    "hint": "Time and altitude: when the object stands highest. Choose a row and the map shows it at that moment."
+                },
+                "show-photo-on-sky": "Show the photo on the sky",
                 "link-copied": "Link copied",
                 "copy-link": "Copy link",
                 "toolbar": {
@@ -117,6 +149,11 @@
                 },
                 "show-ui": "Show UI",
                 "hide-ui": "Hide UI",
+                "gyro": {
+                    "denied": "No access to the motion sensors: allow it in the browser settings",
+                    "unavailable": "Orientation sensors are not available on this device",
+                    "calibrate": "Lower the phone for a couple of seconds: the compass needs to find north"
+                },
                 "status": {
                     "change-place-time": "Change place & time"
                 },
@@ -158,7 +195,7 @@
             "title": "Online Star Map",
             "seo-title": "Free Online Star Map — the Night Sky Tonight or on Any Date",
             "description": "Free interactive online star map: the sky right now or on any date and time from your location. Stars, constellations, planets, the Moon, nebulae and galaxies.",
-            "feature-list": "Real-time sky, sky on any date and time, observing location, constellations and their boundaries, planets, the Moon and the Sun, galaxies and nebulae, the Milky Way, object search"
+            "feature-list": "Real-time sky, sky on any date and time, observing location, what to see tonight, object visibility through the night, observatory photos on the sky map, constellations and their boundaries, planets, the Moon and the Sun, galaxies and nebulae, the Milky Way, object search, red night mode"
         }
     }
 }

@@ -223,6 +223,16 @@ describe('star-map utils', () => {
             expect(sanitizeStarMapSettings(stored)).toStrictEqual(stored)
         })
 
+        it('gives a blob stored before the new layers their defaults', () => {
+            const { photosShow, nightVision, ...older } = DEFAULT_STARMAP_SETTINGS
+
+            expect(sanitizeStarMapSettings({ ...older, starsLimit: 4 })).toStrictEqual({
+                ...DEFAULT_STARMAP_SETTINGS,
+                starsLimit: 4
+            })
+            expect([photosShow, nightVision]).toStrictEqual([true, false])
+        })
+
         it('falls back per field, keeping the valid neighbours of a poisoned one', () => {
             const settings = sanitizeStarMapSettings({
                 viewMode: 'planetarium',
@@ -361,5 +371,11 @@ describe('star-map utils', () => {
             expect(getPopupArrowTop(40, 260, 'above')).toBe(300)
             expect(getPopupArrowTop(40, POPUP_HEIGHT, 'above')).toBe(40 + POPUP_HEIGHT)
         })
+    })
+})
+
+describe('zoom depth of the settings-page map', () => {
+    it('lets the map zoom in deep enough for a telescope frame', () => {
+        expect(buildVisualConfig(DEFAULT_STARMAP_SETTINGS).zoomextend).toBeGreaterThan(100)
     })
 })

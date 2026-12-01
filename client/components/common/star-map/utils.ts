@@ -11,6 +11,7 @@ import {
     POPUP_HEIGHT,
     POPUP_OFFSET,
     POPUP_WIDTH,
+    SETTINGS_ZOOM_EXTEND,
     STARMAP_STORAGE_KEY
 } from './constants'
 import { StarMapObject } from './StarMap'
@@ -278,6 +279,8 @@ export const buildVisualConfig = (settings: StarMapSettings) => {
         // #celestial-form — without those form inputs, Celestial.skyview()/date()
         // dereference null and throw, so this is what makes the date/location API usable.
         location: true,
+        // Deep enough to see the observatory's photos in place (photoFootprintsLayer.ts)
+        zoomextend: SETTINGS_ZOOM_EXTEND,
         // The settings-page map draws its own zoom/fit buttons in the toolbar rail
         // (StarMapRender), so Celestial's built-in #celestial-zoomin/#celestial-zoomout
         // inputs are not created here. Object/photo pages keep customConfig.controls.
