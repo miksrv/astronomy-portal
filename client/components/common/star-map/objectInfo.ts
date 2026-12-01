@@ -17,8 +17,12 @@ export type CelestialObjectKind = 'star' | 'dso' | 'planet' | 'sun' | 'moon' | '
 export type ObjectInfoData = {
     kind: CelestialObjectKind
     name: string
+    /** Sun, Moon and planets: the astronomy-engine body, to follow it through the night */
+    body?: Astronomy.Body
     /** Secondary designation shown under the name, e.g. 'HIP 91262' or 'NGC 224' */
     designation?: string
+    /** Deep-sky objects: the catalog's type code ('oc', 'gc', 's', 'pn'…), which picks the icon */
+    dsoType?: string
     magnitude?: number
     /** J2000 right ascension in degrees [0..360) */
     ra: number
@@ -167,6 +171,7 @@ export const computeFixedObjectInfo = (
         kind: CelestialObjectKind
         name: string
         designation?: string
+        dsoType?: string
         magnitude?: number
         ra: number
         dec: number
@@ -194,6 +199,7 @@ export const computeBodyInfo = (
     const base: ObjectInfoData = {
         kind: body === Astronomy.Body.Sun ? 'sun' : body === Astronomy.Body.Moon ? 'moon' : 'planet',
         name,
+        body,
         ra: normalizeRa(raDegrees),
         dec: equatorial.dec,
         ...equatorialToHorizontal(raDegrees, equatorial.dec, geopos, date)

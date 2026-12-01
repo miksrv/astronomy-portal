@@ -27,6 +27,17 @@ export const formatGeopos = ([lat, lon]: [number, number], letters: HemisphereLe
 export const formatLocalClock = (date: Date, timeZone: ResolvedTimeZone): string =>
     dateToWallClock(date, timeZone).slice(11, 16)
 
+const pad = (value: number): string => String(value).padStart(2, '0')
+
+/**
+ * Wall-clock `HH:mm` at the place, for the times the map computes (a rise, a best moment).
+ * The place's timezone is only resolved once the visitor touches the place or time controls
+ * (it costs a 516 KB file), so until then the browser's own clock stands in — right whenever
+ * the visitor looks at the sky over their own head, which is the usual case.
+ */
+export const formatPlaceClock = (date: Date, timeZone: ResolvedTimeZone | null): string =>
+    timeZone ? formatLocalClock(date, timeZone) : `${pad(date.getHours())}:${pad(date.getMinutes())}`
+
 /** Wall-clock `DD.MM.YYYY HH:mm` of the instant in the place's timezone */
 export const formatLocalDateTime = (date: Date, timeZone: ResolvedTimeZone): string => {
     const wallClock = dateToWallClock(date, timeZone)
