@@ -13,6 +13,11 @@ export interface UseHorizonNavigationOptions {
     containerRef: RefObject<HTMLDivElement | null>
     /** Horizon mode with interaction enabled — the hook is inert otherwise */
     enabled: boolean
+    /**
+     * Whether a one-finger drag looks around. Off while the phone's sensors steer the view:
+     * the wheel and the pinch still zoom, only the drag stands down.
+     */
+    lookAround?: boolean
     /** Where the visitor is looking; owned by useStarMapSettings */
     viewRef: RefObject<HorizonView>
     /** Points the map at `viewRef` — center plus level roll (useCelestialDisplay) */
@@ -40,6 +45,7 @@ type PointerPosition = { x: number; y: number }
 export const useHorizonNavigation = ({
     containerRef,
     enabled,
+    lookAround = true,
     viewRef,
     applyView,
     measureScale,
@@ -165,6 +171,10 @@ export const useHorizonNavigation = ({
                 return
             }
 
+            if (!lookAround) {
+                return
+            }
+
             pendingView = panView(dragStartView, event.clientX - dragStart.x, event.clientY - dragStart.y, dragScale)
             schedule()
         }
@@ -212,5 +222,5 @@ export const useHorizonNavigation = ({
             window.removeEventListener('pointerup', endPointer)
             container.removeEventListener('wheel', handleWheel)
         }
-    }, [enabled, containerRef, viewRef, applyView, measureScale, onLeaveDome, zoomBy])
+    }, [enabled, lookAround, containerRef, viewRef, applyView, measureScale, onLeaveDome, zoomBy])
 }

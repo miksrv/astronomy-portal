@@ -58,3 +58,26 @@ export const isSolved = (astrometry?: PhotoAstrometry | null): astrometry is Sol
     typeof astrometry.dec === 'number' &&
     typeof astrometry.pixscale === 'number' &&
     typeof astrometry.orientation === 'number'
+
+/**
+ * A solved photo as a frame on the sky (`GET /photos/footprints`): the file and the linear part
+ * of its WCS, enough to lay the picture over the star map
+ */
+export interface PhotoFootprint {
+    photoId: string
+    date?: string | null
+    /** Names of the objects on the photo */
+    objects: string[]
+    dirName: string
+    fileName: string
+    fileExt: string
+    /** The solved file's size: `crpix` and `cd` are in its pixels */
+    width: number
+    height: number
+    /** RA/Dec of the reference point, degrees */
+    crval: [number, number]
+    /** The reference point on the picture, FITS pixels (1-based) */
+    crpix: [number, number]
+    /** Pixels → degrees around the reference point */
+    cd: [[number, number], [number, number]]
+}

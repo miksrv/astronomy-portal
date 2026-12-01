@@ -89,6 +89,7 @@ export const DEFAULT_STARMAP_SETTINGS: StarMapSettings = {
     dsosShow: false,
     dsosFull: false,
     customObjectsShow: true,
+    photosShow: true,
     meteorShowersShow: false,
     constellationNames: true,
     constellationLines: true,
@@ -99,10 +100,19 @@ export const DEFAULT_STARMAP_SETTINGS: StarMapSettings = {
     galactic: false,
     milkyWay: true,
     planetsShow: true,
+    nightVision: false,
     center: [0, 20, 0],
     // The observatory's coordinates — same fallback as defaultConfig.geopos
     geopos: [51.82, 55.17]
 }
+
+/**
+ * How far the settings-page map zooms in, as a multiple of the projection's base scale
+ * (d3-celestial's `zoomextend`; its default is 10). Sky mode opens at zoom level 5, so this
+ * is 30 times closer than the opening view: about 2.5° across the screen, where a telescope
+ * frame of a degree or two is large enough to show the photo taken there.
+ */
+export const SETTINGS_ZOOM_EXTEND = 150
 
 export const STARS_LIMIT_OPTIONS = Array.from({ length: 6 }, (_, i) => ({
     key: i + 1,
@@ -120,4 +130,41 @@ export const styleText = {
     baseline: 'bottom',
     fill: '#ff0000',
     font: `12px ${FONT}`
+}
+
+/**
+ * Colours of the object icons (ObjectIcon). The planets take the colours they are drawn with
+ * on the map (config.ts, `planets.symbols`), the deep-sky objects softer versions of the
+ * map's symbol colours, the constellation the colour of its lines — so the lists read as a
+ * legend of the map and not as a second palette.
+ */
+export const PLANET_ICON_COLORS: Record<string, string> = {
+    Mercury: '#cccccc',
+    Venus: '#eeeecc',
+    Mars: '#ff7a33',
+    Jupiter: '#ffaa33',
+    Saturn: '#ffdd66',
+    Uranus: '#66ccff',
+    Neptune: '#8a8aff'
+}
+
+/** By d3-celestial's type code; a type not listed is a galaxy */
+export const DEEP_SKY_ICON_COLORS: Record<string, string> = {
+    oc: '#ffd24d',
+    gc: '#ffb04d',
+    pn: '#4dd9d9',
+    snr: '#ff8fdc',
+    bn: '#ff8fdc',
+    en: '#ff8fdc',
+    rn: '#8fb4ff',
+    sfr: '#d68fff'
+}
+
+export const OBJECT_ICON_COLORS = {
+    star: '#e6e6c8',
+    sun: '#ffd84d',
+    radiant: '#ffaa33',
+    galaxy: '#ff8a80',
+    constellation: '#a9efad',
+    portal: '#ff8a80'
 }

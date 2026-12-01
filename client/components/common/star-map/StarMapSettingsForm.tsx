@@ -110,6 +110,7 @@ const StarMapSettingsForm: React.FC<StarMapSettingsFormProps> = ({ settings, onC
                     'customObjectsShow',
                     t('components.common.star-map.settings.show-custom-objects', 'Объекты обсерватории')
                 )}
+                {sw('photosShow', t('components.common.star-map.settings.show-photos', 'Снимки обсерватории на небе'))}
                 {sw(
                     'meteorShowersShow',
                     t('components.common.star-map.settings.meteor-showers', 'Радианты метеорных потоков')

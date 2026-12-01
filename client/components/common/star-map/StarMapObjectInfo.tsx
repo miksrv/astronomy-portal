@@ -6,22 +6,30 @@ import { useTranslation } from 'next-i18next/pages'
 import { MoonPhaseIcon } from '@/components/common/moon-phase-icon'
 import { formatDEC, formatRA } from '@/utils/coordinates'
 
-import { KindIcon } from './kindIcons'
+import { ObjectIcon } from './ObjectIcon'
 import { azimuthToCompassKey, ObjectInfoData } from './objectInfo'
+import StarMapVisibilityChart from './StarMapVisibilityChart'
+import { formatPlaceClock } from './statusChip'
+import { ResolvedTimeZone } from './timezone'
 import { useCompassLabels } from './useCompassLabels'
 import { useKindLabels } from './useKindLabels'
+import { hasVisibilityChart, VisibilityChartData } from './visibilityChart'
 
 import styles from './styles.module.sass'
 
 interface StarMapObjectInfoProps {
     info: ObjectInfoData
-    /** The moment the panel was computed for (used for the Moon phase icon) */
+    /** The moment the panel was computed for (the Moon phase icon, the visibility chart) */
     date: Date
+    /** Observer position [lat, lon] in degrees, for the visibility chart */
+    geopos: [number, number]
+    /** The place's timezone once resolved: the clock the rise/set and best times are shown in */
+    timeZone: ResolvedTimeZone | null
 }
 
 const formatDegrees = (value: number): string => `${value.toFixed(1)}°`
 
-const StarMapObjectInfo: React.FC<StarMapObjectInfoProps> = ({ info, date }) => {
+const StarMapObjectInfo: React.FC<StarMapObjectInfoProps> = ({ info, date, geopos, timeZone }) => {
     const { t, i18n } = useTranslation()
 
     const kindLabels = useKindLabels()
@@ -100,14 +108,14 @@ const StarMapObjectInfo: React.FC<StarMapObjectInfoProps> = ({ info, date }) => 
     if (info.rise) {
         rows.push({
             label: t('components.common.star-map.info.rise', 'Восход'),
-            value: dayjs(info.rise).format('HH:mm')
+            value: formatPlaceClock(info.rise, timeZone)
         })
     }
 
     if (info.set) {
         rows.push({
             label: t('components.common.star-map.info.set', 'Заход'),
-            value: dayjs(info.set).format('HH:mm')
+            value: formatPlaceClock(info.set, timeZone)
         })
     }
 
@@ -132,6 +140,33 @@ const StarMapObjectInfo: React.FC<StarMapObjectInfoProps> = ({ info, date }) => 
         }
     }
 
+    // Under the chart: when to look, and how much the Moon is in the way
+    const nightRows = (chart: VisibilityChartData): Array<{ label: string; value: React.ReactNode }> => {
+        const result: Array<{ label: string; value: React.ReactNode }> = [
+            {
+                label: t('components.common.star-map.info.best-time', 'Лучшее время'),
+                value: chart.best
+                    ? `${formatPlaceClock(chart.best.time, timeZone)}, ${Math.round(chart.best.altitude)}°`
+                    : t('components.common.star-map.info.not-visible', 'ночью не видно')
+            }
+        ]
+
+        if (chart.moon) {
+            result.push(
+                {
+                    label: t('components.common.star-map.info.moon-distance', 'До Луны'),
+                    value: `${Math.round(chart.moon.separation)}°`
+                },
+                {
+                    label: t('components.common.star-map.info.moon-lit', 'Луна освещена'),
+                    value: `${Math.round(chart.moon.illumination)}%`
+                }
+            )
+        }
+
+        return result
+    }
+
     // Kind · designation · radiant status. The Sun and the Moon are named by their kind
     // ("Луна · Луна" otherwise), so the kind is dropped when it repeats the name.
     const kindLine = [
@@ -154,10 +189,11 @@ const StarMapObjectInfo: React.FC<StarMapObjectInfoProps> = ({ info, date }) => 
             aria-live={'polite'}
         >
             <div className={styles.infoPanelHeader}>
-                <KindIcon
+                <ObjectIcon
                     kind={info.kind}
-                    size={16}
-                    className={styles.infoPanelIcon}
+                    body={info.body}
+                    dsoType={info.dsoType}
+                    date={date}
                 />
                 <div>
                     <h3 className={styles.infoPanelName}>{info.name}</h3>
@@ -173,6 +209,26 @@ const StarMapObjectInfo: React.FC<StarMapObjectInfoProps> = ({ info, date }) => 
                     </React.Fragment>
                 ))}
             </dl>
+
+            {hasVisibilityChart(info) && (
+                <StarMapVisibilityChart
+                    info={info}
+                    geopos={geopos}
+                    date={date}
+                    timeZone={timeZone}
+                >
+                    {(chart) => (
+                        <dl className={styles.infoPanelRows}>
+                            {nightRows(chart).map((row, index) => (
+                                <React.Fragment key={index}>
+                                    <dt>{row.label}</dt>
+                                    <dd>{row.value}</dd>
+                                </React.Fragment>
+                            ))}
+                        </dl>
+                    )}
+                </StarMapVisibilityChart>
+            )}
         </div>
     )
 }

@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Button, cn, Container, Skeleton } from 'simple-react-ui-kit'
 
 import Image from 'next/image'
@@ -8,32 +8,46 @@ import { useTranslation } from 'next-i18next/pages'
 import { API } from '@/api'
 import { FitViewIcon, ZoomInIcon, ZoomOutIcon } from '@/components/icons'
 import { createMediumPhotoUrl } from '@/utils/photos'
+import { formatObjectName } from '@/utils/strings'
 
 import { readZoomFactor, withoutAnimations } from './celestialApi'
-import { POPUP_ARROW_SIZE, POPUP_HEIGHT, POPUP_WIDTH } from './constants'
+import { LIVE_TICK_HIDE_GRACE_MS, MOBILE_MAX_WIDTH, POPUP_ARROW_SIZE, POPUP_HEIGHT, POPUP_WIDTH } from './constants'
+import { isDaylight } from './nightPreset'
+import { equatorialToHorizontal } from './objectInfo'
+import { findFootprintByObject } from './photoFootprints'
+import { SearchItem } from './searchIndex'
 import { StarMapProps } from './StarMap'
 import StarMapGeoNudge from './StarMapGeoNudge'
 import StarMapLinkPanel from './StarMapLinkPanel'
 import StarMapLocationControl from './StarMapLocationControl'
+import StarMapNightVision from './StarMapNightVision'
+import StarMapNotice from './StarMapNotice'
 import StarMapObjectInfo from './StarMapObjectInfo'
 import StarMapQuickBar from './StarMapQuickBar'
 import StarMapSearch from './StarMapSearch'
 import StarMapSettingsForm from './StarMapSettingsForm'
 import StarMapStatusChip from './StarMapStatusChip'
+import StarMapTonight from './StarMapTonight'
+import { TonightItem } from './tonight'
 import { useBodyLabels } from './useBodyLabels'
 import { useCanvasInteraction } from './useCanvasInteraction'
 import { useCelestialDisplay } from './useCelestialDisplay'
 import { useCustomLayers } from './useCustomLayers'
+import { useDeviceOrientationView } from './useDeviceOrientationView'
 import { useGeoNudge } from './useGeoNudge'
 import { useHorizonNavigation } from './useHorizonNavigation'
 import { useMeteorShowersLayer } from './useMeteorShowersLayer'
 import { usePermalinkSync } from './usePermalinkSync'
+import { usePhotoFootprintsLayer } from './usePhotoFootprintsLayer'
 import { useStarMapPopup } from './useStarMapPopup'
 import { useStarMapSettings } from './useStarMapSettings'
 import { useTimeFlow } from './useTimeFlow'
 import { dsoCatalogFile, getPopupArrowTop } from './utils'
 
 import styles from './styles.module.sass'
+
+/** A photo this low over the horizon is in the ground silhouette: not worth flying to in "Sky above you" */
+const MIN_PHOTO_ALTITUDE = 5
 
 const StarMapRender: React.FC<StarMapProps> = ({
     objects,
@@ -79,6 +93,8 @@ const StarMapRender: React.FC<StarMapProps> = ({
     // Closed on every screen: the map is what a visitor comes for, the panel is one tap away
     const [settingsOpen, setSettingsOpen] = useState(false)
     const [searchOpen, setSearchOpen] = useState(false)
+    // "What to see tonight" shares the search panel's spot: opening one closes the other
+    const [tonightOpen, setTonightOpen] = useState(false)
     // "Hide UI" (screenshot mode): hides every overlay control, leaving only the sky
     // and a single restore button — the map itself stays fully interactive
     const [uiHidden, setUiHidden] = useState(false)
@@ -110,7 +126,8 @@ const StarMapRender: React.FC<StarMapProps> = ({
         measureViewScale,
         ensureLookAroundZoom,
         lookAt,
-        fitView
+        fitView,
+        zoomToField
     } = useCelestialDisplay({
         containerRef: ref,
         objects,
@@ -137,9 +154,30 @@ const StarMapRender: React.FC<StarMapProps> = ({
 
     // Horizon mode: looking around the local sky instead of Celestial's free equatorial
     // trackball, so the ground and the horizon always stay in the horizontal plane
+    // Redraws the visitor did not ask for (a picture that has finished loading, the phone's
+    // sensors turning the view) must not close an open popup
+    const keepPopupOverRedraw = useCallback(
+        () => extendAutoHideGrace(Date.now() + LIVE_TICK_HIDE_GRACE_MS),
+        [extendAutoHideGrace]
+    )
+
+    const horizonInteractive = Boolean(showSettings) && interactive !== false && settings.viewMode === 'horizon'
+
+    // "Point the phone at the sky": while it is on, the sensors steer the view and the drag
+    // navigation below stands down
+    const gyro = useDeviceOrientationView({
+        enabled: horizonInteractive,
+        viewRef,
+        applyView: applyHorizonView,
+        onLeaveDome: ensureLookAroundZoom,
+        onBeforeRedraw: keepPopupOverRedraw
+    })
+
     useHorizonNavigation({
         containerRef: ref,
-        enabled: Boolean(showSettings) && interactive !== false && settings.viewMode === 'horizon',
+        enabled: horizonInteractive,
+        // The sensors steer the view while the gyro mode is on; the wheel and the pinch still zoom
+        lookAround: !gyro.active,
         viewRef,
         applyView: applyHorizonView,
         measureScale: measureViewScale,
@@ -153,12 +191,25 @@ const StarMapRender: React.FC<StarMapProps> = ({
         initializedRef
     })
 
+    const {
+        footprintsRef,
+        layerRef: photoLayerRef,
+        footprints
+    } = usePhotoFootprintsLayer({
+        showSettings,
+        enabled: settings.photosShow,
+        initializedRef,
+        onBeforeRedraw: keepPopupOverRedraw
+    })
+
     useCustomLayers({
         drawCustomLayersRef,
         showSettings,
         settingsRef,
         viewRef,
         showersRef,
+        footprintsRef,
+        photoLayerRef,
         telescopeRef,
         resolveDate,
         language: i18n?.language
@@ -198,6 +249,10 @@ const StarMapRender: React.FC<StarMapProps> = ({
 
     const isHorizon = settings.viewMode === 'horizon'
 
+    // Stable for the tonight panel's effect; the promise is the location hook's business
+    const { ensureTimeZone: resolveTimeZone } = location
+    const ensureTimeZone = useCallback(() => void resolveTimeZone(), [resolveTimeZone])
+
     // Back to where the telescope points, at the map's own zoom (the observatory's map, after
     // the visitor has dragged or zoomed it)
     const centerOnTelescope = () => {
@@ -232,20 +287,113 @@ const StarMapRender: React.FC<StarMapProps> = ({
         resolveDate,
         hidePopup,
         openPendingPopup,
-        lookAt
+        lookAt,
+        photoLayerRef
     })
+
+    // An object card shows times (rise and set, the best moment, the chart's hours): they are
+    // the place's own only once its timezone is known, so opening a card resolves it
+    const infoPopupOpen = Boolean(showSettings) && popup.visible && Boolean(popup.info)
+
+    useEffect(() => {
+        if (infoPopupOpen) {
+            ensureTimeZone()
+        }
+    }, [infoPopupOpen, ensureTimeZone])
+
+    // A "tonight" row is shown at its best moment: the moment is picked first, and the object
+    // is brought into view once the map has been redrawn for it (this effect runs after the
+    // display hook's own, which applies the new date)
+    const pendingSelectionRef = useRef<SearchItem | null>(null)
+
+    useEffect(() => {
+        const item = pendingSelectionRef.current
+
+        if (item) {
+            pendingSelectionRef.current = null
+            selectSearchItem(item)
+        }
+    }, [date, selectSearchItem])
+
+    const handleTonightSelect = (item: TonightItem, name: string) => {
+        // The map is about to be turned by hand: the phone's sensors would turn it straight back
+        gyro.stop()
+
+        // On a phone the panel is a bottom sheet over the very part of the map the object lands in
+        if (window.innerWidth <= MOBILE_MAX_WIDTH) {
+            setTonightOpen(false)
+        }
+
+        const searchItem: SearchItem =
+            item.kind === 'dso' && item.portalObject
+                ? {
+                      kind: 'portal',
+                      id: item.portalObject,
+                      name: formatObjectName(item.portalObject),
+                      keywords: [],
+                      ra: item.ra,
+                      dec: item.dec
+                  }
+                : {
+                      kind: item.kind,
+                      id: item.id,
+                      name,
+                      keywords: [],
+                      ra: item.ra,
+                      dec: item.dec,
+                      magnitude: item.kind === 'dso' ? item.magnitude : undefined,
+                      dsoType: item.kind === 'dso' ? item.type : undefined,
+                      secondary: item.kind === 'radiant' || item.desig ? item.id : undefined,
+                      info:
+                          item.kind === 'radiant'
+                              ? {
+                                    isActive: true,
+                                    peak: item.peak,
+                                    activeFrom: item.activeFrom,
+                                    activeTo: item.activeTo
+                                }
+                              : undefined
+                  }
+
+        if (date && date.getTime() === item.bestTime.getTime()) {
+            selectSearchItem(searchItem)
+            return
+        }
+
+        pendingSelectionRef.current = searchItem
+        selectDate(item.bestTime)
+    }
+
+    // The frame of the photo in the open popup, when the archive has it placed on the sky
+    const popupFootprint = settings.photosShow
+        ? findFootprintByObject(footprints, popup.object, getPhotoData.data?.items?.[0]?.id)
+        : undefined
+
+    // "Sky above you" cannot show every photo: one below the horizon is behind the ground, and
+    // under a daylight sky the photo layer is not drawn at all. The button is offered only
+    // when pressing it will actually land on the picture.
+    const canShowOnSky =
+        !!popupFootprint &&
+        popup.visible &&
+        (!isHorizon ||
+            (equatorialToHorizontal(popupFootprint.center.ra, popupFootprint.center.dec, settings.geopos, resolveDate())
+                .altitude > MIN_PHOTO_ALTITUDE &&
+                !(settings.atmosphere && isDaylight(settings.geopos, resolveDate()))))
 
     // A bottom sheet (settings / search / manual link) is open — on mobile it covers the
     // lower half of the map, where the popup would otherwise show through
-    const sheetOpen = settingsOpen || searchOpen || Boolean(manualLinkUrl)
+    const sheetOpen = settingsOpen || searchOpen || tonightOpen || Boolean(manualLinkUrl)
 
     // Targets for the icon-only toolbar buttons' aria-controls
     const panelIdBase = useId()
     const settingsPanelId = `${panelIdBase}-settings`
     const searchPanelId = `${panelIdBase}-search`
+    const tonightPanelId = `${panelIdBase}-tonight`
 
     const settingsTitle = t('components.common.star-map.settings.title', 'Настройки карты')
     const searchTitle = t('components.common.star-map.search.title', 'Поиск по небу')
+    const tonightTitle = t('components.common.star-map.tonight.title', 'Что посмотреть этой ночью')
+    const showOnSkyTitle = t('components.common.star-map.show-photo-on-sky', 'Показать снимок на небе')
     const linkTitle = linkCopied
         ? t('components.common.star-map.link-copied', 'Ссылка скопирована')
         : t('components.common.star-map.copy-link', 'Скопировать ссылку')
@@ -447,7 +595,23 @@ const StarMapRender: React.FC<StarMapProps> = ({
                             aria-expanded={searchOpen}
                             aria-controls={searchPanelId}
                             className={styles.railButton}
-                            onClick={() => setSearchOpen((prev) => !prev)}
+                            onClick={() => {
+                                setTonightOpen(false)
+                                setSearchOpen((prev) => !prev)
+                            }}
+                        />
+                        <Button
+                            icon={'Moon'}
+                            size={'small'}
+                            mode={tonightOpen ? 'primary' : 'secondary'}
+                            tooltip={{ content: tonightTitle, placement: 'right' }}
+                            aria-expanded={tonightOpen}
+                            aria-controls={tonightPanelId}
+                            className={styles.railButton}
+                            onClick={() => {
+                                setSearchOpen(false)
+                                setTonightOpen((prev) => !prev)
+                            }}
                         />
                         <Button
                             icon={linkCopied ? 'CheckCircle' : 'Link'}
@@ -466,6 +630,7 @@ const StarMapRender: React.FC<StarMapProps> = ({
                     settings={settings}
                     onChange={handleSettingsChange}
                     sheetOpen={sheetOpen}
+                    gyro={{ supported: gyro.supported, active: gyro.active, onToggle: gyro.toggle }}
                 />
             )}
 
@@ -477,6 +642,32 @@ const StarMapRender: React.FC<StarMapProps> = ({
                     onDismiss={geoNudge.dismiss}
                 />
             )}
+
+            {showSettings && !uiHidden && (
+                <StarMapNotice
+                    text={
+                        gyro.error === 'denied'
+                            ? t(
+                                  'components.common.star-map.gyro.denied',
+                                  'Нет доступа к датчикам движения: разрешите его в настройках браузера'
+                              )
+                            : gyro.error === 'unavailable'
+                              ? t(
+                                    'components.common.star-map.gyro.unavailable',
+                                    'Датчики ориентации на этом устройстве недоступны'
+                                )
+                              : gyro.error === 'calibrate'
+                                ? t(
+                                      'components.common.star-map.gyro.calibrate',
+                                      'Опустите телефон на пару секунд: компасу нужно найти север'
+                                  )
+                                : null
+                    }
+                    onDismiss={gyro.clearError}
+                />
+            )}
+
+            {showSettings && <StarMapNightVision active={settings.nightVision} />}
 
             {showSettings && (
                 <StarMapStatusChip
@@ -504,9 +695,29 @@ const StarMapRender: React.FC<StarMapProps> = ({
                         dsoCatalogFile={dsoCatalogFile(settings)}
                         onSelect={(item) => {
                             setSearchOpen(false)
+                            gyro.stop()
                             selectSearchItem(item)
                         }}
                         onClose={() => setSearchOpen(false)}
+                    />
+                </div>
+            )}
+
+            {showSettings && !uiHidden && (
+                <div
+                    id={tonightPanelId}
+                    style={{ display: 'contents' }}
+                >
+                    <StarMapTonight
+                        open={tonightOpen}
+                        geopos={settings.geopos}
+                        date={date}
+                        resolveDate={resolveDate}
+                        objects={objects}
+                        timeZone={location.timeZone}
+                        onEnsureTimeZone={ensureTimeZone}
+                        onSelect={handleTonightSelect}
+                        onClose={() => setTonightOpen(false)}
                     />
                 </div>
             )}
@@ -554,6 +765,8 @@ const StarMapRender: React.FC<StarMapProps> = ({
                     <StarMapObjectInfo
                         info={popup.info}
                         date={popup.infoDate ?? new Date()}
+                        geopos={settings.geopos}
+                        timeZone={location.timeZone}
                     />
                 ) : getPhotoData.isFetching || getPhotoData.isLoading ? (
                     <Skeleton style={{ width: '100%', height: '100%' }} />
@@ -570,6 +783,26 @@ const StarMapRender: React.FC<StarMapProps> = ({
                             width={POPUP_WIDTH}
                             height={POPUP_HEIGHT}
                         />
+                        {popupFootprint && canShowOnSky && (
+                            <Button
+                                size={'small'}
+                                mode={'secondary'}
+                                tooltip={showOnSkyTitle}
+                                aria-label={showOnSkyTitle}
+                                className={styles.popupShowOnSky}
+                                onClick={() => {
+                                    hidePopup()
+                                    gyro.stop()
+                                    zoomToField(
+                                        popupFootprint.center.ra,
+                                        popupFootprint.center.dec,
+                                        popupFootprint.size
+                                    )
+                                }}
+                            >
+                                <ZoomInIcon />
+                            </Button>
+                        )}
                         <div className={styles.popout}>
                             <Link
                                 href={`/objects/${popup.object}`}

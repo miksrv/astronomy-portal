@@ -125,12 +125,14 @@ export type CatalogPosition = {
     mag?: number
     /** Popular designation of a DSO when it differs from the id, e.g. "M 31" for NGC 224 */
     desig?: string
+    /** d3-celestial's type code of a DSO ('oc', 'gc', 's', 'pn'…), which picks its icon */
+    type?: string
 }
 
 type CatalogFeature = {
     id?: string | number
     /** dsos.6.json (and a few dsos.bright.json entries) store mag as a string, e.g. "1.2" */
-    properties?: { mag?: number | string; desig?: string }
+    properties?: { mag?: number | string; desig?: string; type?: string }
     geometry?: { coordinates?: number[] }
 }
 
@@ -152,6 +154,10 @@ export const parseCatalogPositions = (collection: { features?: CatalogFeature[] 
 
             if (desig && desig !== id) {
                 position.desig = desig
+            }
+
+            if (feature.properties?.type) {
+                position.type = feature.properties.type
             }
 
             return position

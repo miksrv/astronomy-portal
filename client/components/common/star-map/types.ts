@@ -88,6 +88,8 @@ export type StarMapSettings = {
     /** Swap the curated dsos.bright.json for the full dsos.6.json catalog (lazy-fetched) */
     dsosFull: boolean
     customObjectsShow: boolean
+    /** Lay the observatory's own plate-solved photos over the sky once they are big enough on screen */
+    photosShow: boolean
     meteorShowersShow: boolean
     constellationNames: boolean
     constellationLines: boolean
@@ -98,6 +100,8 @@ export type StarMapSettings = {
     galactic: boolean
     milkyWay: boolean
     planetsShow: boolean
+    /** Red night mode: the whole page through a red filter, to keep the eyes dark-adapted in the field */
+    nightVision: boolean
     center: [number, number, number]
     /** Observer position [lat, lon] in degrees — persisted, unlike the selected date */
     geopos: [number, number]

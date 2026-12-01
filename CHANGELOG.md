@@ -1,5 +1,23 @@
 # CHANGELOG
 
+## 4.18.0
+
+The star map: new things to do with it.
+
+### Minor Changes
+
+- Our photos on the sky: zoom in on an object and the observatory's own picture of it appears in place, at its real size and angle. A button in the photo popup takes you straight there
+- What to see tonight: the Moon and planets, the best deep-sky objects and the active meteor showers for your place, each with the time it stands highest. Choose one and the map shows it at that moment
+- The object card shows how high the object is through the night, its best time and how far the Moon is
+- Red night mode keeps your eyes adapted to the dark
+- On a phone, "Sky above you" can follow the phone: point it at the sky and the map turns with it
+- The map zooms in much deeper
+
+### Patch Changes
+
+- New icons in the search results, the object card and the bottom bar: a cluster, a nebula, a galaxy and each planet look like themselves
+- The object card is wider; its rise, set and best times are shown in the time of the chosen place
+
 ## 4.17.6
 
 Fixes after a review of the site and the API.

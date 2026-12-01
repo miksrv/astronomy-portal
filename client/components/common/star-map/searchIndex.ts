@@ -1,7 +1,7 @@
 import { formatObjectName } from '@/utils/strings'
 
 import { CatalogPosition, ConstellationEntry, DsoNamesMap, getStarDisplayName, StarNamesMap } from './catalogs'
-import { CelestialObjectKind } from './objectInfo'
+import { CelestialObjectKind, ObjectInfoData } from './objectInfo'
 import { StarMapObject } from './StarMap'
 
 /**
@@ -27,6 +27,10 @@ export type SearchItem = {
     /** Portal object name / HIP number / DSO catalog id / astronomy-engine Body / constellation id */
     id: string
     magnitude?: number
+    /** Deep-sky objects: the catalog's type code, for the icon of the info panel */
+    dsoType?: string
+    /** Extra fields for the info panel the item opens (a meteor shower's activity) */
+    info?: Partial<ObjectInfoData>
 }
 
 /**
@@ -157,7 +161,8 @@ export const buildSearchIndex = (input: SearchIndexInput): SearchItem[] => {
             keywords: toKeywords(entry?.name, entry?.ru, position.desig, position.id),
             ra: position.ra,
             dec: position.dec,
-            magnitude: position.mag
+            magnitude: position.mag,
+            ...(position.type ? { dsoType: position.type } : {})
         })
     }
 

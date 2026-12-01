@@ -42,7 +42,7 @@ A DIY platform for a remote amateur observatory: live observatory and weather da
 
 - **Observatory dashboard** — weather, imaging statistics, equipment, webcam, power control.
 - **Astrophoto archive** — photos with FITS metadata, filters, equipment and plate-solved coordinate grids.
-- **Interactive star map** — observed objects, constellations and imaging history (d3-celestial).
+- **Interactive star map** — the sky over any place and moment, the observatory's photos laid over it, a "what to see tonight" list, visibility through the night, red night mode (d3-celestial).
 - **Stargazing events** — registration, paid tickets (Alfa-Bank), QR check-in, reviews, photo/video gallery.
 - **Accounts** — Google / Yandex / VK or e-mail magic link; mailings and Web Push about upcoming events.
 - **Role-based admin** — admin-editable roles built from a fixed privilege catalog.

@@ -11,6 +11,7 @@ import {
     GraticuleIcon,
     HorizonIcon,
     MilkyWayIcon,
+    NightVisionIcon,
     RadiantIcon
 } from '@/components/icons'
 
@@ -33,6 +34,8 @@ interface StarMapQuickBarProps {
     onChange: (settings: StarMapSettings) => void
     /** Mobile: a bottom sheet (settings/search/link) is open — the bar hides so they don't stack */
     sheetOpen?: boolean
+    /** "Point the phone at the sky": offered only on devices with orientation sensors */
+    gyro?: { supported: boolean; active: boolean; onToggle: () => void }
 }
 
 // The kit has a Sun glyph — rendered via the Button's own icon slot, hence no node here
@@ -84,7 +87,7 @@ const handleToolbarKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
  * sky ↔ horizon view switch. Every change goes through the shared settings handler,
  * so the sidebar, localStorage and the permalink stay in sync.
  */
-const StarMapQuickBar: React.FC<StarMapQuickBarProps> = ({ settings, onChange, sheetOpen }) => {
+const StarMapQuickBar: React.FC<StarMapQuickBarProps> = ({ settings, onChange, sheetOpen, gyro }) => {
     const { t } = useTranslation()
 
     // Literal t() calls (not a key-building loop) so the i18n scanner keeps these keys
@@ -101,6 +104,15 @@ const StarMapQuickBar: React.FC<StarMapQuickBarProps> = ({ settings, onChange, s
             atmosphere: t('components.common.star-map.quick-bar.atmosphere', 'Атмосфера: дневное и сумеречное небо')
         }),
         [t]
+    )
+
+    const nightVisionLabel = t(
+        'components.common.star-map.quick-bar.night-vision',
+        'Ночной режим: красный экран бережёт зрение в темноте'
+    )
+    const gyroLabel = t(
+        'components.common.star-map.quick-bar.gyro',
+        'Наведите телефон на небо: карта повернётся за ним'
     )
 
     const renderToggle = (key: QuickBarKey) => {
@@ -141,6 +153,33 @@ const StarMapQuickBar: React.FC<StarMapQuickBarProps> = ({ settings, onChange, s
             />
             {renderToggle(QUICK_BAR_VIEW_MODE_KEY)}
             {renderToggle(QUICK_BAR_ATMOSPHERE_KEY)}
+            <Button
+                size={'small'}
+                mode={settings.nightVision ? 'primary' : 'secondary'}
+                tooltip={nightVisionLabel}
+                // The icon is a child, so the kit takes no name from the tooltip
+                aria-label={nightVisionLabel}
+                aria-pressed={settings.nightVision}
+                className={styles.quickBarButton}
+                onClick={() => onChange({ ...settings, nightVision: !settings.nightVision })}
+            >
+                <NightVisionIcon />
+            </Button>
+            {/* Hidden, not disabled, on a device without sensors: that never changes while the
+                page is open, so the bar's layout does not jump. Disabled outside horizon mode. */}
+            {gyro?.supported && (
+                <Button
+                    size={'small'}
+                    mode={gyro.active ? 'primary' : 'secondary'}
+                    icon={'Compass'}
+                    tooltip={gyroLabel}
+                    aria-label={gyroLabel}
+                    aria-pressed={gyro.active}
+                    disabled={settings.viewMode !== 'horizon'}
+                    className={styles.quickBarButton}
+                    onClick={gyro.onToggle}
+                />
+            )}
         </div>
     )
 }

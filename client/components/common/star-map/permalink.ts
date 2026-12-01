@@ -1,4 +1,5 @@
 import { toCelestialLon } from './angles'
+import { SETTINGS_ZOOM_EXTEND } from './constants'
 import { HorizonView, isDomeView, MAX_VIEW_ALTITUDE, MIN_VIEW_ALTITUDE, normalizeAzimuth } from './horizonView'
 import { StarMapSettings, StarMapViewMode } from './types'
 
@@ -127,7 +128,7 @@ export const decodePermalink = (query: Record<string, string | string[] | undefi
 
     const zoom = parseNumber(query.z)
 
-    if (zoom != null && zoom > 0 && zoom <= 100) {
+    if (zoom != null && zoom > 0 && zoom <= SETTINGS_ZOOM_EXTEND) {
         state.zoom = zoom
     }
 

@@ -27,6 +27,13 @@ export const sunAltitude = (observer: Astronomy.Observer, date: Date): number =>
     return Astronomy.Horizon(date, observer, equator.ra, equator.dec).altitude
 }
 
+/** The Sun altitude above which the horizon view paints a day or twilight sky bright enough to hide the stars */
+const DAYLIGHT_SUN_ALTITUDE = -6
+
+/** Whether the sky over a place is still bright at an instant: day or civil twilight */
+export const isDaylight = (geopos: [number, number], date: Date): boolean =>
+    sunAltitude(new Astronomy.Observer(geopos[0], geopos[1], 0), date) > DAYLIGHT_SUN_ALTITUDE
+
 /**
  * Next moment the Sun drops below `altitude` after `from`; `from` itself when it is
  * already below and stays there for at least an hour. Null when it never happens

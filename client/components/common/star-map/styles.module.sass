@@ -383,15 +383,6 @@
     .searchResultActive
         background-color: var(--surface-3)
 
-    .searchResultIcon
-        width: 16px
-        min-width: 16px
-        color: var(--text-color-secondary)
-
-        svg
-            width: 16px
-            height: 16px
-
     // Name on top, kind label underneath — both truncate independently
     .searchResultText
         display: flex
@@ -416,11 +407,12 @@
     .searchResultSecondary
         margin-left: auto
 
-    // Info-panel variant of the popup: auto height, slightly wider than the photo popup
+    // Info-panel variant of the popup: auto height, wider than the photo popup — the rows and
+    // the visibility chart need the room
     .popupInfo
         height: auto
         min-height: 120px
-        width: 230px
+        width: 264px
 
     .infoPanel
         +type.caption
@@ -434,20 +426,6 @@
         // Keep the title clear of the popup's absolute close button
         padding-right: 22px
 
-    .infoPanelIcon
-        display: flex
-        align-items: center
-        justify-content: center
-        width: 28px
-        min-width: 28px
-        height: 28px
-        border-radius: 50%
-        background-color: var(--color-main-background)
-
-        svg
-            width: 16px
-            height: 16px
-
     // An <h3> for heading semantics inside the popup — reset the UA margin
     .infoPanelName
         +type.body
@@ -457,12 +435,6 @@
     .infoPanelKind
         +type.micro
         color: var(--text-color-secondary)
-
-    // KindIcon wrapper (search results + info popup header); font-size is set inline per size
-    .kindIcon
-        display: inline-flex
-        align-items: center
-        justify-content: center
 
     .infoPanelRows
         display: grid
@@ -476,6 +448,194 @@
         dd
             margin: 0
             text-align: right
+
+    // "Show the photo on the sky" in the photo popup: the same translucent pill as the close
+    // button, in the opposite corner. Doubled to beat the kit's `.button.secondary`.
+    .popupShowOnSky.popupShowOnSky
+        position: absolute
+        top: var(--space-2)
+        left: var(--space-2)
+        z-index: starmap.$z-popup-close
+        width: 22px
+        min-width: 22px
+        height: 22px
+        min-height: 22px
+        padding: 0
+        background-color: var(--overlay-pill-background)
+        color: var(--overlay-pill-color)
+
+        &:hover
+            background-color: var(--surface-3)
+
+        svg
+            width: 14px
+            min-width: 14px
+            height: 14px
+
+    // "What to see tonight": in the search panel's spot (one closes the other), a little wider
+    .tonightPanel
+        position: absolute
+        top: 106px
+        left: starmap.$rail-width
+        z-index: starmap.$z-panel
+        display: flex
+        flex-direction: column
+        gap: var(--space-2)
+        width: 320px
+        max-width: calc(100% - 64px)
+        max-height: calc(100% - 106px - 56px)
+        padding: var(--space-3)
+        border-radius: var(--radius-lg)
+        +starmap.glass(92%, 8px, $shadow: false)
+
+    .tonightHeader
+        display: flex
+        align-items: flex-start
+        justify-content: space-between
+        gap: var(--space-2)
+
+    .tonightTitle
+        +type.body
+        margin: 0
+        font-weight: var(--font-weight-semibold)
+        color: var(--text-color-primary)
+
+    .tonightClose
+        flex-shrink: 0
+
+    .tonightBody
+        display: flex
+        flex-direction: column
+        gap: var(--space-3)
+        min-height: 0
+        overflow-y: auto
+
+    .tonightSection
+        display: flex
+        flex-direction: column
+        gap: var(--space-1)
+
+    .tonightSectionTitle
+        +type.micro
+        margin: 0
+        color: var(--text-color-secondary)
+        text-transform: uppercase
+        letter-spacing: .04em
+
+    .tonightList
+        list-style: none
+        margin: 0
+        padding: 0
+        display: flex
+        flex-direction: column
+        gap: 2px
+
+    // A row is one button: icon, name over details, the best moment on the right. Nested
+    // to beat the kit's `.button.unstyled` reset.
+    .tonightList .tonightItem
+        +type.secondary
+        display: flex
+        align-items: center
+        gap: var(--space-2)
+        width: 100%
+        padding: 6px var(--space-2)
+        border-radius: var(--radius-md)
+        text-align: left
+        color: var(--text-color-primary)
+        cursor: pointer
+
+        &:hover
+            background-color: var(--surface-2)
+
+        &:focus-visible
+            outline: var(--focus-outline)
+
+    // Object icon (ObjectIcon: search results, the tonight list, the info panel): a round badge tinted
+    // with the icon's own colour
+    .objectIcon
+        display: flex
+        align-items: center
+        justify-content: center
+        flex-shrink: 0
+        width: 28px
+        height: 28px
+        border-radius: 50%
+        color: var(--text-color-secondary)
+        background-color: color-mix(in srgb, currentColor 14%, transparent)
+
+        svg
+            width: 16px
+            height: 16px
+
+    // "Has a photo" / "the Moon is near" marks after the details line
+    .tonightBadge
+        display: inline-flex
+        vertical-align: middle
+        margin-left: var(--space-1)
+        font-size: 12px
+
+        svg
+            width: 12px
+            height: 12px
+
+    .tonightBest
+        display: flex
+        flex-direction: column
+        align-items: flex-end
+        margin-left: auto
+        line-height: 1.25
+        white-space: nowrap
+        font-variant-numeric: tabular-nums
+
+    .tonightHint
+        +type.micro
+        margin: 0
+        color: var(--text-color-secondary)
+
+    // Altitude-through-the-night sketch of the info panel (StarMapVisibilityChart)
+    .infoChart
+        display: block
+        width: 100%
+        height: auto
+        margin-top: var(--space-2)
+        border-radius: var(--radius-sm)
+        overflow: hidden
+
+    .chartDay
+        fill: color-mix(in srgb, var(--color-main) 22%, transparent)
+
+    .chartTwilight
+        fill: color-mix(in srgb, var(--color-main) 10%, transparent)
+
+    .chartNight
+        fill: var(--body-background)
+
+    .chartArea
+        fill: color-mix(in srgb, var(--color-main) 30%, transparent)
+
+    .chartCurve
+        fill: none
+        stroke: var(--color-main)
+        stroke-width: 1.5
+        stroke-linejoin: round
+
+    .chartHorizon
+        stroke: var(--border)
+        stroke-width: 1
+
+    .chartMoment
+        stroke: var(--text-color-primary)
+        stroke-width: 1
+        opacity: .8
+
+    .chartBest
+        fill: var(--color-green)
+        stroke: var(--surface-1)
+        stroke-width: 1
+
+    .chartTick
+        font-size: 8px
+        fill: var(--text-color-secondary)
 
     // Mobile: the rail stays exactly where it is on desktop (only its buttons grow to a
     // thumb target); the panels and the popup become bottom sheets
@@ -545,6 +705,20 @@
             bottom: starmap.$mobile-bottom-inset
             width: auto
             max-width: none
+
+        // The tonight list is a bottom sheet too, capped like the settings sheet so the rail
+        // above it stays reachable
+        .tonightPanel
+            top: auto
+            left: starmap.$inset
+            right: starmap.$inset
+            bottom: starmap.$mobile-bottom-inset
+            width: auto
+            max-width: none
+            max-height: min(60%, calc(100% - #{starmap.$rail-bottom-mobile} - var(--space-2)))
+
+        .tonightList .tonightItem
+            min-height: 44px
 
         // Keeps the search input visible above the fold of the sheet, and the sheet itself
         // clear of the rail, which paints over it (see $rail-bottom-mobile)
@@ -782,6 +956,16 @@
     width: 12px
     min-width: 12px
     height: 12px
+
+// Red night mode (StarMapNightVision): a red sheet multiplied into the whole page. Above
+// everything the site can open (dialogs, tooltips, the lightbox), and never in the way of a click.
+.nightVision
+    position: fixed
+    inset: 0
+    z-index: 2147483647
+    background: #ff0000
+    mix-blend-mode: multiply
+    pointer-events: none
 
 // Same hint line, but a failure (geolocation denied/unavailable)
 .hintError
