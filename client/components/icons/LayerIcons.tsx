@@ -70,17 +70,18 @@ export const ConstellationLinesIcon: React.FC<LayerIconProps> = (props) => (
     </Svg>
 )
 
-/** A star with a text label next to it */
+/** A star with its name tag: a dot and the label line beside it, under a capital letter */
 export const ConstellationNamesIcon: React.FC<LayerIconProps> = (props) => (
     <Svg {...props}>
+        <path d={'M7 15.5 11.5 4 16 15.5M8.8 11.5h5.4'} />
         <circle
-            cx={5.5}
-            cy={17}
-            r={1.8}
+            cx={5}
+            cy={20}
+            r={1.5}
             fill={'currentColor'}
             stroke={'none'}
         />
-        <path d={'M10 19 14 8l4 11M11.6 15h4.8'} />
+        <path d={'M9.5 20H19'} />
     </Svg>
 )
 
@@ -96,18 +97,108 @@ export const GraticuleIcon: React.FC<LayerIconProps> = (props) => (
     </Svg>
 )
 
-/** Spiral galaxy: bright core with two arms */
+/** A galaxy seen at an angle: a tilted disc with a bright core */
 export const DeepSkyIcon: React.FC<LayerIconProps> = (props) => (
+    <Svg {...props}>
+        <ellipse
+            cx={12}
+            cy={12}
+            rx={9.5}
+            ry={4.2}
+            transform={'rotate(-32 12 12)'}
+            fill={'currentColor'}
+            fillOpacity={0.18}
+        />
+        <circle
+            cx={12}
+            cy={12}
+            r={2.2}
+            fill={'currentColor'}
+            stroke={'none'}
+        />
+    </Svg>
+)
+
+/** Open cluster: a loose handful of stars */
+export const ClusterIcon: React.FC<LayerIconProps> = (props) => (
+    <Svg {...props}>
+        {[
+            [7, 7, 1.9],
+            [15.5, 5.5, 1.3],
+            [11.5, 12, 2.2],
+            [18, 12.5, 1.5],
+            [6, 15.5, 1.3],
+            [14, 18.5, 1.8]
+        ].map(([cx, cy, r]) => (
+            <circle
+                key={`${cx}_${cy}`}
+                cx={cx}
+                cy={cy}
+                r={r}
+                fill={'currentColor'}
+                stroke={'none'}
+            />
+        ))}
+    </Svg>
+)
+
+/** Globular cluster: a dense ball of stars, thinning towards the edge */
+export const GlobularIcon: React.FC<LayerIconProps> = (props) => (
     <Svg {...props}>
         <circle
             cx={12}
             cy={12}
-            r={2}
+            r={4}
             fill={'currentColor'}
             stroke={'none'}
         />
-        <path d={'M12 6.5c4 0 6.5 2.5 6.5 5.5M12 17.5c-4 0-6.5-2.5-6.5-5.5'} />
-        <path d={'M17.5 12c0 3-2.5 4.5-4 4.5M6.5 12c0-3 2.5-4.5 4-4.5'} />
+        <circle
+            cx={12}
+            cy={12}
+            r={8.5}
+            strokeDasharray={'0.1 3.7'}
+            strokeWidth={2.2}
+        />
+    </Svg>
+)
+
+/** Nebula: a soft cloud with a star in it */
+export const NebulaIcon: React.FC<LayerIconProps> = (props) => (
+    <Svg {...props}>
+        <path
+            d={
+                'M8 19c-3 0-5-2-5-4.6 0-1.9 1.1-3.4 2.8-4.1C6 6.800 8.600 4 12 4c2.700 0 5 1.700 5.800 4.200C19.700 8.800 21 10.600 21 12.800c0 2.300-1.500 4.100-3.600 4.600C16.600 18.700 15.200 19 14 19Z'
+            }
+            fill={'currentColor'}
+            fillOpacity={0.2}
+        />
+        <circle
+            cx={12}
+            cy={11.5}
+            r={1.7}
+            fill={'currentColor'}
+            stroke={'none'}
+        />
+    </Svg>
+)
+
+/** Planetary nebula: a shell around its central star */
+export const PlanetaryNebulaIcon: React.FC<LayerIconProps> = (props) => (
+    <Svg {...props}>
+        <circle
+            cx={12}
+            cy={12}
+            r={7.5}
+            fill={'currentColor'}
+            fillOpacity={0.15}
+        />
+        <circle
+            cx={12}
+            cy={12}
+            r={1.8}
+            fill={'currentColor'}
+            stroke={'none'}
+        />
     </Svg>
 )
 
@@ -145,15 +236,17 @@ export const MilkyWayIcon: React.FC<LayerIconProps> = (props) => (
     </Svg>
 )
 
-/** Meteor radiant: a ring with four diverging rays (same glyph the map draws) */
+/** Meteor shower: three streaks fanning out of one point, the radiant */
 export const RadiantIcon: React.FC<LayerIconProps> = (props) => (
     <Svg {...props}>
         <circle
-            cx={12}
-            cy={12}
-            r={3}
+            cx={5.5}
+            cy={5.5}
+            r={1.8}
+            fill={'currentColor'}
+            stroke={'none'}
         />
-        <path d={'m6 6 2.5 2.5M18 6l-2.5 2.5M6 18l2.5-2.5M18 18l-2.5-2.5'} />
+        <path d={'M11 6.500 20 8M9.500 9.500 19 19M6.500 11 8 20'} />
     </Svg>
 )
 
@@ -216,15 +309,30 @@ export const StarIcon: React.FC<LayerIconProps> = (props) => (
     </Svg>
 )
 
-/** Planet: a disc with a tilted ring */
+/** Ringed planet: a disc with a tilted ring */
 export const PlanetIcon: React.FC<LayerIconProps> = (props) => (
     <Svg {...props}>
         <circle
             cx={12}
             cy={12}
             r={5}
+            fill={'currentColor'}
+            fillOpacity={0.2}
         />
         <path d={'M4.5 15.5c3.5 2.5 12 .5 16.5-4.5M3 13c0-1 1.4-2 3.6-2.6M20.4 13.6c.6-.6.6-1.6.1-2.6'} />
+    </Svg>
+)
+
+/** A planet without rings: a plain disc, coloured by its caller */
+export const PlanetDiscIcon: React.FC<LayerIconProps> = (props) => (
+    <Svg {...props}>
+        <circle
+            cx={12}
+            cy={12}
+            r={7}
+            fill={'currentColor'}
+            fillOpacity={0.85}
+        />
     </Svg>
 )
 
@@ -293,5 +401,24 @@ export const FastForwardIcon: React.FC<LayerIconProps> = (props) => (
     <Svg {...props}>
         <Solid d={'M3.5 5.5 11.5 12l-8 6.5Z'} />
         <Solid d={'M12.5 5.5 20.5 12l-8 6.5Z'} />
+    </Svg>
+)
+
+/** An eye under a crescent — the red night mode that spares dark-adapted eyes */
+export const NightVisionIcon: React.FC<LayerIconProps> = (props) => (
+    <Svg {...props}>
+        <path
+            d={
+                'M2.500 14.500c2.200-3.400 5.500-5.100 9.500-5.100s7.300 1.700 9.500 5.100c-2.200 3.400-5.500 5.100-9.500 5.100s-7.300-1.700-9.500-5.100Z'
+            }
+        />
+        <circle
+            cx={12}
+            cy={14.5}
+            r={2.6}
+            fill={'currentColor'}
+            stroke={'none'}
+        />
+        <path d={'M15.500 2.500a3 3 0 1 0 3.300 4.400 3.600 3.600 0 0 1-3.300-4.400Z'} />
     </Svg>
 )
