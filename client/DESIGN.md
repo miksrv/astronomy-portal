@@ -263,6 +263,9 @@ editorial rhythm, so they read as one family:
   captions) are ordinary UI: kit controls, tokens and type roles. A toggle that is on is a
   `primary` button, as in the photo viewer; the floating surfaces share the `glass` mixin of
   `styles/starmap-mixins.sass` (the card surface, slightly see-through, ring + `--shadow-md`).
+  On a phone the rail and quick-bar buttons are 36px (`$control-mobile`), the one exception to the
+  44px touch target: a column of 44px squares took half the screen. The full-screen map never
+  scrolls the page (dynamic viewport height, `touch-action: none` on the canvas).
 - White text over photos and the indigo button is `#fff`.
 
 ## 8. Adding a component — checklist

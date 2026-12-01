@@ -518,7 +518,7 @@ const StarMapRender: React.FC<StarMapProps> = ({
                             }}
                             // The icon is a child, so the kit takes no name from the tooltip
                             aria-label={t('components.common.star-map.toolbar.zoom-in', 'Приблизить')}
-                            className={styles.railButton}
+                            className={cn(styles.railButton, styles.railZoom)}
                             onClick={zoomIn}
                         >
                             <ZoomInIcon />
@@ -532,7 +532,7 @@ const StarMapRender: React.FC<StarMapProps> = ({
                             }}
                             // The icon is a child, so the kit takes no name from the tooltip
                             aria-label={t('components.common.star-map.toolbar.zoom-out', 'Отдалить')}
-                            className={styles.railButton}
+                            className={cn(styles.railButton, styles.railZoom)}
                             onClick={zoomOut}
                         >
                             <ZoomOutIcon />

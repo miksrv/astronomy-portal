@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## 4.18.1
+
+The star map on a phone.
+
+### Patch Changes
+
+- The page no longer scrolls up and down under the map: a drag always moves the sky
+- The map buttons are smaller and leave more room for the sky; the zoom buttons are gone on touch screens, pinch to zoom
+
 ## 4.18.0
 
 The star map: new things to do with it.

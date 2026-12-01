@@ -6,14 +6,26 @@
 // server-rendered <h1> — and floats over the map's top-right corner as a glass card. On
 // mobile it is hidden altogether (the map owns the whole screen there), so the page never
 // scrolls: see components/pages/starmap/star-map-intro/styles.module.sass.
+//
+// The height is the *dynamic* viewport (dvh): on a phone `100vh` is the screen with the
+// browser's address bar retracted, so while the bar is shown the page was taller than the
+// visible area by its height — it scrolled vertically and the quick bar sat below the fold.
+// `100vh` stays as the fallback for browsers without dvh.
 .page
     position: relative
     display: flex
     flex-direction: column
     height: calc(100vh - var(--header-height) - var(--cookie-consent-height, 0px))
+    height: calc(100dvh - var(--header-height) - var(--cookie-consent-height, 0px))
     overflow: hidden
 
 .mapArea
     position: relative
     flex: 1 1 auto
     min-height: 0
+
+// Nothing on this page is below the fold, so the document itself never scrolls or bounces
+// (the selector needs the local class: it applies only while this page is mounted)
+:global(html):has(.page)
+    overflow: hidden
+    overscroll-behavior: none
