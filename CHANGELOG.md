@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 4.19.1
+
+### Patch Changes
+
+- The old address of a renamed object opened in English (`/en/objects/M_51`) now leads to the English page, not the Russian one
+
 ## 4.19.0
 
 The objects read their frames from the observatory's archive.

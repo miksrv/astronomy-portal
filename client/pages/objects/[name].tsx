@@ -395,8 +395,15 @@ export const getServerSideProps = wrapper.getServerSideProps(
             // server): the objects were renamed to the archive's names (`M_51` → `M51`); the API
             // answers an old name with the renamed object, and the old address moves to the new one
             if (objectData.name && objectData.name !== objectName) {
+                // Next adds no locale to a redirect from here: without the prefix `/en/objects/M_51`
+                // would land on the Russian page
+                const prefix = context.locale && context.locale !== context.defaultLocale ? `/${context.locale}` : ''
+
                 return {
-                    redirect: { destination: `/objects/${encodeURIComponent(objectData.name)}`, permanent: true }
+                    redirect: {
+                        destination: `${prefix}/objects/${encodeURIComponent(objectData.name)}`,
+                        permanent: true
+                    }
                 }
             }
 
