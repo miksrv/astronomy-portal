@@ -53,6 +53,14 @@ final class AuthGuardTest extends CIUnitTestCase
         $result->assertStatus(401);
     }
 
+    public function testArchiveUnlinkedWithoutTokenReturns401(): void
+    {
+        // Not taken for an object named "archive" by GET /objects/(:any)
+        $result = $this->get('objects/archive/unlinked');
+
+        $result->assertStatus(401);
+    }
+
     public function testPostPhotosWithoutTokenReturns401(): void
     {
         $result = $this->post('photos', []);

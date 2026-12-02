@@ -76,12 +76,6 @@ $routes->group('observatory', static function ($routes) {
 //     $routes->options('(:any)', static function () {});
 // });
 
-/** Files Controller **/
-$routes->group('files', static function ($routes) {
-    $routes->get('(:any)', 'Files::show/$1', ['filter' => 'publiccache:300']);
-    $routes->options('(:any)', static function () {});
-});
-
 /** Equipment Controller **/
 $routes->get('equipments', 'Equipment::list', ['filter' => 'publiccache:3600']);
 $routes->options('equipments', static function () {});
@@ -95,6 +89,10 @@ $routes->group('objects', static function ($routes) {
     $routes->get('/', 'Objects::list', ['filter' => 'publiccache:300']);
     // Declared before (:any); a name lookup for the object form and the telescope job form (signed in)
     $routes->get('simbad/(:any)', 'Objects::simbad/$1', ['filter' => 'ratelimit:simbad_lookup,20,300']);
+    // Declared before (:any): the archive's names without an object, for the object form (objects.manage)
+    $routes->get('archive/unlinked', 'Objects::unlinked');
+    // Declared before (:any), which would take "M_31/frames" for a name: the object's frames from the archive
+    $routes->get('(:segment)/frames', 'Objects::frames/$1', ['filter' => 'publiccache:300']);
     $routes->get('(:any)', 'Objects::show/$1', ['filter' => 'publiccache:300']);
     $routes->post('/', 'Objects::create');
     $routes->patch('(:any)', 'Objects::update/$1');

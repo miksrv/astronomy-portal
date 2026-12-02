@@ -6,7 +6,7 @@ if (!function_exists('prepareDataWithFilters')) {
      *
      * @param array $data Array of data to be processed.
      * @param array $filters Array of filters to associate with data.
-     * @param string $groupByKey The key to group filters by (e.g., 'object_name' or 'photo_id').
+     * @param string $groupByKey The key to group filters by (e.g., 'photo_id').
      * @return array An array of data, each containing associated filters and statistics.
      */
     function prepareDataWithFilters(array $data, array $filters, string $groupByKey, string $objectKey): array
@@ -52,13 +52,6 @@ if (!function_exists('prepareDataWithFilters')) {
         }
 
         return $data;
-    }
-}
-
-if (!function_exists('prepareObjectDataWithFilters')) {
-    function prepareObjectDataWithFilters(array $objectsData, array $filtersData): array
-    {
-        return prepareDataWithFilters($objectsData, $filtersData, 'object_name', 'name');
     }
 }
 
