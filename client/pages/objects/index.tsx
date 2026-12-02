@@ -8,6 +8,7 @@ import { JsonLdScript } from 'next-seo'
 import { API, ApiModel, wrapper } from '@/api'
 import { AppFooter, AppLayout, AppToolbar } from '@/components/common'
 import {
+    ArchiveBadge,
     CatalogObject,
     ObjectsCatalog,
     toCatalogObject,
@@ -28,9 +29,17 @@ interface ObjectsPageProps {
     category: number | null
     categoriesList: ApiModel.Category[]
     objectsList: CatalogObject[]
+    /** When the archive's figures were fetched; null — never */
+    archiveUpdatedAt: string | null
 }
 
-const ObjectsPage: NextPage<ObjectsPageProps> = ({ search, category, categoriesList, objectsList }) => {
+const ObjectsPage: NextPage<ObjectsPageProps> = ({
+    search,
+    category,
+    categoriesList,
+    objectsList,
+    archiveUpdatedAt
+}) => {
     const { t, i18n } = useTranslation()
 
     const { filters, updateFilters, resetFilters } = useCatalogFilters(search, category ?? undefined)
@@ -147,6 +156,9 @@ const ObjectsPage: NextPage<ObjectsPageProps> = ({ search, category, categoriesL
                 ]}
             />
 
+            {/* Without the list (the site's own API down) there is nothing to date */}
+            {!!objectsList.length && <ArchiveBadge updatedAt={archiveUpdatedAt} />}
+
             <StatGrid
                 items={stats}
                 aria-label={t('pages.objects.stats-label', 'Сводка каталога')}
@@ -223,7 +235,8 @@ export const getServerSideProps = wrapper.getServerSideProps(
                         title,
                         ...(description ? { description } : {})
                     })),
-                    objectsList: (objects?.items || []).map(toCatalogObject)
+                    objectsList: (objects?.items || []).map(toCatalogObject),
+                    archiveUpdatedAt: objects?.archiveUpdatedAt ?? null
                 }
             }
         }

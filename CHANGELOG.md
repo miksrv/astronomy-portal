@@ -1,5 +1,27 @@
 # CHANGELOG
 
+## 4.19.0
+
+The objects read their frames from the observatory's archive.
+
+### Minor Changes
+
+- The statistics of every object (frames, exposure by filter, observing nights), its observing log and the telescope's calendar of nights now come from the observatory's own frame archive, so new nights show up on their own, within a day
+- Adding an object starts from the list of objects the telescope has already shot but the catalog doesn't have yet: choose one and its name and SIMBAD data are filled in
+
+### Patch Changes
+
+- An object's name can be two characters long (`M1`)
+- Only light frames count: darks and flats no longer add to an object's frames and exposure
+- If the archive stops answering, the site keeps showing its last figures; editors see a "data as of" badge in the catalog once they are more than two days old
+
+### For the deploy
+
+- observatory-api 1.7.0 first (its migration too); then put its read-only key into `observatoryApi.key` (`php spark pipeline:create portal --reader` on the archive's host)
+- `php spark objects:archive-names` reports the objects whose name differs from the archive's; `--apply` renames them (`M_51` → `M51`). An old address redirects to the new one (301): the API answers an old name with the renamed object. This is temporary, to be removed after May 2027 (`ObjectArchiveNames::renamedTo()` and its use in `Objects::show()`, the redirect in `client/pages/objects/[name].tsx`)
+- `php spark objects:archive-sync` reports what the archive has and the catalog lacks, and what the objects still miss; `--create` makes the missing objects (name, position, category and SIMBAD data; descriptions are written afterwards in the object form), `--refresh` fills missing SIMBAD data
+- Dump `objects_fits_files` and `objects_fits_filters`, then `php spark migrate`: the migration drops both tables
+
 ## 4.18.1
 
 The star map on a phone.

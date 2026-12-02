@@ -187,24 +187,6 @@ final class FiltersHelperTest extends CIUnitTestCase
         $this->assertFalse(isset($result[0]->statistic));
     }
 
-    // --- prepareObjectDataWithFilters() delegate test ---
-
-    public function testPrepareObjectDataWithFiltersDelegatesWithCorrectKeys(): void
-    {
-        $item   = (object)['name' => 'M45'];
-        $filter = (object)[
-            'object_name'   => 'M45',
-            'filter'        => 'blue',
-            'frames_count'  => 8,
-            'exposure_time' => 240,
-            'files_size'    => 800,
-        ];
-
-        $result = prepareObjectDataWithFilters([$item], [$filter]);
-
-        $this->assertSame(8, $result[0]->statistic['frames']);
-    }
-
     // --- preparePhotoDataWithFilters() delegate test ---
 
     public function testPreparePhotoDataWithFiltersDelegatesWithCorrectKeys(): void

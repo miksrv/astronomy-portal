@@ -66,13 +66,13 @@ const ObjectItemPage: NextPage<ObjectItemPageProps> = ({
 
     // The frames are loaded on the client: the log is below the fold and can run to hundreds of rows
     const {
-        data: filesData,
-        isLoading: filesLoading,
-        isError: filesError,
-        refetch: refetchFiles
-    } = API.useFilesGetListQuery(objectName, { skip: !hasFrames })
+        data: framesData,
+        isLoading: framesLoading,
+        isError: framesError,
+        refetch: refetchFrames
+    } = API.useObjectsGetFramesQuery(objectName, { skip: !hasFrames })
 
-    const nights = useMemo(() => groupFramesIntoNights(toObservingFrames(filesData?.items)), [filesData])
+    const nights = useMemo(() => groupFramesIntoNights(toObservingFrames(framesData?.items)), [framesData])
 
     const visibility = useMemo(
         () =>
@@ -297,9 +297,9 @@ const ObjectItemPage: NextPage<ObjectItemPageProps> = ({
                     </h2>
                     <ObservingLog
                         nights={nights}
-                        loading={filesLoading}
-                        error={filesError}
-                        onRetry={refetchFiles}
+                        loading={framesLoading}
+                        error={framesError}
+                        onRetry={refetchFrames}
                     />
                 </section>
             )}
@@ -389,6 +389,15 @@ export const getServerSideProps = wrapper.getServerSideProps(
 
             if (!objectData) {
                 return { notFound: true }
+            }
+
+            // TEMPORARY (4.19.0, remove after May 2027, with `ObjectArchiveNames::renamedTo()` on the
+            // server): the objects were renamed to the archive's names (`M_51` → `M51`); the API
+            // answers an old name with the renamed object, and the old address moves to the new one
+            if (objectData.name && objectData.name !== objectName) {
+                return {
+                    redirect: { destination: `/objects/${encodeURIComponent(objectData.name)}`, permanent: true }
+                }
             }
 
             // Public page: nginx caches the HTML for a short while (config/nginx.conf), so a burst

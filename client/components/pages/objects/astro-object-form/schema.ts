@@ -17,15 +17,12 @@ export const buildObjectSchema = (t: (key: string, fallback: string) => string) 
             .string()
             .trim()
             .min(1, t('components.pages.objects.astro-object-form.name-required', 'Введите имя объекта в каталогах'))
-            .min(NAME_MIN, t('components.pages.objects.astro-object-form.name-length', 'Имя — от 3 до 40 символов'))
-            .max(NAME_MAX, t('components.pages.objects.astro-object-form.name-length', 'Имя — от 3 до 40 символов'))
+            .min(NAME_MIN, t('components.pages.objects.astro-object-form.name-length', 'Имя — от 2 до 40 символов'))
+            .max(NAME_MAX, t('components.pages.objects.astro-object-form.name-length', 'Имя — от 2 до 40 символов'))
             // The name is the object's key and the name of its FITS frames: no spaces in it
             .regex(
                 /^\S+$/,
-                t(
-                    'components.pages.objects.astro-object-form.name-spaces',
-                    'Вместо пробелов используйте подчёркивание: M_51'
-                )
+                t('components.pages.objects.astro-object-form.name-spaces', 'Без пробелов, как в архиве кадров: M51')
             ),
         title: z
             .string()

@@ -4,13 +4,13 @@ namespace App\Controllers;
 
 use App\Enums\Permission;
 use App\Libraries\LocaleLibrary;
+use App\Libraries\ObjectArchiveNames;
 use App\Libraries\ObjectSimbadLibrary;
+use App\Libraries\ObservatoryArchive;
 use App\Libraries\SimbadClient;
 use App\Libraries\SessionLibrary;
 use App\Models\ObjectsModel;
-use App\Models\ObjectFitsFiltersModel;
 use App\Models\ObjectCategoryModel;
-use App\Models\ObjectFitsFilesModel;
 use App\Models\PhotosObjectModel;
 use CodeIgniter\HTTP\ResponseInterface;
 use CodeIgniter\I18n\Time;
@@ -32,16 +32,14 @@ class Objects extends BaseApiController
     }
 
     /**
-     * Retrieves a list of objects and their related filters with statistics (frames, exposure, file size),
-     * plus what the catalog shows per object: the cover photo (the newest one), the number of photos,
-     * and the number of observing nights with the first and the last of them.
+     * The catalog: every object with its imaging statistics from the observatory's archive
+     * (frames, exposure, per filter; observing nights, the first and the last), the cover photo
+     * (the newest one) and the number of photos.
      *
      * @return ResponseInterface Returns a response containing the object list with filter statistics.
      */
     public function list(): ResponseInterface
     {
-        helper('filters');
-
         try {
             $locale   = $this->request->getLocale();
             $cache    = \Config\Services::cache();
@@ -52,20 +50,20 @@ class Objects extends BaseApiController
                 return $this->respond($cached);
             }
 
-            // Fetch data from models
-            $objectsModel = new ObjectsModel();
-            $filtersModel = new ObjectFitsFiltersModel();
-            $objectsData  = $objectsModel->getObjectsWithCategories($locale);
-            $objectNames  = array_column($objectsData, 'name');
-            $filtersData  = empty($objectNames) ? [] : $filtersModel->whereIn('object_name', $objectNames)->findAll();
+            $result  = (new ObjectsModel())->getObjectsWithCategories($locale);
+            $source  = new ObservatoryArchive();
+            $archive = $source->objects();
+            $covers  = (new PhotosObjectModel())->getObjectCovers();
+            // Without case, as show() and frames() find an object in the archive: it names an object
+            // after its most-used spelling, which may differ from the catalog's by case alone
+            $byName  = [];
 
-            // Prepare objects with filters and statistics
-            $result = prepareObjectDataWithFilters($objectsData, $filtersData);
-            $nights = (new ObjectFitsFilesModel())->getNightsSummary();
-            $covers = (new PhotosObjectModel())->getObjectCovers();
+            foreach ($archive as $name => $entry) {
+                $byName[mb_strtolower((string) $name)] = $entry;
+            }
 
             foreach ($result as $object) {
-                $this->_addNights($object, $nights[$object->name] ?? null);
+                $this->_addArchive($object, $byName[mb_strtolower((string) $object->name)] ?? null);
 
                 $object->photosCount = $covers[$object->name]['photosCount'] ?? 0;
 
@@ -74,14 +72,19 @@ class Objects extends BaseApiController
                 }
             }
 
-            $response = [
+            $fetchedAt = $source->fetchedAt();
+            $response  = [
                 'count' => count($result),
                 'items' => $result,
+                // When the archive's figures were fetched: an editor sees a badge when they are old
+                'archiveUpdatedAt' => $fetchedAt !== null ? gmdate('Y-m-d\\TH:i:s\\Z', $fetchedAt) : null,
             ];
 
-            $cache->save($cacheKey, $response, 300);
+            // Built while the archive was down: not kept, so the catalog recovers with the archive
+            if (!$source->failed()) {
+                $cache->save($cacheKey, $response, 300);
+            }
 
-            // Return the response with count and items
             return $this->respond($response);
         } catch (Exception $e) {
             log_message('error', '{exception}', ['exception' => $e]);
@@ -91,41 +94,121 @@ class Objects extends BaseApiController
     }
 
     /**
-     * Retrieves a specific object by ID along with related filters and statistics.
+     * One object with its imaging statistics and optical train from the observatory's archive.
      *
      * @param string|null $id The ID of the object to retrieve.
      * @return ResponseInterface Returns a response containing the object and its filter statistics.
      */
     public function show($id = null): ResponseInterface
     {
-        helper('filters');
-
         try {
-            $locale = $this->request->getLocale();
+            $locale      = $this->request->getLocale();
+            $objectsData = (new ObjectsModel())->getObjectsWithCategories($locale, $id);
 
-            // Fetch data from models
-            $objectsModel = new ObjectsModel();
-            $filtersModel = new ObjectFitsFiltersModel();
-            $objectsData  = $objectsModel->getObjectsWithCategories($locale, $id);
+            // TEMPORARY (4.19.0, remove after May 2027): the objects were renamed to the archive's
+            // names (`M_51` → `M51`), and an old address answers with the renamed object — the site
+            // sees another `name` than it asked for and redirects there (client/pages/objects/[name].tsx)
+            if (empty($objectsData) && ($renamed = ObjectArchiveNames::renamedTo((string) $id)) !== null) {
+                $objectsData = (new ObjectsModel())->getObjectsWithCategories($locale, $renamed);
+            }
 
             if (empty($objectsData)) {
                 return $this->respondNotFound(lang('Objects.notFound'));
             }
 
-            $filtersData = $filtersModel->where('object_name', $id)->findAll();
+            $object  = $objectsData[0];
+            $archive = (new ObservatoryArchive())->object($object->name);
 
-            // Prepare the object data with filters and statistics
-            $result = prepareObjectDataWithFilters($objectsData, $filtersData);
-            $nights = (new ObjectFitsFilesModel())->getNightsSummary($id);
+            $this->_addArchive($object, $archive);
+            $object->optics = $archive['optics'] ?? null;
 
-            if (!empty($result)) {
-                $this->_addNights($result[0], $nights[$id] ?? null);
-                $result[0]->optics = (new ObjectFitsFilesModel())->getObjectOptics($id);
+            return $this->respond($object);
+        } catch (Exception $e) {
+            log_message('error', '{exception}', ['exception' => $e]);
 
-                return $this->respond($result[0]);
+            return $this->respondServerError(lang('General.serverError'));
+        }
+    }
+
+    /**
+     * The light frames of an object from the observatory's archive, oldest first: the object's
+     * observing log. An object the archive has nothing of (or an archive that is down with
+     * nothing cached) has an empty list.
+     *
+     * @param string|null $id The object's catalog name.
+     */
+    public function frames($id = null): ResponseInterface
+    {
+        try {
+            $object = (new ObjectsModel())->where('catalog_name', (string) $id)->first();
+
+            if (!$object) {
+                return $this->respondNotFound(lang('Objects.notFound'));
             }
 
-            return $this->respondNotFound(lang('Objects.notFound'));
+            // The stored name, not the URL's spelling: the database finds `m_31` for `M_31`, the
+            // archive doesn't, and every spelling would be a cache entry of its own
+            $frames = (new ObservatoryArchive())->frames((string) $object->catalog_name);
+
+            return $this->respond([
+                'count' => count($frames),
+                'items' => $frames,
+            ]);
+        } catch (Exception $e) {
+            log_message('error', '{exception}', ['exception' => $e]);
+
+            return $this->respondServerError(lang('General.serverError'));
+        }
+    }
+
+    /**
+     * The names the observatory's archive has frames of and the catalog has no object for
+     * (deleted objects count as existing: their name can't be taken again; names compare without
+     * case, as the database does), latest shot first — for the object form, where an editor turns
+     * one into an object. A name the form can't take (spaces, length) is left out: it is renamed
+     * in the archive first. `objects.manage`.
+     */
+    public function unlinked(): ResponseInterface
+    {
+        if (!$this->session->isAuth) {
+            return $this->respondUnauthorized(lang('App.accessDenied'));
+        }
+
+        if (!$this->session->can(Permission::OBJECTS_MANAGE)) {
+            return $this->respondForbidden(lang('App.accessDenied'));
+        }
+
+        try {
+            $archive = (new ObservatoryArchive())->objects();
+            $known   = array_column(
+                (new ObjectsModel())->select('catalog_name')->withDeleted()->asArray()->findAll(),
+                'catalog_name'
+            );
+            $known   = array_fill_keys(array_map(static fn ($name) => mb_strtolower((string) $name), $known), true);
+            $items   = [];
+
+            foreach ($archive as $name => $summary) {
+                $name = (string) $name;
+
+                if (isset($known[mb_strtolower($name)]) || !ObjectArchiveNames::isValidName($name)) {
+                    continue;
+                }
+
+                $items[] = [
+                    'name'       => (string) $name,
+                    'frames'     => $summary['statistic']['frames'],
+                    'exposure'   => $summary['statistic']['exposure'],
+                    'firstNight' => $summary['firstNight'],
+                    'lastNight'  => $summary['lastNight'],
+                ];
+            }
+
+            usort($items, static fn ($a, $b) => strcmp((string) $b['lastNight'], (string) $a['lastNight']) ?: strcmp($a['name'], $b['name']));
+
+            return $this->respond([
+                'count' => count($items),
+                'items' => $items,
+            ]);
         } catch (Exception $e) {
             log_message('error', '{exception}', ['exception' => $e]);
 
@@ -185,7 +268,7 @@ class Objects extends BaseApiController
 
         $input = $this->request->getJSON(true);
         $rules = [
-            'name'          => 'required|min_length[3]|max_length[40]',
+            'name'          => 'required|min_length[2]|max_length[40]',
             'image'         => 'if_exist|permit_empty|string',
             'title'         => 'required|string|max_length[255]',
             'description'   => 'if_exist|permit_empty|string',
@@ -236,6 +319,11 @@ class Objects extends BaseApiController
 
         if ($simbad) {
             $input += $simbad;
+        }
+
+        // The archive's name for frames without an object: never an object
+        if (ObjectArchiveNames::isReserved((string) $input['catalog_name'])) {
+            return $this->respondValidationErrors(['name' => lang('Objects.nameReserved')]);
         }
 
         // Check uniqueness after mapping
@@ -345,7 +433,7 @@ class Objects extends BaseApiController
 
         $input = $this->request->getJSON(true);
         $rules = [
-            'name'          => 'required|min_length[3]|max_length[40]', // |is_unique[objects.catalog_name,catalog_name,{id}]
+            'name'          => 'required|min_length[2]|max_length[40]', // |is_unique[objects.catalog_name,catalog_name,{id}]
             'image'         => 'if_exist|permit_empty|string',
             'title'         => 'if_exist|permit_empty|string|max_length[255]',
             'description'   => 'if_exist|permit_empty|string',
@@ -491,18 +579,28 @@ class Objects extends BaseApiController
     }
 
     /**
-     * Adds the observing nights summary (`nights`, `firstNight`, `lastNight`) to an object.
+     * Adds what the archive knows of an object: `statistic` and `filters` (only when it has
+     * frames, as before), `nights`, `firstNight`/`lastNight`.
      *
      * @param object     $object  The object entity from getObjectsWithCategories().
-     * @param array|null $summary The object's entry from ObjectFitsFilesModel::getNightsSummary().
+     * @param array|null $archive The object's entry from ObservatoryArchive::objects()/object().
      */
-    protected function _addNights(object $object, ?array $summary): void
+    protected function _addArchive(object $object, ?array $archive): void
     {
-        $object->nights = $summary['nights'] ?? 0;
+        $object->nights = $archive['nights'] ?? 0;
 
-        if (!empty($summary['firstNight'])) {
-            $object->firstNight = $summary['firstNight'];
-            $object->lastNight  = $summary['lastNight'];
+        if (!$archive) {
+            return;
+        }
+
+        if ($archive['statistic']['frames'] > 0) {
+            $object->statistic = $archive['statistic'];
+            $object->filters   = $archive['filters'];
+        }
+
+        if (!empty($archive['firstNight'])) {
+            $object->firstNight = $archive['firstNight'];
+            $object->lastNight  = $archive['lastNight'];
         }
     }
 

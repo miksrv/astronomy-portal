@@ -91,6 +91,8 @@ yarn build
 | `app.latitude` | Observatory latitude | `0.0` |
 | `app.longitude` | Observatory longitude | `0.0` |
 | `astrometry.apiKey` | nova.astrometry.net API key for plate solving photos: new uploads are solved from the editor's browser, the archive once with `php spark photos:solve --all` (see server/CLAUDE.md CLI Commands). Shown on https://nova.astrometry.net/profile after signing in | — |
+| `observatoryApi.key` | Read-only key of observatory-api, the FITS archive the objects' statistics, frames and nights are read from: `php spark pipeline:create portal --reader` on the archive's host. Without it the site shows no imaging data (`Config\ObservatoryArchive`) | — |
+| `observatoryApi.baseURL` | observatory-api address (optional; `https://observatory.miksoft.pro` by default) | — |
 | `simbad.sesameUrl` / `simbad.tapUrl` | SIMBAD mirrors for the object lookups (optional; the CDS mirrors at Harvard by default, `Config\Simbad`) | — |
 | `app.observatory.controller` | Base URL of the observatory power relay API | — |
 | `app.observatory.controller.user` / `.password` | Power relay API credentials | — |

@@ -6,5 +6,5 @@ export const DEC_MIN = -90
 export const DEC_MAX = 90
 
 // The object's catalog name is its key (`objects.catalog_name`), as the API validates it
-export const NAME_MIN = 3
+export const NAME_MIN = 2
 export const NAME_MAX = 40

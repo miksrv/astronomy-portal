@@ -31,6 +31,11 @@ app.baseURL = 'http://localhost:8080/'
 # nova.astrometry.net API key for plate solving (photos:solve): https://nova.astrometry.net/profile
 astrometry.apiKey = ''
 
+# observatory-api, the FITS archive (4.19.0): a read-only key from `php spark pipeline:create portal --reader`
+# on the archive's host; the address defaults to https://observatory.miksoft.pro
+observatoryApi.key = ''
+# observatoryApi.baseURL = ''
+
 # SIMBAD lookups of the objects (FEAT-31): the CDS mirrors at Harvard by default (Config\Simbad);
 # the main site: https://cds.unistra.fr/cgi-bin/nph-sesame, https://simbad.cds.unistra.fr/simbad/sim-tap/sync
 # simbad.sesameUrl = ''

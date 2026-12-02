@@ -8,18 +8,19 @@ describe('observingLog', () => {
         expect(getNightDate('2020-07-10T08:00:00Z')).toBe('2020-07-10')
     })
 
-    it('reads the files endpoint, dropping frames without a date', () => {
+    it('reads the frames endpoint, dropping frames without a time and values the archive lacks', () => {
         const frames = toObservingFrames([
             {
+                time: '2020-07-09T20:26:15Z',
                 filter: 'H',
                 exposure: 300,
                 gain: 120,
                 offset: 10,
                 ccdTemp: -10,
-                fileName: 'a.fits',
-                date: { date: '2020-07-09 20:26:15.000000', timezone_type: 3, timezone: 'UTC' }
+                fileName: 'a.fits'
             },
-            { filter: 'L', exposure: 60 }
+            { time: '2020-07-09T21:00:00Z', filter: 'L', exposure: 60, gain: null, offset: null, ccdTemp: null },
+            { time: '', filter: 'L', exposure: 60 }
         ])
 
         expect(frames).toStrictEqual([
@@ -31,6 +32,15 @@ describe('observingLog', () => {
                 offset: 10,
                 ccdTemp: -10,
                 fileName: 'a.fits'
+            },
+            {
+                time: '2020-07-09T21:00:00Z',
+                filter: 'L',
+                exposure: 60,
+                gain: undefined,
+                offset: undefined,
+                ccdTemp: undefined,
+                fileName: undefined
             }
         ])
     })

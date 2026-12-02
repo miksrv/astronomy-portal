@@ -325,6 +325,16 @@ export const API = createApi({
             providesTags: (res, err, id) => [{ id, type: 'Objects' }],
             query: (id) => `objects/${id}`
         }),
+        /* The object's light frames from the observatory's archive (its observing log) */
+        objectsGetFrames: builder.query<ApiType.Objects.ResFrames, string>({
+            providesTags: (res, err, id) => [{ id, type: 'ObjectFrames' }],
+            query: (name) => `objects/${encodeURIComponent(name)}/frames`
+        }),
+        /* The archive's names without an object, for the object form (objects.manage) */
+        objectsGetUnlinked: builder.query<ApiType.Objects.ResUnlinked, void>({
+            providesTags: () => [{ id: 'UNLINKED', type: 'Objects' }],
+            query: () => 'objects/archive/unlinked'
+        }),
         /** "Найти в SIMBAD" of the object and telescope job forms: a lookup only (signed in) */
         objectsSimbadLookup: builder.query<ApiType.Objects.SimbadFacts, string>({
             keepUnusedDataFor: 600,
@@ -410,12 +420,6 @@ export const API = createApi({
         }),
         observatoryGetEvents: builder.query<ApiType.Observatory.ResEvents, number>({
             query: (limit) => `observatory/events?limit=${limit}`
-        }),
-
-        /* Files controller */
-        filesGetList: builder.query<ApiType.Files.Response, string>({
-            providesTags: (res, err, id) => [{ id, type: 'Files' }],
-            query: (object) => `files/${object}`
         }),
 
         /* Equipments controller */
@@ -755,7 +759,7 @@ export const API = createApi({
         'Auth',
         'Comments',
         'Equipment',
-        'Files',
+        'ObjectFrames',
         'Objects',
         'Events',
         'EventMedia',
