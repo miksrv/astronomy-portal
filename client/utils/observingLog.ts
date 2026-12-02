@@ -1,10 +1,11 @@
 import * as SunCalc from 'suncalc'
 
-import { ApiModel } from '@/api'
+import { ApiModel, ApiType } from '@/api'
 
 /**
  * The observing log of an object: its FITS frames grouped into nights. The UI reads only these
- * shapes, so the source of the frames (today `GET /files/:object`) can change without it.
+ * shapes, so the source of the frames (today `GET /objects/:name/frames`, read from the
+ * observatory's archive) can change without it.
  */
 export interface ObservingFrame {
     /** UTC, ISO 8601 */
@@ -40,19 +41,18 @@ const NIGHT_OFFSET_MS = 7 * 3_600_000
 export const getNightDate = (time: string | Date): string =>
     new Date(new Date(time).getTime() - NIGHT_OFFSET_MS).toISOString().slice(0, 10)
 
-/** `GET /files/:object` items → frames */
-export const toObservingFrames = (files?: ApiModel.File[]): ObservingFrame[] =>
-    (files ?? [])
-        .filter((file) => !!file.date?.date)
-        .map((file) => ({
-            // "2020-07-09 20:26:15.000000" in UTC
-            time: `${file.date!.date.slice(0, 19).replace(' ', 'T')}Z`,
-            filter: file.filter,
-            exposure: file.exposure ?? 0,
-            gain: file.gain,
-            offset: file.offset,
-            ccdTemp: file.ccdTemp,
-            fileName: file.fileName
+/** `GET /objects/:name/frames` items → frames; a value the archive doesn't have is left out */
+export const toObservingFrames = (frames?: ApiType.Objects.Frame[]): ObservingFrame[] =>
+    (frames ?? [])
+        .filter((frame) => !!frame.time)
+        .map((frame) => ({
+            time: frame.time,
+            filter: frame.filter,
+            exposure: frame.exposure ?? 0,
+            gain: frame.gain ?? undefined,
+            offset: frame.offset ?? undefined,
+            ccdTemp: frame.ccdTemp ?? undefined,
+            fileName: frame.fileName ?? undefined
         }))
 
 /** Groups frames into nights, the latest night first */

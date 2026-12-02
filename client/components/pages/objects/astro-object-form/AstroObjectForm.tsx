@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Controller, FieldErrors, useForm, useWatch } from 'react-hook-form'
-import { Button, Input, Message } from 'simple-react-ui-kit'
+import { Button, Input, Message, Select } from 'simple-react-ui-kit'
 import { zodResolver } from '@hookform/resolvers/zod'
 
 import { useTranslation } from 'next-i18next/pages'
@@ -254,6 +254,31 @@ export const AstroObjectForm: React.FC<AstroObjectFormProps> = ({
         setFilled(changes)
     }
 
+    // The names the observatory's archive has frames of and the catalog no object for, latest
+    // shot first: a new object usually starts from one of them
+    const { data: unlinkedData, isLoading: unlinkedLoading } = API.useObjectsGetUnlinkedQuery(undefined, {
+        skip: isEdit
+    })
+
+    const unlinkedOptions = useMemo(
+        () =>
+            (unlinkedData?.items ?? []).map((item) => ({
+                key: item.name,
+                value: [item.name, t('common.frames', '{{count}} кадров', { count: item.frames }), item.lastNight]
+                    .filter(Boolean)
+                    .join(' · ')
+            })),
+        [unlinkedData, t]
+    )
+
+    // The name as the archive keeps it, then what SIMBAD knows of it
+    const handleSelectUnlinked = (name?: string) => {
+        if (name) {
+            setValue('name', name, { shouldDirty: true, shouldValidate: true })
+            void handleSimbadLookup()
+        }
+    }
+
     const handleUseSimbadCoordinates = () => {
         if (simbadValue) {
             setValue('ra', coordinateToText(simbadValue.ra), { shouldDirty: true, shouldValidate: true })
@@ -290,6 +315,38 @@ export const AstroObjectForm: React.FC<AstroObjectFormProps> = ({
                 disabled={isFormDisabled}
             >
                 <FormGrid>
+                    {!isEdit && !!unlinkedOptions.length && (
+                        <FormField
+                            fullRow={true}
+                            hint={t(
+                                'components.pages.objects.astro-object-form.unlinked-hint',
+                                'Объекты, которые телескоп уже снимал, но которых ещё нет в каталоге. Выбор подставит имя и данные SIMBAD'
+                            )}
+                        >
+                            <Select<string>
+                                searchable={true}
+                                closeOnSelect={true}
+                                disabled={isFormDisabled}
+                                loading={unlinkedLoading}
+                                label={t(
+                                    'components.pages.objects.astro-object-form.unlinked',
+                                    'Есть в архиве, нет в каталоге'
+                                )}
+                                placeholder={t(
+                                    'components.pages.objects.astro-object-form.unlinked-placeholder',
+                                    'Выберите объект из архива кадров'
+                                )}
+                                notFoundCaption={t(
+                                    'components.common.categories-select.not-found',
+                                    'Ничего не найдено'
+                                )}
+                                value={nameValue || undefined}
+                                options={unlinkedOptions}
+                                onSelect={(selected) => handleSelectUnlinked(selected?.[0]?.key)}
+                            />
+                        </FormField>
+                    )}
+
                     <Controller
                         name={'name'}
                         control={control}
@@ -304,7 +361,7 @@ export const AstroObjectForm: React.FC<AstroObjectFormProps> = ({
                                           )
                                         : t(
                                               'components.pages.objects.astro-object-form.name-hint',
-                                              'Как в FITS-кадрах и архиве observatory-api: M_51, NGC_7000, Sh2_155'
+                                              'Как в архиве кадров observatory-api: M51, NGC7000, SH2-155'
                                           )
                                 }
                             >

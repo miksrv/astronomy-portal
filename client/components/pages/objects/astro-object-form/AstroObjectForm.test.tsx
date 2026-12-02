@@ -42,6 +42,7 @@ beforeEach(() => {
     ;(API.useCategoriesGetListQuery as jest.Mock).mockReturnValue(defaultCategoriesState)
     lookup.mockResolvedValue({ data: M51 })
     ;(API.useLazyObjectsSimbadLookupQuery as jest.Mock).mockReturnValue([lookup, { isFetching: false }])
+    ;(API.useObjectsGetUnlinkedQuery as jest.Mock).mockReturnValue({ data: undefined, isLoading: false })
 })
 
 describe('AstroObjectForm', () => {
@@ -160,7 +161,7 @@ describe('AstroObjectForm', () => {
         })
         fireEvent.click(screen.getByRole('button', { name: 'Добавить объект' }))
 
-        expect(await screen.findByText('Вместо пробелов используйте подчёркивание: M_51')).toBeDefined()
+        expect(await screen.findByText('Без пробелов, как в архиве кадров: M51')).toBeDefined()
     })
 
     it('keeps the name of an edited object read-only and shows a form-level server error', () => {
@@ -266,5 +267,30 @@ describe('AstroObjectForm', () => {
         render(<AstroObjectForm error={{ message: 'Ошибка сохранения', errors: { name: 'Это имя уже занято' } }} />)
 
         expect(await screen.findByText('Это имя уже занято')).toBeDefined()
+    })
+
+    it('starts a new object from a name of the archive: the name and the SIMBAD lookup', async () => {
+        ;(API.useObjectsGetUnlinkedQuery as jest.Mock).mockReturnValue({
+            data: {
+                items: [
+                    { name: 'M_51', frames: 120, exposure: 36000, firstNight: '2026-11-01', lastNight: '2026-11-30' }
+                ]
+            },
+            isLoading: false
+        })
+
+        const { container } = render(<AstroObjectForm initialData={{ categories: [1] }} />)
+
+        fireEvent.change(screen.getByLabelText('Есть в архиве, нет в каталоге'), { target: { value: 'M_51' } })
+
+        await waitFor(() => expect(lookup).toHaveBeenCalledWith('M_51', true))
+        expect((container.querySelector('input[name="name"]') as HTMLInputElement).value).toBe('M_51')
+    })
+
+    it('does not offer the archive names when an object is edited', () => {
+        render(<AstroObjectForm initialData={{ name: 'M_51', title: 'Водоворот', categories: [1] }} />)
+
+        expect(API.useObjectsGetUnlinkedQuery).toHaveBeenCalledWith(undefined, { skip: true })
+        expect(screen.queryByLabelText('Есть в архиве, нет в каталоге')).toBeNull()
     })
 })
