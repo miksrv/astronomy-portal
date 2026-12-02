@@ -13,7 +13,7 @@ Roles are managed entirely through data, not code — `/admin/roles` lets an adm
 | `Permission::` | Grants |
 |---|---|
 | `RELAY_CONTROL` | `PUT /relay/set` — observatory power relay control |
-| `OBJECTS_MANAGE` | Create/update/delete on the astronomical objects catalog (the SIMBAD lookup `GET /objects/simbad/:name` the object form uses is open to any signed-in user since 4.17.0 — the telescope job form needs it too) |
+| `OBJECTS_MANAGE` | Create/update/delete on the astronomical objects catalog; the names of the observatory archive without an object, `GET /objects/archive/unlinked` (the object form's "Есть в архиве, нет в каталоге", since 4.19.0); on the frontend also the catalog's badge "Данные архива на …" when the archive's copy is older than two days (`ArchiveBadge`) (the SIMBAD lookup `GET /objects/simbad/:name` the object form uses is open to any signed-in user since 4.17.0 — the telescope job form needs it too) |
 | `PHOTOS_MANAGE` | Create/update/delete/upload on the astrophoto archive; run a photo's plate solve (`POST /photos/:id/astrometry`) |
 | `MAILINGS_MANAGE` | All `/mailings*` endpoints except `unsubscribe` |
 | `USERS_MANAGE` | Admin member list (`/admin/users`), viewing another user's event history, and all of `/roles*` (creating/editing roles and assigning them to users). **Reserved** — see "The reserved developer role" below; not a privilege any admin-created role can be granted. |
