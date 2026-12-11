@@ -5,6 +5,7 @@ namespace App\Controllers;
 use App\Libraries\ObservatoryArchive;
 use App\Models\EventsModel;
 use App\Models\EventsUsersModel;
+use App\Models\ObjectsModel;
 use CodeIgniter\HTTP\ResponseInterface;
 
 class Statistic extends BaseApiController
@@ -26,6 +27,38 @@ class Statistic extends BaseApiController
             'events'  => $eventsModel->getConductedCount(),
             'members' => $eventsUsersModel->getTotalParticipants(),
         ]);
+    }
+
+    /**
+     * The observatory's totals for the landing page: the catalog's objects that have light frames
+     * in the archive, and those objects' frames and exposure (seconds) — the same figures the
+     * catalog (`GET /objects`) adds up, an archive name matched without case. The archive's
+     * answer is cached for a day (`ObservatoryArchive`).
+     *
+     * @return ResponseInterface
+     */
+    public function observatory(): ResponseInterface
+    {
+        $byName = [];
+
+        foreach ((new ObservatoryArchive())->objects() as $name => $entry) {
+            $byName[mb_strtolower((string) $name)] = $entry;
+        }
+
+        $names  = array_column((new ObjectsModel())->select('catalog_name')->asArray()->findAll(), 'catalog_name');
+        $totals = ['objects' => 0, 'frames' => 0, 'exposure' => 0.0];
+
+        foreach ($names as $name) {
+            $statistic = $byName[mb_strtolower((string) $name)]['statistic'] ?? null;
+
+            if (!empty($statistic['frames'])) {
+                $totals['objects']++;
+                $totals['frames']   += (int) $statistic['frames'];
+                $totals['exposure'] += (float) $statistic['exposure'];
+            }
+        }
+
+        return $this->respond($totals);
     }
 
     /**

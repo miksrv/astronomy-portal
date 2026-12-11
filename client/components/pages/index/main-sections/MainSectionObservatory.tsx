@@ -5,15 +5,11 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useTranslation } from 'next-i18next/pages'
 
-import { ApiModel } from '@/api'
+import { API, ApiModel } from '@/api'
 import { Counter } from '@/components/ui'
 import { createMediumPhotoUrl, createPhotoTitle } from '@/utils/photos'
 
 import styles from './styles.module.sass'
-
-const FRAMES = 6870
-const EXPOSURE = 585
-const OBJECTS = 93
 
 interface MainSectionObservatoryProps {
     photos?: ApiModel.Photo[]
@@ -21,6 +17,9 @@ interface MainSectionObservatoryProps {
 
 export const MainSectionObservatory: React.FC<MainSectionObservatoryProps> = ({ photos }) => {
     const { t } = useTranslation()
+
+    // The observatory's archive, the same totals as the catalog (/objects)
+    const { data: stats } = API.useStatisticGetObservatoryQuery()
 
     return (
         <section className={styles.section}>
@@ -60,7 +59,7 @@ export const MainSectionObservatory: React.FC<MainSectionObservatoryProps> = ({ 
                     <div className={styles.statsRow}>
                         <div className={styles.statItem}>
                             <Counter
-                                end={FRAMES}
+                                end={stats?.frames ?? 0}
                                 className={styles.statValue}
                             />
                             <span className={styles.statLabel}>
@@ -69,7 +68,7 @@ export const MainSectionObservatory: React.FC<MainSectionObservatoryProps> = ({ 
                         </div>
                         <div className={styles.statItem}>
                             <Counter
-                                end={EXPOSURE}
+                                end={Math.round((stats?.exposure ?? 0) / 3600)}
                                 className={styles.statValue}
                             />
                             <span className={styles.statLabel}>
@@ -78,7 +77,7 @@ export const MainSectionObservatory: React.FC<MainSectionObservatoryProps> = ({ 
                         </div>
                         <div className={styles.statItem}>
                             <Counter
-                                end={OBJECTS}
+                                end={stats?.objects ?? 0}
                                 className={styles.statValue}
                             />
                             <span className={styles.statLabel}>

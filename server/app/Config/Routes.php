@@ -22,6 +22,7 @@ $routes->get('camera/(:num)', 'Camera::show/$1');
 $routes->group('statistic', static function ($routes) {
     $routes->get('telescope', 'Statistic::telescope', ['filter' => 'publiccache:300']);
     $routes->get('stargazing', 'Statistic::stargazing', ['filter' => 'publiccache:300']);
+    $routes->get('observatory', 'Statistic::observatory', ['filter' => 'publiccache:300']);
     $routes->options('(:any)', static function () {});
 });
 
