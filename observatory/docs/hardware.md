@@ -8,7 +8,7 @@
 | Guide scope | SVBony 60 mm | f = 240 mm, f/4. Ekos telescope id 4 |
 | Main camera | ZWO ASI6200MM Pro | Full frame mono, 9576 × 6388 px, 3.76 µm → ≈ 0.65″/px at 1200 mm (field ≈ 1.72° × 1.15°). Gain 150 / offset 50, RAW16, FITS. A full frame is ≈ 122 MB |
 | Filter wheel | ZWO EFW, 7 positions | Slots 1–7: **L R G B H O S**. A full-frame sensor needs 36 mm / 2″ filters — test frames showed strong corner vignetting, spacing/filter size still to be checked |
-| Focuser | ZWO EAF | Connected to the camera's USB hub. Max travel 15000 steps in Ekos |
+| Focuser | ZWO EAF (5 V) | Connected to the camera's USB hub and powered from it: no 12 V, no relay channel. Max travel 15000 steps in Ekos |
 | Guide camera | QHY5-II mono (`QHY CCD QHY5II-M`) | Ekos ST4 driver is set to this camera (guide pulses through its ST4 port); EQMod guide rate 0.5× |
 
 Optical trains in Ekos:
@@ -82,7 +82,6 @@ the observatory LAN. Channel numbers as labelled on the case (the API index is `
 |---|---|---|
 | 1 | Mount (EQ6) | `obs-power` |
 | 2 | Camera (ASI6200) | `obs-power` |
-| 3 | Focuser (EAF) | `obs-power` |
 | 4 | Dew heater controller | `obs-power` |
 | 7 | 12 V power supply (master) | `obs-power` |
 | 8 | LED panel (inside light) | `obs-power light`, the portal's "light" button |

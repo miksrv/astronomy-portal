@@ -614,6 +614,6 @@ def test_warnings_for_missing_focuser(env):
     env.clock["mono"] += 600
     env.runner.step({**SNAPSHOT, "focuser": None}, env.clock["mono"])
     assert {"code": "no-focuser"} in env.portal.plans[-1][1]["warnings"]
-    # The Focus step stays in the jobs (the focuser is being repaired, not dropped)
+    # The Focus step stays in the jobs (a disconnected focuser is a fault, not a reason to drop it)
     esl = (Path(env.config.jobs.ekos_dir) / "2026-12-10" / "tonight.esl").read_text()
     assert "<Step>Focus</Step>" in esl
