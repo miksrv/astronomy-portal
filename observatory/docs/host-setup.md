@@ -184,7 +184,7 @@ Reports the status to the portal (read-only). Install as described in
 
 ## 10. Verify (no motion)
 
-1. Power up: `obs-power on` (12 V supply, then mount, camera, focuser, dew heaters).
+1. Power up: `obs-power on` (12 V supply, then mount, camera, dew heaters; the focuser is powered over USB).
 2. `lsusb` — the camera, EFW, EAF (03c3:…), QHY guider, PL2303 and the Arduino must all be there.
 3. Start the INDI profile from Ekos; every device connects; Weather Watcher shows all 8
    parameters and `SAFETY_STATUS` Ok; WatchDog shows the mount, roof and weather as active.

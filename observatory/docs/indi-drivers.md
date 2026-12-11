@@ -135,9 +135,8 @@ Slot names `L R G B H O S`. Per-filter focus offsets and exposure defaults live 
 
 ## ZWO EAF
 
-No config file in the repo yet: the focuser was not enumerating on USB during the last remote
-check (hardware/cable issue, see [operations.md](operations.md#open-issues)). Ekos focus
-settings (step size 250, max travel 15000, temperature source Weather Watcher) are in
+Replaced in 2026-12 by a current 5 V EAF, powered over USB from the camera's hub; it enumerates
+and works. No config file in the repo yet. Ekos focus settings (step size 250, max travel 15000, temperature source Weather Watcher) are in
 `kstarsrc.example`.
 
 ## QHY CCD QHY5II-M

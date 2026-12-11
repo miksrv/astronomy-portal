@@ -35,8 +35,10 @@ logged).
 
 ## Sequences
 
-- **on:** #7 (12 V) → #1 mount → #2 camera → #3 focuser → #4 dew heaters
-- **off:** #4 → #3 → #2 → #1 → #7
+- **on:** #7 (12 V) → #1 mount → #2 camera → #4 dew heaters
+- **off:** #4 → #2 → #1 → #7
+
+The focuser (ZWO EAF, 5 V) is powered over USB from the camera's hub: it has no relay channel, #3 is free.
 
 3 s between switches, so devices never power up or down at once. A channel already in the
 wanted state is skipped without a pause. After each switch the script reads the relay state

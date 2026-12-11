@@ -130,7 +130,6 @@ export const RelayList: React.FC = () => {
     const relayTitles: Record<number, string> = {
         0: t('components.pages.observatory.relay-list.mount', 'Монтировка'),
         1: t('components.pages.observatory.relay-list.camera', 'Камера'),
-        2: t('components.pages.observatory.relay-list.focuser', 'Фокусер'),
         3: t('components.pages.observatory.relay-list.heaters', 'Контроллер грелок'),
         6: t('components.pages.observatory.relay-list.power-supply', 'Блок питания 12 В'),
         7: t('components.pages.observatory.relay-list.flat-panel', 'LED Flat-панель')

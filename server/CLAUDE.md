@@ -13,6 +13,7 @@ GET  /camera/:id                    → Camera::show
 
 GET  /statistic/telescope           → Statistic::telescope     (per observing night from observatory-api `stats/nights`: local noon → noon, UTC+5; `?period=MM-YYYY`; the archive's answer cached a day, see `ObservatoryArchive`)
 GET  /statistic/stargazing          → Statistic::stargazing    (number of conducted events and total participants, for the landing page and /stargazing)
+GET  /statistic/observatory         → Statistic::observatory   (the landing page's observatory numbers: the catalog's objects with light frames in observatory-api, their frames and exposure in seconds — the totals `GET /objects` adds up; the archive's answer cached a day)
 
 GET  /auth/me                       → Auth::me
 GET  /auth/google                   → Auth::google              [rate-limited: auth_oauth, 15/300s]
@@ -172,7 +173,7 @@ All controllers extend `BaseApiController` (see API Responses below).
 | `Relay.php` | Observatory power relay control (list state, toggle light with cooldown guard) |
 | `Roles.php` | CRUD for roles (name + a set of `Permission` privileges); `permissions()` returns the fixed privilege catalog for the admin UI's checkbox list |
 | `Sitemap.php` | Returns the ids of photos, objects and events with their last-modified time (ISO 8601 with the offset, the same for all three) for the frontend's `/sitemap` |
-| `Statistic.php` | Imaging statistics per observing night from the observatory's archive (`ObservatoryArchive::nights()`), optionally for one month; the stargazing totals |
+| `Statistic.php` | Imaging statistics per observing night from the observatory's archive (`ObservatoryArchive::nights()`), optionally for one month; the observatory's totals for the landing page (`ObservatoryArchive::objects()` over the catalog); the stargazing totals |
 
 ---
 

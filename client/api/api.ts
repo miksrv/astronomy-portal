@@ -537,6 +537,11 @@ export const API = createApi({
             query: () => 'statistic/stargazing'
         }),
 
+        statisticGetObservatory: builder.query<ApiType.Statistic.ResObservatory, void>({
+            providesTags: () => ['Statistic'],
+            query: () => 'statistic/observatory'
+        }),
+
         /* Mailings Controller */
         mailingGetList: builder.query<ApiType.Mailings.ResMailingList, void>({
             providesTags: () => [{ id: 'LIST', type: 'Mailings' }],

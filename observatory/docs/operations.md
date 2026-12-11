@@ -117,7 +117,8 @@ As of the last check (2026-10-30):
       replace the obsolete `ASI EFW` / `ASI EAF` labels in the live indiweb profile.
       Until then WatchDog's `PARK_DOME` has no roof to park.
 - [ ] Mount 12 V line dropped out twice — find the bad contact.
-- [ ] ZWO EAF does not enumerate on USB at all (cable / connection / power).
+- [x] ZWO EAF does not enumerate on USB at all — fixed 2026-12: replaced by a current 5 V EAF,
+      powered over USB; it enumerates and works.
 - [ ] Single reed switch opened with the mount parked — roof must refuse (needs someone on site).
 - [ ] EQMod horizon limit vs park altitude (−0.3°).
 - [ ] Verify the park position coincides with the reed switches; then save a reference

@@ -246,7 +246,7 @@ always generates sequences with the remaining counts and turns that Ekos option 
   `StartupProcedure`/`ShutdownProcedure`/`ErrorHandlingStrategy` (loading them overwrites global
   Ekos options), always name the optical train (an unknown one opens a modal dialog that blocks
   the DBus call) and the full sensor frame (W/H 0 keeps the camera's subframe). Job steps: Track,
-  Focus, Align, Guide — Focus stays even while the EAF is being repaired (a warning in the plan).
+  Focus, Align, Guide — Focus stays even when the focuser is not connected (a warning in the plan).
 - The agent never starts the Scheduler while weather is not Ok, WatchDog is not armed, or the roof
   driver is missing — and never fights a human: if Ekos is busy with something it didn't start,
   it waits.
@@ -444,7 +444,7 @@ Status push every 60 s, job sync every 5 min (§3, §4.3).
 | 17 | Who may create jobs | Any authenticated user (`isAuth`), no separate privilege — spam is bounded by the 3-active-jobs limit and the approval; only `telescope.manage` is new |
 | 18 | Frames | Not stored in the portal: they live in observatory-api, the site asks it for a job's frames by target + the job's frame window; a job keeps counts per filter (absolute, reported by the agent) |
 | 19 | Agent | One daemon: the jobs are part of the existing `observatory-agent` service (same token, config, DBus access), off unless `[jobs] enabled`; loading into Ekos is a second switch (`load_into_ekos`), off until the generated files were checked by eye |
-| 20 | Focus step | Every job has Focus (with Track, Align, Guide); the missing EAF is a mechanical fault being repaired, so the agent warns in the plan instead of dropping the step |
+| 20 | Focus step | Every job has Focus (with Track, Align, Guide); a disconnected focuser is a fault to fix, not a reason to drop the step, so the agent warns in the plan instead |
 | 21 | Job pages | `/observatory/jobs` is public (the queue in shooting order + the finished jobs, one row per job); `/observatory/jobs/:id` has the map, visibility, plan, history and — in the "⋯" menu — the author's and managers' actions; `/observatory/jobs/new` the form; writes need a session; no admin page; `/observatory` shows the next two jobs (redesign of 2026-11-10). A job's author is shown with the **full name** + avatar (a job is a public credit; comments keep "FirstName L.") |
 | 22 | Agent texts | The agent sends no human text to the site: the plan's reasons and warnings, the Ekos load state and the `night_ended` reason are codes with their numbers/names (`{"code": "not-observable", "group": "bb", "minutes": 20}`), translated on the site (`noticeText()` in `client/components/pages/observatory/telescope-jobs/utils.ts`); an unknown code is shown as is |
 | 23 | ~~Patrol as jobs~~ (dropped 2026-11-13) | Whatever the telescope shoots is a job on the site, made on the site or by the agent (user, 2026-11-10): one patrol job per night, made by the night's first reported visit — never a job per galaxy (≈ 30–55 a winter night) or one endless job; nights without frames make nothing (§4.10) |

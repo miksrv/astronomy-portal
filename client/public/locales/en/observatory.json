@@ -209,7 +209,6 @@
                 "relay-list": {
                     "mount": "Mount",
                     "camera": "Camera",
-                    "focuser": "Focuser",
                     "heaters": "Dew heater controller",
                     "power-supply": "12 V power supply",
                     "flat-panel": "LED flat panel",

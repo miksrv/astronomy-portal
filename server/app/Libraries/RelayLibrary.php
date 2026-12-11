@@ -9,7 +9,6 @@ const RELAY_POWER_SUPPLY_12V     = 6;
 const RELAY_LED_FLAT_PANEL       = 7;
 const RELAY_MOUNT_EQ6_PRO        = 0;
 const RELAY_CAMERA_ZWO_ASI_6200  = 1;
-const RELAY_FOCUSER_ZWO_EAF      = 2;
 const RELAY_HEATER_CONTROLLER    = 3;
 
 class RelayLibrary {
@@ -18,7 +17,6 @@ class RelayLibrary {
         'LED Flat панель'       => RELAY_LED_FLAT_PANEL,
         'Монтировка (EQ6 Pro)'  => RELAY_MOUNT_EQ6_PRO,
         'Камера (ZWO ASI 6200)' => RELAY_CAMERA_ZWO_ASI_6200,
-        'Фокусер ZWO EAF'       => RELAY_FOCUSER_ZWO_EAF,
         'Контроллер грелок'     => RELAY_HEATER_CONTROLLER,
     ];
 
@@ -27,7 +25,6 @@ class RelayLibrary {
         'LED Flat Panel'        => RELAY_LED_FLAT_PANEL,
         'Mount (EQ6 Pro)'       => RELAY_MOUNT_EQ6_PRO,
         'Camera (ZWO ASI 6200)' => RELAY_CAMERA_ZWO_ASI_6200,
-        'Focuser ZWO EAF'       => RELAY_FOCUSER_ZWO_EAF,
         'Heater Controller'     => RELAY_HEATER_CONTROLLER,
     ];
 

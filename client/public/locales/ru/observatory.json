@@ -225,7 +225,6 @@
                 "relay-list": {
                     "mount": "Монтировка",
                     "camera": "Камера",
-                    "focuser": "Фокусер",
                     "heaters": "Контроллер грелок",
                     "power-supply": "Блок питания 12 В",
                     "flat-panel": "LED Flat-панель",

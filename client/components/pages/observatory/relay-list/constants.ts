@@ -13,7 +13,6 @@ export const LIGHT_RELAY_ID = 7
 export const RELAYS: Array<{ id: number; model?: string; icon: IconTypes }> = [
     { id: 0, model: 'EQ6 Pro', icon: 'Compass' },
     { id: 1, model: 'ZWO ASI 6200', icon: 'Camera' },
-    { id: 2, model: 'ZWO EAF', icon: 'Tune' },
     { id: 3, icon: 'Thermometer' },
     { id: 6, icon: 'Lightning' },
     { id: 7, icon: 'Sun' }

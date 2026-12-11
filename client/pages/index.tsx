@@ -119,6 +119,7 @@ export const getServerSideProps = wrapper.getServerSideProps(
 
             // The numbers of the project are in the HTML, not 0 until the page loads them
             void store.dispatch(API.endpoints?.statisticGetStargazing.initiate())
+            void store.dispatch(API.endpoints?.statisticGetObservatory.initiate())
 
             await Promise.all(store.dispatch(API.util.getRunningQueriesThunk()))
 
