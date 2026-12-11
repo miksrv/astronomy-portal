@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## 4.19.2
+
+### Patch Changes
+
+- The observatory's numbers on the home page (frames, hours of exposure, objects) now come from its frame archive, the same as the catalog, instead of fixed figures
+- The focuser is gone from "Equipment power" on the observatory page: the new one is powered over USB; the "Latest imaging nights" card beside it is shorter too
+
 ## 4.19.1
 
 ### Patch Changes
