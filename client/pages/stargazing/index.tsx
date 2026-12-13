@@ -24,7 +24,7 @@ import teamPhoto from '@/public/photos/stargazing-8.jpeg'
 import { STARGAZING_FOUNDING_YEAR } from '@/utils/constants'
 import { getSecondsUntilUTCDate } from '@/utils/dates'
 import { buildEventJsonLd } from '@/utils/eventJsonLd'
-import { removeSSRQueryCache } from '@/utils/ssrCache'
+import { NO_STORE, removeSSRQueryCache, setPageCacheControl } from '@/utils/ssrCache'
 import { initSSRLocale } from '@/utils/ssrLocale'
 
 import styles from './index.module.sass'
@@ -164,12 +164,11 @@ const StargazingPage: NextPage<StargazingPageProps> = ({ upcomingData, pastEvent
 export const getServerSideProps = wrapper.getServerSideProps(
     (store) =>
         async (context): Promise<GetServerSidePropsResult<StargazingPageProps>> => {
-            // Guests get the cached HTML (config/nginx.conf bypasses the cache on the auth cookie);
-            // short, so a freshly opened registration shows up within a couple of minutes
-            context.res.setHeader('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=600')
-
             const { translations } = await initSSRLocale(store, context, ['translation', 'stargazing'])
             const token = await getCookie('token', { req: context.req, res: context.res })
+
+            // Guests get the cached HTML; short, so a freshly opened registration shows up within a couple of minutes
+            setPageCacheControl(context.res, 'public, s-maxage=120, stale-while-revalidate=600', token)
 
             if (token) {
                 store.dispatch(setSSRToken(token))
@@ -186,6 +185,11 @@ export const getServerSideProps = wrapper.getServerSideProps(
             void store.dispatch(API.endpoints?.statisticGetStargazing.initiate())
 
             await Promise.all(store.dispatch(API.util.getRunningQueriesThunk()))
+
+            // An API outage renders an empty archive: that must not be cached for everyone
+            if (!eventsData) {
+                context.res.setHeader('Cache-Control', NO_STORE)
+            }
 
             // Handed to the page as props - no need to also ship RTK Query's copy
             removeSSRQueryCache(store, ['eventGetList'])

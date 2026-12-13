@@ -24,7 +24,7 @@ import { PHOTOS_PAGE_SIZE, REVIEWS_PAGE_SIZE } from '@/utils/constants'
 import { buildEventJsonLd } from '@/utils/eventJsonLd'
 import { createFullMediaUrl, createPreviewMediaUrl } from '@/utils/eventMedia'
 import { hasPermission } from '@/utils/permissions'
-import { removeSSRQueryCache } from '@/utils/ssrCache'
+import { NO_STORE, removeSSRQueryCache, setPageCacheControl } from '@/utils/ssrCache'
 import { initSSRLocale } from '@/utils/ssrLocale'
 import { removeMarkdown, sliceText } from '@/utils/strings'
 
@@ -375,9 +375,8 @@ export const getServerSideProps = wrapper.getServerSideProps(
                 return { notFound: true }
             }
 
-            // Guests get the cached HTML (config/nginx.conf bypasses the cache on the auth cookie);
-            // set only after the 404 check, so random ids don't fill the cache
-            context.res.setHeader('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=600')
+            // Guests get the cached HTML; set only after the 404 check, so random ids don't fill the cache
+            setPageCacheControl(context.res, 'public, s-maxage=120, stale-while-revalidate=600', token)
 
             // Prefetch only the first page of the gallery (not the whole,
             // potentially hundreds-strong list) so it's part of the initial HTML
@@ -390,7 +389,7 @@ export const getServerSideProps = wrapper.getServerSideProps(
             // that don't execute JS never see review text otherwise. The query args
             // match exactly what `EventReviews` requests on mount, so the client
             // hook reuses this cached entry with no extra request or loading flash.
-            await Promise.all([
+            const [{ isError: isMediaError }, { isError: isReviewsError }] = await Promise.all([
                 store.dispatch(
                     API.endpoints?.eventGetMediaList.initiate({
                         eventId,
@@ -408,6 +407,11 @@ export const getServerSideProps = wrapper.getServerSideProps(
             ])
 
             await Promise.all(store.dispatch(API.util.getRunningQueriesThunk()))
+
+            // A failed part (no gallery, no reviews, no prev/next links) must not be cached for everyone
+            if (!eventsData || isMediaError || isReviewsError) {
+                context.res.setHeader('Cache-Control', NO_STORE)
+            }
 
             // Only the prev/next links need the list: hand them over, not every event with its full text
             removeSSRQueryCache(store, ['eventGetList'])
