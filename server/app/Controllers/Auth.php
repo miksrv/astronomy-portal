@@ -390,10 +390,12 @@ class Auth extends BaseApiController
                 $avatar = $newUserId . '.jpg';
 
                 if (!is_dir($avatarDirectory)) {
-                    mkdir($avatarDirectory, 0777, true);
+                    mkdir($avatarDirectory, 0755, true);
                 }
 
-                $avatarContent = @file_get_contents($avatarUrl);
+                // A slow or huge avatar must not hold up the login: 3 s, 5 MB at most, else no avatar
+                $context       = stream_context_create(['http' => ['timeout' => 3, 'max_redirects' => 3]]);
+                $avatarContent = @file_get_contents($avatarUrl, false, $context, 0, 5 * 1024 * 1024);
                 if ($avatarContent !== false && getimagesizefromstring($avatarContent) !== false) {
                     file_put_contents($avatarDirectory . $avatar, $avatarContent);
 

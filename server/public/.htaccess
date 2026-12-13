@@ -105,3 +105,8 @@ Options -Indexes
   ExpiresByType text/html "access plus 600 seconds"
 </IfModule>
 # END Expire headers
+# The uploads (attachments, photos, covers) are static files Apache serves itself,
+# without the app's secureheaders filter: a browser must never sniff them into HTML or script
+<IfModule mod_headers.c>
+  Header set X-Content-Type-Options "nosniff"
+</IfModule>

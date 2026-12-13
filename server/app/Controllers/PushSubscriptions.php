@@ -76,6 +76,11 @@ class PushSubscriptions extends BaseApiController
             return $this->respondValidationErrors($this->validator->getErrors());
         }
 
+        // A real browser subscription always points at one of the known push services
+        if (!Push::isAllowedEndpoint($input['endpoint'])) {
+            return $this->respondInvalidRequest('Push endpoint host is not a known push service');
+        }
+
         try {
             $subscription = $this->model->upsertByEndpoint(
                 $this->session->isAuth ? $this->session->user->id : null,
