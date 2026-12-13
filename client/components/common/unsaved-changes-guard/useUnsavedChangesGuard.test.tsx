@@ -19,6 +19,8 @@ const Page: React.FC<{ dirty: boolean }> = ({ dirty }) => {
 
     return (
         <>
+            {/* A plain link on purpose: the guard must catch clicks on it */}
+            {/* eslint-disable-next-line next/no-html-link-for-pages */}
             <a href={'/objects'}>{'Объекты'}</a>
             <button
                 type={'button'}

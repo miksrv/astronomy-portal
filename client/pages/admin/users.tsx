@@ -53,7 +53,7 @@ const UsersPage: NextPage<object> = () => {
     const pageTitle = t('users.pageTitle', 'Пользователи')
 
     const toolbarRef = useRef<HTMLDivElement>(null)
-    const footerRef = useRef<HTMLDivElement>(null)
+    const footerRef = useRef<HTMLElement>(null)
     const paginationRef = useRef<HTMLDivElement>(null)
     const [tableHeight, setTableHeight] = useState<number | undefined>()
 

@@ -17,6 +17,17 @@ const getStorageToken = (): string | undefined => {
     return token ?? ''
 }
 
+/**
+ * The token cookie is read by the server render. SameSite=Lax keeps it off cross-site
+ * subrequests while top-level returns (OAuth, the bank's payment page) still carry it;
+ * Secure wherever the site runs on HTTPS (not on the http://localhost dev server).
+ */
+const TOKEN_COOKIE_OPTIONS = {
+    maxAge: 15552000, // 180 days
+    sameSite: 'lax' as const,
+    secure: typeof window !== 'undefined' && window.location.protocol === 'https:'
+}
+
 const authSlice = createSlice({
     initialState: {
         token: getStorageToken()
@@ -33,7 +44,7 @@ const authSlice = createSlice({
 
             if (payload?.auth && !!payload?.token) {
                 LocalStorage.setItem('AUTH_TOKEN', payload.token)
-                void setCookie('token', payload.token, { maxAge: 15552000 })
+                void setCookie('token', payload.token, TOKEN_COOKIE_OPTIONS)
             } else {
                 LocalStorage.removeItem('AUTH_TOKEN')
                 void deleteCookie('token')

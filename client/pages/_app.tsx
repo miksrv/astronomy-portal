@@ -187,6 +187,8 @@ const App = ({ Component, pageProps }: AppProps) => {
                     </Script>
                     <noscript>
                         <div>
+                            {/* Metrika's no-JS tracking pixel: not an image to optimize */}
+                            {/* eslint-disable-next-line next/no-img-element */}
                             <img
                                 src={'https://mc.yandex.ru/watch/93471741'}
                                 style={{ position: 'absolute', left: '-9999px' }}

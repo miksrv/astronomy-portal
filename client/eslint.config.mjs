@@ -123,7 +123,7 @@ export default defineConfig([
                 { commentPattern: '.*intentional fallthrough.*' },
             ],
             // ✅ Warn if double quotes are used instead of single quotes
-            quotes: ['warn', 'single'],
+            quotes: ['warn', 'single', { avoidEscape: true }],
             // ❌ Warn if trailing commas are used (Prettier Config)
             // -> 'comma-dangle': ['warn', 'never'],
             // ❌ Prefer single quotes in JSX (Prettier Config)

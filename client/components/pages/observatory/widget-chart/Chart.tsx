@@ -1,5 +1,11 @@
 import React, { useMemo } from 'react'
-import { EChartsOption } from 'echarts'
+import type {
+    DefaultLabelFormatterCallbackParams,
+    EChartsOption,
+    LineSeriesOption,
+    TooltipComponentFormatterCallbackParams,
+    YAXisComponentOption
+} from 'echarts'
 import type { EChartsReactProps } from 'echarts-for-react'
 
 import dynamic from 'next/dynamic'
@@ -32,12 +38,54 @@ interface ChartProps {
     dateFormat?: string
 }
 
-// TODO: formatter: function (params: any) - replace any with correct type
+/** A point of the axis tooltip: ECharts adds the axis value's label, its types don't */
+type AxisTooltipParam = DefaultLabelFormatterCallbackParams & { axisValueLabel?: string }
+
+/** The second item of a `[date, value]` point, or the placeholder when there is none */
+const pointValue = (value: AxisTooltipParam['value']): string => {
+    const y = Array.isArray(value) ? value[1] : undefined
+
+    return y == null ? '---' : String(y)
+}
+
 export const Chart: React.FC<ChartProps> = ({ type, data, height, dateFormat }) => {
     const { t } = useTranslation()
 
+    const { series: baseSeries, yAxis: baseYAxisOption, ...restBaseConfig } = getBaseChartConfig()
+    const baseLine = (Array.isArray(baseSeries) ? baseSeries[0] : baseSeries) as LineSeriesOption
+
+    const baseYAxis: YAXisComponentOption = {
+        ...(baseYAxisOption as YAXisComponentOption),
+        nameGap: 50,
+        axisTick: {
+            show: true
+        },
+        axisLine: {
+            show: true,
+            lineStyle: {
+                color: CHART_COLORS.border
+            }
+        },
+        axisLabel: {
+            show: true,
+            formatter: '{value}%',
+            color: CHART_COLORS.textSecondary,
+            fontSize: 12
+        },
+        splitLine: {
+            show: true,
+            lineStyle: {
+                width: 1,
+                color: CHART_COLORS.border
+            }
+        }
+    } as YAXisComponentOption
+
+    const withLabelFormatter = (formatter: string): YAXisComponentOption =>
+        ({ ...baseYAxis, axisLabel: { ...baseYAxis.axisLabel, formatter } }) as YAXisComponentOption
+
     const baseConfig: EChartsOption = {
-        ...getBaseChartConfig(),
+        ...restBaseConfig,
         tooltip: {
             trigger: 'axis',
             // Replaces the base tooltip as a whole, so it re-applies the shared crosshair style
@@ -62,27 +110,25 @@ export const Chart: React.FC<ChartProps> = ({ type, data, height, dateFormat }) 
                 }
             },
             ...CHART_TOOLTIP_STYLE,
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            formatter: (params: any) => {
+            formatter: (tooltipParams: TooltipComponentFormatterCallbackParams) => {
+                // The axis trigger hands over every series at the hovered date
+                const params = (Array.isArray(tooltipParams) ? tooltipParams : [tooltipParams]) as AxisTooltipParam[]
+
                 // An array of strings that will be concatenated and returned as the contents of the tooltip
                 const tooltipContent: string[] = []
 
-                //Format the header - let's assume it's a date (xAxis)
+                // The header: the date of the x axis
                 if (params.length > 0) {
-                    // eslint-disable-next-line @typescript-eslint/restrict-template-expressions
-                    const header = `<div class="${styles.chartTooltipTitle}">${params[0].axisValueLabel}</div>`
+                    const header = `<div class="${styles.chartTooltipTitle}">${params[0]?.axisValueLabel ?? ''}</div>`
                     tooltipContent.push(header)
                 }
 
-                // Loop through each element in params to display the values (yAxis)
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                params.forEach((item: any) => {
-                    // eslint-disable-next-line @typescript-eslint/restrict-template-expressions
-                    const colorSquare = `<span class="${styles.icon}" style="background-color: ${item.color};"></span>`
-                    // eslint-disable-next-line @typescript-eslint/restrict-template-expressions
-                    const seriesValue = `<span class="${styles.value}">${item.value?.[1] ?? '---'}</span>`
-                    // eslint-disable-next-line @typescript-eslint/restrict-template-expressions
-                    const seriesName = `<span class="${styles.label}">${item.seriesName}${seriesValue}</span>`
+                // One row per series: its colour, name and value
+                params.forEach((item) => {
+                    const color = typeof item.color === 'string' ? item.color : ''
+                    const colorSquare = `<span class="${styles.icon}" style="background-color: ${color};"></span>`
+                    const seriesValue = `<span class="${styles.value}">${pointValue(item.value)}</span>`
+                    const seriesName = `<span class="${styles.label}">${item.seriesName ?? ''}${seriesValue}</span>`
 
                     const row = `<div class="${styles.chartTooltipItem}">${colorSquare} ${seriesName}</div>`
                     tooltipContent.push(row)
@@ -122,41 +168,21 @@ export const Chart: React.FC<ChartProps> = ({ type, data, height, dateFormat }) 
                 }
             }
         },
-        yAxis: {
-            type: 'value',
-            nameGap: 50,
-            axisTick: {
-                show: true
-            },
-            axisLine: {
-                show: true,
-                lineStyle: {
-                    color: CHART_COLORS.border
-                }
-            },
-            axisLabel: {
-                show: true,
-                formatter: '{value}%',
-                color: CHART_COLORS.textSecondary,
-                fontSize: 12
-            },
-            splitLine: {
-                show: true,
-                lineStyle: {
-                    width: 1,
-                    color: CHART_COLORS.border
-                }
-            }
-        }
+        yAxis: baseYAxis
     }
 
     const getSeriesColor = (source: keyof ApiModel.Weather): string[] =>
         WEATHER_SERIES_COLORS[source] ?? getSensorColor(source)
 
-    const getChartLineConfig = (source: keyof ApiModel.Weather, name?: string, axis?: number, area?: boolean) => ({
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        ...(baseConfig.series as any)[0],
-        data: data?.map(({ date, [source]: sensorData }) => [date, sensorData]),
+    const getChartLineConfig = (
+        source: keyof ApiModel.Weather,
+        name?: string,
+        axis?: number,
+        area?: boolean
+    ): LineSeriesOption => ({
+        ...baseLine,
+        // `[date, value]` points; a gap in the readings stays undefined, `connectNulls` joins the line over it
+        data: data?.map(({ date, [source]: sensorData }) => [date, sensorData]) as LineSeriesOption['data'],
         name: name ?? '',
         yAxisIndex: axis ?? 0,
         lineStyle: {
@@ -179,16 +205,7 @@ export const Chart: React.FC<ChartProps> = ({ type, data, height, dateFormat }) 
             case 'temperature':
                 return {
                     ...baseConfig,
-                    yAxis: [
-                        {
-                            ...baseConfig.yAxis,
-                            axisLabel: {
-                                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                                ...(baseConfig.yAxis as any).axisLabel,
-                                formatter: '{value}°C'
-                            }
-                        }
-                    ],
+                    yAxis: [withLabelFormatter('{value}°C')],
                     series: [
                         getChartLineConfig(
                             'temperature',
@@ -209,22 +226,10 @@ export const Chart: React.FC<ChartProps> = ({ type, data, height, dateFormat }) 
                 return {
                     ...baseConfig,
                     yAxis: [
-                        {
-                            ...baseConfig.yAxis,
-                            axisLabel: {
-                                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                                ...(baseConfig.yAxis as any).axisLabel,
-                                formatter: '{value}%'
-                            }
-                        },
-                        {
-                            ...baseConfig.yAxis,
-                            axisLabel: {
-                                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                                ...(baseConfig.yAxis as any).axisLabel,
-                                formatter: `{value}${t('components.pages.observatory.widget-chart.meters-per-second', 'м/с')}`
-                            }
-                        }
+                        withLabelFormatter('{value}%'),
+                        withLabelFormatter(
+                            `{value}${t('components.pages.observatory.widget-chart.meters-per-second', 'м/с')}`
+                        )
                     ],
                     series: [
                         getChartLineConfig(

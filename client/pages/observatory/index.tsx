@@ -20,7 +20,7 @@ import {
     WeatherCard
 } from '@/components/pages/observatory'
 import { useNow } from '@/hooks/useNow'
-import { TELESCOPE_JOBS_ENABLED } from '@/utils/constants'
+import { HOST_API, TELESCOPE_JOBS_ENABLED } from '@/utils/constants'
 import { createPageUrl } from '@/utils/helpers'
 import { removeSSRQueryCache } from '@/utils/ssrCache'
 import { initSSRLocale } from '@/utils/ssrLocale'
@@ -200,12 +200,12 @@ const ObservatoryPage: NextPage<ObservatoryPageProps> = ({ nights }) => {
 
             <div className={styles.cameras}>
                 <Camera
-                    cameraURL={`${process.env.NEXT_PUBLIC_API_HOST}camera/2`}
+                    cameraURL={`${HOST_API}camera/2`}
                     interval={6}
                     label={t('pages.observatory.camera-observatory', 'Обсерватория')}
                 />
                 <Camera
-                    cameraURL={`${process.env.NEXT_PUBLIC_API_HOST}camera/1`}
+                    cameraURL={`${HOST_API}camera/1`}
                     interval={30}
                     label={t('pages.observatory.camera-sky', 'Всё небо')}
                 />

@@ -22,6 +22,8 @@ jest.mock('next/image', () => ({
         const resolvedSrc = src && typeof src === 'object' ? (src as { src?: string }).src : src
 
         return (
+            // The test stand-in for next/image is a plain <img> on purpose
+            // eslint-disable-next-line next/no-img-element
             <img
                 src={resolvedSrc as string}
                 alt={alt ?? ''}

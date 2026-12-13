@@ -12,6 +12,7 @@ import { JsonLdScript } from 'next-seo'
 import { SITE_LINK, wrapper } from '@/api'
 import { AppFooter, AppLayout, AppToolbar, PhotoGallery, PhotoLightbox } from '@/components/common'
 import { GalleryBlock, HistoryChapter, HistoryChapterMeta } from '@/data/history'
+import { HOST_IMG } from '@/utils/constants'
 import { formatYearMonth } from '@/utils/dates'
 import { initSSRLocale } from '@/utils/ssrLocale'
 
@@ -226,8 +227,6 @@ export const getStaticProps = wrapper.getStaticProps(
             }
 
             const { translations } = await initSSRLocale(store, context, ['translation', 'observatory'])
-
-            const HOST_IMG = process.env.NEXT_PUBLIC_IMG_HOST || 'http://localhost:8080/'
             const rawChapter: HistoryChapter = JSON.parse(fs.readFileSync(chapterPath, 'utf-8'))
             const chapter = applyHost(HOST_IMG, rawChapter)
 

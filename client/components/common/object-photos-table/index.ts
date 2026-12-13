@@ -1,1 +1,0 @@
-export { ObjectPhotoTable } from './ObjectPhotoTable'
