@@ -5,15 +5,16 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useTranslation } from 'next-i18next/pages'
 
-import { ApiModel } from '@/api'
 import { hosts } from '@/api/constants'
 import { formatDate } from '@/utils/dates'
+
+import type { EventNavItem } from './adjacentEvents'
 
 import styles from './styles.module.sass'
 
 interface EventPrevNextNavProps {
-    prevEvent?: ApiModel.Event | null
-    nextEvent?: ApiModel.Event | null
+    prevEvent?: EventNavItem | null
+    nextEvent?: EventNavItem | null
 }
 
 export const EventPrevNextNav: React.FC<EventPrevNextNavProps> = ({ prevEvent, nextEvent }) => {
@@ -29,7 +30,7 @@ export const EventPrevNextNav: React.FC<EventPrevNextNavProps> = ({ prevEvent, n
     // instead of a fixed width/height box that would crop or letterbox it, while
     // the image still goes through the optimizer instead of the full-size
     // original preview (hundreds of KB for a 46px-tall thumbnail).
-    const renderThumbnail = (event: ApiModel.Event) => (
+    const renderThumbnail = (event: EventNavItem) => (
         <div className={cn(styles.thumbnail, !event.coverFileName && styles.thumbnailEmpty)}>
             {event.coverFileName && event.coverFileExt ? (
                 <Image

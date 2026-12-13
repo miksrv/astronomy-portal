@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { getCookie } from 'cookies-next'
 import { Button } from 'simple-react-ui-kit'
 
@@ -12,11 +12,19 @@ import { setSSRToken } from '@/api/authSlice'
 import { hosts } from '@/api/constants'
 import { AppFooter, AppLayout, AppToolbar, PhotoGallery, PhotoLightbox } from '@/components/common'
 import { RatingSummary } from '@/components/common/review-card/RatingSummary'
-import { EventItemData, EventMediaFilter, EventPrevNextNav, EventReviews } from '@/components/pages/stargazing'
+import {
+    EventItemData,
+    EventMediaFilter,
+    EventNavItem,
+    EventPrevNextNav,
+    EventReviews,
+    getAdjacentEvents
+} from '@/components/pages/stargazing'
 import { PHOTOS_PAGE_SIZE, REVIEWS_PAGE_SIZE } from '@/utils/constants'
 import { buildEventJsonLd } from '@/utils/eventJsonLd'
 import { createFullMediaUrl, createPreviewMediaUrl } from '@/utils/eventMedia'
 import { hasPermission } from '@/utils/permissions'
+import { removeSSRQueryCache } from '@/utils/ssrCache'
 import { initSSRLocale } from '@/utils/ssrLocale'
 import { removeMarkdown, sliceText } from '@/utils/strings'
 
@@ -31,10 +39,11 @@ const EventMediaUploadDialog = dynamic(
 interface StargazingItemPageProps {
     eventId: string
     event: ApiModel.Event | null
-    eventsList: ApiModel.Event[] | null
+    prevEvent: EventNavItem | null
+    nextEvent: EventNavItem | null
 }
 
-const StargazingItemPage: NextPage<StargazingItemPageProps> = ({ eventId, event, eventsList }) => {
+const StargazingItemPage: NextPage<StargazingItemPageProps> = ({ eventId, event, prevEvent, nextEvent }) => {
     const { t, i18n } = useTranslation()
 
     const user = useAppSelector((state) => state.auth.user)
@@ -156,27 +165,6 @@ const StargazingItemPage: NextPage<StargazingItemPageProps> = ({ eventId, event,
                   number: index + 1
               })
     }
-
-    const adjacentEvents = useMemo(() => {
-        const sortedEvents = [...(eventsList || [])].sort((a, b) => {
-            const dateA = a?.date?.date ? new Date(a.date.date).getTime() : 0
-            const dateB = b?.date?.date ? new Date(b.date.date).getTime() : 0
-            return dateA - dateB
-        })
-
-        const currentIndex = sortedEvents?.findIndex(({ id }) => id === eventId)
-
-        if (currentIndex === -1) {
-            return { previousEvent: undefined, nextEvent: undefined }
-        }
-
-        const previousEvent =
-            !!sortedEvents?.length && currentIndex < sortedEvents?.length - 1 ? sortedEvents?.[currentIndex + 1] : null
-
-        const nextEvent = currentIndex > 0 ? sortedEvents?.[currentIndex - 1] : null
-
-        return { previousEvent, nextEvent }
-    }, [eventsList, eventId])
 
     const handleCloseLightbox = () => {
         setShowLightbox(false)
@@ -346,8 +334,8 @@ const StargazingItemPage: NextPage<StargazingItemPageProps> = ({ eventId, event,
             <EventReviews eventId={eventId} />
 
             <EventPrevNextNav
-                prevEvent={adjacentEvents?.previousEvent}
-                nextEvent={adjacentEvents?.nextEvent}
+                prevEvent={prevEvent}
+                nextEvent={nextEvent}
             />
 
             <AppFooter />
@@ -387,6 +375,10 @@ export const getServerSideProps = wrapper.getServerSideProps(
                 return { notFound: true }
             }
 
+            // Guests get the cached HTML (config/nginx.conf bypasses the cache on the auth cookie);
+            // set only after the 404 check, so random ids don't fill the cache
+            context.res.setHeader('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=600')
+
             // Prefetch only the first page of the gallery (not the whole,
             // potentially hundreds-strong list) so it's part of the initial HTML
             // and JSON-LD instead of only appearing after client-side hydration -
@@ -417,12 +409,18 @@ export const getServerSideProps = wrapper.getServerSideProps(
 
             await Promise.all(store.dispatch(API.util.getRunningQueriesThunk()))
 
+            // Only the prev/next links need the list: hand them over, not every event with its full text
+            removeSSRQueryCache(store, ['eventGetList'])
+
+            const { prevEvent, nextEvent } = getAdjacentEvents(eventsData?.items, eventId)
+
             return {
                 props: {
                     ...translations,
                     event: eventData || null,
                     eventId: eventId,
-                    eventsList: eventsData?.items || []
+                    prevEvent,
+                    nextEvent
                 }
             }
         }
