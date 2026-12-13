@@ -103,25 +103,24 @@ export const getServerSideProps = wrapper.getServerSideProps(
 
             const { translations } = await initSSRLocale(store, context)
 
-            const { data: photos } = await store.dispatch(
-                API.endpoints?.photosGetList.initiate({
-                    limit: 3,
-                    order: 'rand'
-                })
-            )
-
-            const { data: eventPhotosData } = await store.dispatch(
-                API.endpoints?.eventGetMediaList.initiate({
-                    limit: 4,
-                    order: 'rand'
-                })
-            )
+            // Independent of each other: one round trip to the API instead of two
+            const [{ data: photos }, { data: eventPhotosData }] = await Promise.all([
+                store.dispatch(API.endpoints?.photosGetList.initiate({ limit: 3, order: 'rand' })),
+                store.dispatch(API.endpoints?.eventGetMediaList.initiate({ limit: 4, order: 'rand' }))
+            ])
 
             // The numbers of the project are in the HTML, not 0 until the page loads them
-            void store.dispatch(API.endpoints?.statisticGetStargazing.initiate())
-            void store.dispatch(API.endpoints?.statisticGetObservatory.initiate())
+            const [{ isError: isStargazingError }, { isError: isObservatoryError }] = await Promise.all([
+                store.dispatch(API.endpoints?.statisticGetStargazing.initiate()),
+                store.dispatch(API.endpoints?.statisticGetObservatory.initiate())
+            ])
 
             await Promise.all(store.dispatch(API.util.getRunningQueriesThunk()))
+
+            // An API outage renders empty galleries or zero numbers: that must not be cached for everyone
+            if (!photos || !eventPhotosData || isStargazingError || isObservatoryError) {
+                context.res.setHeader('Cache-Control', 'no-store')
+            }
 
             return {
                 props: {

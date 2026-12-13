@@ -4,7 +4,6 @@ namespace App\Libraries;
 
 use CodeIgniter\Database\BaseConnection;
 use Config\Database;
-use Config\Services;
 use RuntimeException;
 
 /**
@@ -185,8 +184,6 @@ class ObjectArchiveNames
             rename(UPLOAD_STAR_MAPS . $oldImage, UPLOAD_STAR_MAPS . $newImage);
         }
 
-        $cache = Services::cache();
-        $cache->deleteMatching('objects_list_*');
-        $cache->deleteMatching('photos_list_*');
+        ListCache::forgetPhotos();
     }
 }

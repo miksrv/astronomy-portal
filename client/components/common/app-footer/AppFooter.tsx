@@ -1,4 +1,4 @@
-import { forwardRef } from 'react'
+import React from 'react'
 
 import Image from 'next/image'
 import Link from 'next/link'
@@ -10,7 +10,11 @@ import { formatDate } from '@/utils/dates'
 
 import styles from './styles.module.sass'
 
-export const AppFooter = forwardRef<HTMLDivElement>((props, ref) => {
+interface AppFooterProps {
+    ref?: React.Ref<HTMLElement>
+}
+
+export const AppFooter: React.FC<AppFooterProps> = ({ ref }) => {
     const { t } = useTranslation()
 
     return (
@@ -76,6 +80,4 @@ export const AppFooter = forwardRef<HTMLDivElement>((props, ref) => {
             </div>
         </footer>
     )
-})
-
-AppFooter.displayName = 'AppFooter'
+}

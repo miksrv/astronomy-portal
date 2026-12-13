@@ -261,19 +261,29 @@ class EventsUsersModel extends ApplicationBaseModel
     }
 
     /**
-     * Retrieves total adult and child counts grouped by event ID across all events.
+     * Retrieves total adult and child counts grouped by event ID, for the given events only
+     * (all events when the list is null).
      *
+     * @param string[]|null $eventIds
      * @return array Array of objects with event_id, total_adults, and total_children.
      */
-    public function getUsersCountGroupedByEventId(): array
+    public function getUsersCountGroupedByEventId(?array $eventIds = null): array
     {
-        return $this->select('
+        if ($eventIds === []) {
+            return [];
+        }
+
+        $query = $this->select('
                 event_id,
                 SUM(events_users.adults) as total_adults,
                 SUM(events_users.children) as total_children')
-            ->whereIn('status', ['pending', 'confirmed'])
-            ->groupBy('event_id')
-            ->findAll();
+            ->whereIn('status', ['pending', 'confirmed']);
+
+        if ($eventIds !== null) {
+            $query->whereIn('event_id', $eventIds);
+        }
+
+        return $query->groupBy('event_id')->findAll();
     }
 
     /**

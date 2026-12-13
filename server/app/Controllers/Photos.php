@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Enums\Permission;
+use App\Libraries\ListCache;
 use App\Libraries\LocaleLibrary;
 use App\Libraries\SessionLibrary;
 use App\Libraries\AstrometrySolver;
@@ -259,8 +260,7 @@ class Photos extends BaseApiController
             }
 
             // The catalog shows each object's newest photo as its cover
-            \Config\Services::cache()->deleteMatching('objects_list_*');
-            \Config\Services::cache()->deleteMatching('photos_list_*');
+            ListCache::forgetPhotos();
 
             return $this->respondCreated($photo);
         } catch (\Exception $e) {
@@ -354,8 +354,7 @@ class Photos extends BaseApiController
 
             if ($photoData) {
                 $photoModel->delete($id);
-                \Config\Services::cache()->deleteMatching('objects_list_*');
-                \Config\Services::cache()->deleteMatching('photos_list_*');
+                ListCache::forgetPhotos();
 
                 return $this->respondDeleted($photoData);
             }
@@ -481,8 +480,7 @@ class Photos extends BaseApiController
                 }
             }
 
-            \Config\Services::cache()->deleteMatching('objects_list_*');
-            \Config\Services::cache()->deleteMatching('photos_list_*');
+            ListCache::forgetPhotos();
 
             $isUpdate = !empty($id);
             return $isUpdate ? $this->respondUpdated($photo) : $this->respondCreated($photo);

@@ -88,8 +88,6 @@ yarn build
 | `CI_ENVIRONMENT` | App environment (`development` / `production`) | `development` |
 | `app.baseURL` | Backend base URL | `http://localhost:8080/` |
 | `app.appTimezone` | Server timezone | `UTC` |
-| `app.latitude` | Observatory latitude | `0.0` |
-| `app.longitude` | Observatory longitude | `0.0` |
 | `astrometry.apiKey` | nova.astrometry.net API key for plate solving photos: new uploads are solved from the editor's browser, the archive once with `php spark photos:solve --all` (see server/CLAUDE.md CLI Commands). Shown on https://nova.astrometry.net/profile after signing in | — |
 | `observatoryApi.key` | Read-only key of observatory-api, the FITS archive the objects' statistics, frames and nights are read from: `php spark pipeline:create portal --reader` on the archive's host. Without it the site shows no imaging data (`Config\ObservatoryArchive`) | — |
 | `observatoryApi.baseURL` | observatory-api address (optional; `https://observatory.miksoft.pro` by default) | — |

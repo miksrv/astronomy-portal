@@ -1,6 +1,18 @@
 const { i18n } = require('./next-i18next.config.js')
 const { version } = require('./package.json')
 
+// Sent with every page and asset. No full CSP yet (inline Metrika/GTM snippets and JSON-LD
+// would need nonces): only framing is restricted. Yandex Metrika's click map shows the site
+// in a frame on its own domains, so those stay allowed.
+const securityHeaders = [
+    {
+        key: 'Content-Security-Policy',
+        value: "frame-ancestors 'self' https://metrika.yandex.ru https://metrika.yandex.by https://metrika.yandex.com https://metrika.yandex.com.tr https://webvisor.com https://*.webvisor.com"
+    },
+    { key: 'X-Content-Type-Options', value: 'nosniff' },
+    { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' }
+]
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
     compiler: {
@@ -15,6 +27,9 @@ const nextConfig = {
     // pages/api/sitemap.ts route handler. It can't live at pages/sitemap.tsx as a normal
     // page: Next.js reserves any route resolving to "/sitemap" as an App Router metadata
     // route and rejects `getServerSideProps` there, even under the Pages Router.
+    async headers() {
+        return [{ source: '/:path*', headers: securityHeaders }]
+    },
     async rewrites() {
         return [
             {
@@ -86,6 +101,7 @@ const nextConfig = {
         imgOptTimeoutInSeconds: 30
     },
     output: 'standalone',
+    poweredByHeader: false,
     reactStrictMode: true,
     // d3/celestial.min.js are plain <Script src="/scripts/..."> tags loaded in pages/_app.tsx -
     // static public assets, never bundled by webpack/Turbopack, so they don't belong here.

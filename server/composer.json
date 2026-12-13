@@ -1,13 +1,13 @@
 {
-    "name": "codeigniter4/appstarter",
+    "name": "miksrv/astronomy-portal-api",
     "type": "project",
-    "description": "CodeIgniter4 starter app",
-    "homepage": "https://codeigniter.com",
+    "description": "API of the astronomy portal: observatory, stargazing events, astrophoto archive and mailings",
+    "homepage": "https://github.com/miksrv/astronomy-portal",
     "license": "MIT",
     "require": {
         "php": "^8.4",
         "ext-json": "*",
-        "codeigniter4/framework": "^4.6",
+        "codeigniter4/framework": "^4.7",
         "endroid/qr-code": "^6.0",
         "firebase/php-jwt": "^7.0",
         "guzzlehttp/guzzle": "^8.0",
@@ -37,7 +37,7 @@
         }
     },
     "scripts": {
-        "test": "phpunit",
+        "test": "phpunit --no-coverage",
         "serve": [
             "Composer\\Config::disableProcessTimeout",
             "php -d upload_max_filesize=70M -d post_max_size=70M spark serve"
@@ -49,10 +49,6 @@
         "migration:run": "php spark migrate",
         "routes": "php spark routes"
     },
-    "support": {
-        "forum": "https://forum.codeigniter.com/",
-        "source": "https://github.com/codeigniter4/CodeIgniter4",
-        "slack": "https://codeigniterchat.slack.com"
-    },
-    "minimum-stability": "beta"
+    "minimum-stability": "stable",
+    "prefer-stable": true
 }

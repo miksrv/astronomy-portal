@@ -112,7 +112,9 @@ class GoogleClient
 
             $userData->id     = $data->sub ?? null;
             $userData->name   = $data->name ?? null;
-            $userData->email  = $data->email ?? null;
+            // Accounts are matched by email: an address Google has not verified could
+            // belong to someone else, so it is treated as no address at all
+            $userData->email  = ($data->email_verified ?? false) === true ? ($data->email ?? null) : null;
             $userData->avatar = $data->picture ?? null;
             $userData->locale = $data->locale ?? 'ru';
 

@@ -7,7 +7,7 @@ import { API, ApiModel, wrapper } from '@/api'
 import { setSSRToken } from '@/api/authSlice'
 import { AppFooter, AppLayout, AppToolbar } from '@/components/common'
 import { EventsList } from '@/components/pages/stargazing'
-import { removeSSRQueryCache } from '@/utils/ssrCache'
+import { NO_STORE, removeSSRQueryCache, setPageCacheControl } from '@/utils/ssrCache'
 import { initSSRLocale } from '@/utils/ssrLocale'
 
 interface StargazingHistoryPageProps {
@@ -68,11 +68,11 @@ const StargazingHistoryPage: NextPage<StargazingHistoryPageProps> = ({ events })
 export const getServerSideProps = wrapper.getServerSideProps(
     (store) =>
         async (context): Promise<GetServerSidePropsResult<StargazingHistoryPageProps>> => {
-            // Public page: nginx caches the guest HTML for a short while (config/nginx.conf)
-            context.res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=1200')
-
             const { translations } = await initSSRLocale(store, context, ['translation', 'stargazing'])
             const token = await getCookie('token', { req: context.req, res: context.res })
+
+            // Public page: guests get the cached HTML for a short while
+            setPageCacheControl(context.res, 'public, s-maxage=300, stale-while-revalidate=1200', token)
 
             if (token) {
                 store.dispatch(setSSRToken(token))
@@ -81,6 +81,11 @@ export const getServerSideProps = wrapper.getServerSideProps(
             const { data: eventsData } = await store.dispatch(API.endpoints?.eventGetList.initiate())
 
             await Promise.all(store.dispatch(API.util.getRunningQueriesThunk()))
+
+            // An API outage renders an empty history: that must not be cached for everyone
+            if (!eventsData) {
+                context.res.setHeader('Cache-Control', NO_STORE)
+            }
 
             // Handed to the page as props - no need to also ship RTK Query's copy
             removeSSRQueryCache(store, ['eventGetList'])

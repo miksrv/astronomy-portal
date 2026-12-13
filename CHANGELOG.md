@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 4.19.3
+
+### Patch Changes
+
+- Faster pages, security and stability improvements, and bug fixes
+
 ## 4.19.2
 
 ### Patch Changes

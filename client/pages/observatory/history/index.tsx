@@ -12,6 +12,7 @@ import { useTranslation } from 'next-i18next/pages'
 import { wrapper } from '@/api'
 import { AppFooter, AppLayout, AppToolbar } from '@/components/common'
 import { HistoryChapterMeta } from '@/data/history'
+import { HOST_IMG } from '@/utils/constants'
 import { formatYearMonth } from '@/utils/dates'
 import { initSSRLocale } from '@/utils/ssrLocale'
 
@@ -92,8 +93,6 @@ export const getStaticProps = wrapper.getStaticProps(
             }
 
             const { translations } = await initSSRLocale(store, context, ['translation', 'observatory'])
-
-            const HOST_IMG = process.env.NEXT_PUBLIC_IMG_HOST || 'http://localhost:8080/'
             const raw: HistoryChapterMeta[] = JSON.parse(fs.readFileSync(MANIFEST_PATH, 'utf-8'))
             const chapters = raw.map((c) => ({ ...c, coverPhoto: `${HOST_IMG}${c.coverPhoto}` }))
 

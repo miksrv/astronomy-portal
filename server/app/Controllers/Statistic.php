@@ -39,11 +39,7 @@ class Statistic extends BaseApiController
      */
     public function observatory(): ResponseInterface
     {
-        $byName = [];
-
-        foreach ((new ObservatoryArchive())->objects() as $name => $entry) {
-            $byName[mb_strtolower((string) $name)] = $entry;
-        }
+        $byName = (new ObservatoryArchive())->objectsByLowerName();
 
         $names  = array_column((new ObjectsModel())->select('catalog_name')->asArray()->findAll(), 'catalog_name');
         $totals = ['objects' => 0, 'frames' => 0, 'exposure' => 0.0];

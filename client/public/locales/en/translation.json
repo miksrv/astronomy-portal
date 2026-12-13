@@ -62,12 +62,6 @@
                 "toolbar": "Formatting",
                 "empty": "Nothing yet: write the text in the \"Text\" tab"
             },
-            "object-photos-table": {
-                "photo": "Photo",
-                "date": "Date",
-                "frames": "Frames",
-                "exposure": "Exposure"
-            },
             "photo-lightbox": {
                 "close": "Close",
                 "next": "Next photo",
@@ -287,6 +281,11 @@
             "description": "The page you're looking for may have been removed,\nrenamed or is temporarily unavailable.",
             "heading": "Houston, we have a problem",
             "subheading": "Page not found"
+        },
+        "500": {
+            "title": "Error 500 - The server is temporarily unavailable",
+            "description": "Something went wrong on our side.\nPlease reload the page in a couple of minutes.",
+            "subheading": "The server is temporarily unavailable"
         },
         "profile": {
             "history-empty": "You haven't attended any events yet",

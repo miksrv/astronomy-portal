@@ -18,6 +18,7 @@ use RuntimeException;
  * through the object pages never waits on a dead archive once per page. With no copy at all the
  * page gets the empty value — an object without frames — never an error. An empty list of objects
  * or nights where a full one was cached counts as a failure too (a half-deployed archive).
+ * `system:cron` refreshes the catalog's and the nights' answers before they expire (`warm()`).
  */
 class ObservatoryArchive
 {
@@ -57,6 +58,24 @@ class ObservatoryArchive
 
             return $result;
         }, [], true);
+    }
+
+    /**
+     * `objects()` keyed by the name in lower case: the catalog finds an object in the archive
+     * without case — the archive names an object after its most-used spelling, which may differ
+     * from the catalog's by case alone.
+     *
+     * @return array<string, array{statistic: array{frames: int, exposure: float}, filters: array<string, array{frames: int, exposure: float}>, nights: int, firstNight: ?string, lastNight: ?string}>
+     */
+    public function objectsByLowerName(): array
+    {
+        $byName = [];
+
+        foreach ($this->objects() as $name => $entry) {
+            $byName[mb_strtolower((string) $name)] = $entry;
+        }
+
+        return $byName;
     }
 
     /** Whether something this instance returned is not the archive's fresh answer (it failed) */
@@ -179,6 +198,45 @@ class ObservatoryArchive
 
             return $result;
         }, [], true);
+    }
+
+    /** How long before a cached answer expires `warm()` fetches it again */
+    public const WARM_MARGIN_SECONDS = 3600;
+
+    /**
+     * For `system:cron`: fetches the catalog's and the nights' answers again in the last hour
+     * before they expire, so no visitor's request waits on the archive for them. Every other run
+     * finds them fresh and does nothing; while the archive is marked down it is left alone (the
+     * requests keep the cached or the last good answer). Returns the keys it refreshed.
+     *
+     * @return list<string>
+     */
+    public function warm(): array
+    {
+        $cache = Services::cache();
+
+        if ($cache->get(self::DOWN_KEY) !== null) {
+            return [];
+        }
+
+        $refreshed = [];
+
+        foreach (['objects' => fn () => $this->objects(), 'nights' => fn () => $this->nights()] as $name => $load) {
+            $key    = self::CACHE_PREFIX . $name;
+            $cached = $cache->get($key);
+            $at     = is_array($cached) ? (int) ($cached['at'] ?? 0) : 0;
+
+            if ($at > time() - (ArchiveConfig::CACHE_SECONDS - self::WARM_MARGIN_SECONDS)) {
+                continue;
+            }
+
+            // A miss makes remember() ask the archive; a failure there serves the last good answer
+            $cache->delete($key);
+            $load();
+            $refreshed[] = $name;
+        }
+
+        return $refreshed;
     }
 
     /**
