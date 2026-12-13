@@ -47,8 +47,6 @@ observatory.agentToken = ''
 
 app.appTimezone = UTC
 app.timezone  = 5
-app.latitude  = 51.7727
-app.longitude = 55.0988
 
 app.observatory.controller = http://localhost:8081/
 app.observatory.controller.user = admin

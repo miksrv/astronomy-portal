@@ -126,14 +126,14 @@ $routes->group('events', static function ($routes) {
     $routes->get('/', 'Events::list');
     $routes->get('upcoming', 'Events::upcoming');
     $routes->get('upcoming/registered', 'Events::upcomingRegistered');
-    $routes->get('media', 'Events::media'); // was: get('photos', 'Events::photos') — FEAT-26
+    $routes->get('media', 'EventMedia::media'); // was: get('photos', 'Events::photos') — FEAT-26
     $routes->get('(:alphanum)/statistic', 'Events::statistic/$1');
-    $routes->get('(:alphanum)/registrations', 'Events::registrations/$1');
+    $routes->get('(:alphanum)/registrations', 'EventBookings::registrations/$1');
     $routes->get('(:alphanum)', 'Events::show/$1');
     $routes->post('(:alphanum)/view', 'Events::view/$1', ['filter' => 'ratelimit:views,60,60']);
-    $routes->get('members/(:alphanum)', 'Events::members/$1');
-    $routes->get('checkin/(:alphanum)', 'Events::checkin/$1');
-    $routes->get('ticket/(:alphanum)', 'Events::ticket/$1');
+    $routes->get('members/(:alphanum)', 'EventBookings::members/$1');
+    $routes->get('checkin/(:alphanum)', 'EventBookings::checkin/$1');
+    $routes->get('ticket/(:alphanum)', 'EventBookings::ticket/$1');
 
     $routes->post('/', 'Events::create');
     $routes->patch('(:alphanum)', 'Events::update/$1');
@@ -142,22 +142,22 @@ $routes->group('events', static function ($routes) {
     // (:alphanum) route, but keeping the more specific route first matches
     // the ordering convention used for the GET routes above and avoids any
     // ambiguity if the placeholder definitions ever change.
-    $routes->delete('media/(:alphanum)', 'Events::mediaCancel/$1');
+    $routes->delete('media/(:alphanum)', 'EventMedia::mediaCancel/$1');
     $routes->delete('(:alphanum)', 'Events::delete/$1');
     $routes->post('(:alphanum)/cover', 'Events::cover/$1');
 
-    $routes->post('booking', 'Events::booking', ['filter' => 'ratelimit:events_booking,5,300']);
-    $routes->post('cancel', 'Events::cancel');
-    $routes->post('payment/status', 'Events::paymentStatus');
-    $routes->match(['get', 'post'], 'payment/callback', 'Events::paymentCallback');
-    $routes->post('registrations/(:alphanum)/verify-payment', 'Events::verifyRegistrationPayment/$1');
-    $routes->post('registrations/(:alphanum)/refund', 'Events::refundRegistrationPayment/$1');
+    $routes->post('booking', 'EventBookings::booking', ['filter' => 'ratelimit:events_booking,5,300']);
+    $routes->post('cancel', 'EventBookings::cancel');
+    $routes->post('payment/status', 'EventBookings::paymentStatus');
+    $routes->match(['get', 'post'], 'payment/callback', 'EventBookings::paymentCallback');
+    $routes->post('registrations/(:alphanum)/verify-payment', 'EventBookings::verifyRegistrationPayment/$1');
+    $routes->post('registrations/(:alphanum)/refund', 'EventBookings::refundRegistrationPayment/$1');
     // FEAT-26 chunked media upload — replaces the old single-request
     // post('upload/(:alphanum)', 'Events::upload/$1'). No rate limit on the
     // chunk endpoint: chunks are many-per-upload by definition.
-    $routes->post('media/init/(:alphanum)', 'Events::mediaInit/$1');
-    $routes->post('media/chunk/(:alphanum)', 'Events::mediaChunk/$1');
-    $routes->post('media/finalize/(:alphanum)', 'Events::mediaFinalize/$1');
+    $routes->post('media/init/(:alphanum)', 'EventMedia::mediaInit/$1');
+    $routes->post('media/chunk/(:alphanum)', 'EventMedia::mediaChunk/$1');
+    $routes->post('media/finalize/(:alphanum)', 'EventMedia::mediaFinalize/$1');
     $routes->options('/', static function () {});
     $routes->options('(:any)', static function () {});
 });

@@ -7,7 +7,6 @@ use App\Models\ObjectsModel;
 use CodeIgniter\I18n\Time;
 use Config\Database;
 use Config\ObservatoryArchive as ArchiveConfig;
-use Config\Services;
 use RuntimeException;
 
 /**
@@ -270,7 +269,7 @@ class ObjectArchiveSync
             $db->transException(false);
         }
 
-        Services::cache()->deleteMatching('objects_list_*');
+        ListCache::forgetObjects();
     }
 
     /**

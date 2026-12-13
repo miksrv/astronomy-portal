@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Enums\Permission;
+use App\Libraries\ListCache;
 use App\Libraries\LocaleLibrary;
 use App\Libraries\ObjectArchiveNames;
 use App\Libraries\ObjectSimbadLibrary;
@@ -22,6 +23,15 @@ use Exception;
 // TODO: Исправить |is_unique[objects.catalog_name,catalog_name,{id}] для метода update
 class Objects extends BaseApiController
 {
+    /**
+     * Columns the server fills itself (the stored image, the SIMBAD facts — those of the form
+     * come in `simbad` —, the timestamps): never taken from the request body as they are.
+     */
+    private const SERVER_COLUMNS = [
+        'image_file', 'simbad_id', 'object_type', 'maj_axis', 'min_axis', 'aliases',
+        'simbad_checked_at', 'created_at', 'updated_at', 'deleted_at',
+    ];
+
     private SessionLibrary $session;
 
     public function __construct()
@@ -52,15 +62,9 @@ class Objects extends BaseApiController
 
             $result  = (new ObjectsModel())->getObjectsWithCategories($locale);
             $source  = new ObservatoryArchive();
-            $archive = $source->objects();
+            // Without case, as show() and frames() find an object in the archive
+            $byName  = $source->objectsByLowerName();
             $covers  = (new PhotosObjectModel())->getObjectCovers();
-            // Without case, as show() and frames() find an object in the archive: it names an object
-            // after its most-used spelling, which may differ from the catalog's by case alone
-            $byName  = [];
-
-            foreach ($archive as $name => $entry) {
-                $byName[mb_strtolower((string) $name)] = $entry;
-            }
 
             foreach ($result as $object) {
                 $this->_addArchive($object, $byName[mb_strtolower((string) $object->name)] ?? null);
@@ -266,7 +270,7 @@ class Objects extends BaseApiController
             return $this->respondForbidden(lang('App.accessDenied'));
         }
 
-        $input = $this->request->getJSON(true);
+        $input = array_diff_key((array) $this->request->getJSON(true), array_flip(self::SERVER_COLUMNS));
         $rules = [
             'name'          => 'required|min_length[2]|max_length[40]',
             'image'         => 'if_exist|permit_empty|string',
@@ -371,7 +375,7 @@ class Objects extends BaseApiController
                 $this->_fillFromSimbad($input, $categories);
             }
 
-            \Config\Services::cache()->deleteMatching('objects_list_*');
+            ListCache::forgetObjects();
 
             $input['name'] = $input['catalog_name'];
 
@@ -431,7 +435,7 @@ class Objects extends BaseApiController
             return $this->respondForbidden(lang('App.accessDenied'));
         }
 
-        $input = $this->request->getJSON(true);
+        $input = array_diff_key((array) $this->request->getJSON(true), array_flip(self::SERVER_COLUMNS));
         $rules = [
             'name'          => 'required|min_length[2]|max_length[40]', // |is_unique[objects.catalog_name,catalog_name,{id}]
             'image'         => 'if_exist|permit_empty|string',
@@ -534,7 +538,7 @@ class Objects extends BaseApiController
 
             $db->transComplete();
 
-            \Config\Services::cache()->deleteMatching('objects_list_*');
+            ListCache::forgetObjects();
 
             return $this->respondUpdated($input);
         } catch (Exception $e) {
@@ -569,7 +573,7 @@ class Objects extends BaseApiController
 
             $objectsModel->delete($id, true);
 
-            \Config\Services::cache()->deleteMatching('objects_list_*');
+            ListCache::forgetObjects();
 
             return $this->respondDeleted($objectsData);
         } catch (Exception $e) {
@@ -625,7 +629,7 @@ class Objects extends BaseApiController
         try {
             if (!is_dir(UPLOAD_STAR_MAPS))
             {
-                mkdir(UPLOAD_STAR_MAPS,0777, TRUE);
+                mkdir(UPLOAD_STAR_MAPS, 0755, true);
             }
 
             $imageString = str_replace('data:image/png;base64,', '', $imageString);
