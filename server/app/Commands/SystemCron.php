@@ -3,6 +3,7 @@
 namespace App\Commands;
 
 use App\Libraries\EmailQueueProcessor;
+use App\Libraries\ObservatoryArchive;
 use App\Libraries\EventBookingLibrary;
 use App\Libraries\PushQueueProcessor;
 use App\Models\PaymentsModel;
@@ -42,6 +43,7 @@ class SystemCron extends BaseCommand
             $this->step('transactional emails', fn () => $this->report('Transactional emails', (new EmailQueueProcessor())->processTransactional()));
             $this->step('mailings', fn () => $this->reportMailings((new EmailQueueProcessor())->processMailings()));
             $this->step('push', fn () => $this->report('Push notifications', (new PushQueueProcessor())->process()));
+            $this->step('archive cache', fn () => $this->warmArchive());
         } finally {
             flock($lock, LOCK_UN);
             fclose($lock);
@@ -62,6 +64,19 @@ class SystemCron extends BaseCommand
         }
 
         (new EventBookingLibrary())->releaseExpiredBookings();
+    }
+
+    /**
+     * The archive's answers for the catalog and the statistics, fetched again before they
+     * expire: once a day a call to observatory-api here instead of in a visitor's request.
+     */
+    private function warmArchive(): void
+    {
+        $refreshed = (new ObservatoryArchive())->warm();
+
+        if ($refreshed !== []) {
+            CLI::write('Archive cache: refreshed ' . implode(', ', $refreshed) . '.', 'green');
+        }
     }
 
     /**

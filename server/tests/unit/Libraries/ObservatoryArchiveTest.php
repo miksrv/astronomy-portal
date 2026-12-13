@@ -271,4 +271,52 @@ final class ObservatoryArchiveTest extends CIUnitTestCase
         $this->assertFalse(ObservatoryArchiveClient::isNoSuchObject('<html>404 Not Found</html>'));
         $this->assertFalse(ObservatoryArchiveClient::isNoSuchObject(''));
     }
+
+    public function testWarmFetchesAnswersCloseToExpiryAndLeavesFreshOnesAlone(): void
+    {
+        $client  = $this->client([
+            'stats/objects' => ['data' => [['object' => 'M_51', 'total_frames' => 1, 'total_exposure_sec' => 60.0, 'by_filter' => []]]],
+            'stats/nights'  => ['data' => []],
+        ]);
+        $archive = new ObservatoryArchive($client);
+        $cache   = Services::cache();
+
+        // Nothing cached yet: both are fetched
+        $this->assertSame(['objects', 'nights'], $archive->warm());
+        $this->assertCount(2, $client->calls);
+
+        // Fresh: nothing to do
+        $this->assertSame([], $archive->warm());
+        $this->assertCount(2, $client->calls);
+
+        // The catalog's answer is in its last hour: only it is fetched again
+        $old = $cache->get('archive_objects');
+        $old['at'] = time() - (86400 - 600);
+        $cache->save('archive_objects', $old, 600);
+
+        $this->assertSame(['objects'], $archive->warm());
+        $this->assertCount(3, $client->calls);
+        $this->assertGreaterThan(time() - 5, $cache->get('archive_objects')['at']);
+    }
+
+    public function testWarmLeavesADownArchiveAlone(): void
+    {
+        $client = $this->client([]);
+        Services::cache()->save('archive_down', 1, 600);
+
+        $this->assertSame([], (new ObservatoryArchive($client))->warm());
+        $this->assertSame([], $client->calls);
+    }
+
+    public function testObjectsByLowerNameFindsAnObjectWithoutCase(): void
+    {
+        $client = $this->client(['stats/objects' => ['data' => [
+            ['object' => 'M51', 'total_frames' => 3, 'total_exposure_sec' => 180.0, 'by_filter' => []],
+        ]]]);
+
+        $byName = (new ObservatoryArchive($client))->objectsByLowerName();
+
+        $this->assertSame(['m51'], array_keys($byName));
+        $this->assertSame(['frames' => 3, 'exposure' => 180.0], $byName['m51']['statistic']);
+    }
 }
