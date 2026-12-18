@@ -3,7 +3,7 @@ import { cn } from 'simple-react-ui-kit'
 
 import { ApiModel } from '@/api'
 import { UserAvatar } from '@/components/ui/user-avatar/UserAvatar'
-import { HOST_IMG } from '@/utils/constants'
+import { getUserAvatarUrl } from '@/utils/users'
 
 import styles from './styles.module.sass'
 
@@ -26,7 +26,7 @@ export const JobAuthor: React.FC<JobAuthorProps> = ({ job, avatarSize = 'small',
             <UserAvatar
                 size={avatarSize}
                 name={job.author.name}
-                src={job.author.avatar ? `${HOST_IMG}/users/${job.author.id}/${job.author.avatar}` : undefined}
+                src={getUserAvatarUrl(job.author)}
             />
             {job.author.name}
         </span>

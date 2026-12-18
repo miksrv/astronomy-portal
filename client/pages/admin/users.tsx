@@ -19,7 +19,7 @@ import { GetServerSidePropsResult, NextPage } from 'next'
 import { useRouter } from 'next/router'
 import { useTranslation } from 'next-i18next/pages'
 
-import { API, ApiModel, ApiType, HOST_IMG, useAppSelector, wrapper } from '@/api'
+import { API, ApiModel, ApiType, useAppSelector, wrapper } from '@/api'
 import { AppFooter, AppLayout, AppToolbar } from '@/components/common'
 import UserEventsDialog from '@/components/pages/users/UserEventsDialog'
 import { Pagination } from '@/components/ui/pagination'
@@ -31,6 +31,7 @@ import { formatDate } from '@/utils/dates'
 import { getErrorMessage } from '@/utils/errors'
 import { minutesAgo } from '@/utils/helpers'
 import { hasPermission } from '@/utils/permissions'
+import { getUserAvatarUrl } from '@/utils/users'
 
 import styles from './users.module.sass'
 
@@ -243,9 +244,7 @@ const UsersPage: NextPage<object> = () => {
                     <div className={styles.userCell}>
                         <UserAvatar
                             size={'small'}
-                            src={
-                                item.avatar ? `${HOST_IMG}/users/${String(item.id)}/${String(item.avatar)}` : undefined
-                            }
+                            src={getUserAvatarUrl(item)}
                             name={item.name}
                         />
                         <span>{item.name}</span>

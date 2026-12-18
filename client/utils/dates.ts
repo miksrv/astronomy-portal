@@ -1,5 +1,4 @@
 import dayjs, { Dayjs } from 'dayjs'
-import duration from 'dayjs/plugin/duration'
 import relativeTime from 'dayjs/plugin/relativeTime'
 import timezone from 'dayjs/plugin/timezone'
 import utc from 'dayjs/plugin/utc'
@@ -11,7 +10,6 @@ import { TFunction } from 'i18next'
 import 'dayjs/locale/ru'
 
 dayjs.extend(utc)
-dayjs.extend(duration)
 dayjs.extend(relativeTime)
 dayjs.extend(timezone)
 
@@ -68,47 +66,6 @@ export const toISODateTime = (date?: string | Date): string | undefined =>
 
 export const getSecondsUntilUTCDate = (date?: string | Date): number | undefined =>
     date ? dayjs.utc(date).tz(TIME_ZONE).diff(dayjs(), 'second') : undefined
-
-export const getLocalizedTimeFromSec = (sec: number, full: boolean = false, t: TFunction): string => {
-    if (sec <= 0) {
-        return '0'
-    }
-
-    const d = dayjs.duration(sec * 1000)
-
-    if (full) {
-        const parts: string[] = []
-
-        const days = d.days()
-        const hours = d.hours()
-        const minutes = d.minutes()
-        const seconds = d.seconds()
-
-        if (days) {
-            parts.push(t('common.day', '{{count}} день', { count: days }))
-        }
-
-        if (hours) {
-            parts.push(t('common.hour', '{{count}} час', { count: hours }))
-        }
-
-        if (minutes) {
-            parts.push(t('common.minute', '{{count}} минута', { count: minutes }))
-        }
-
-        if (seconds && parts.length === 0) {
-            parts.push(t('common.second', '{{count}} секунда', { count: seconds }))
-        }
-
-        return parts.join(' ')
-    }
-
-    const h = String(d.hours()).padStart(2, '0')
-    const m = String(d.minutes()).padStart(2, '0')
-    const s = String(d.seconds()).padStart(2, '0')
-
-    return `${h}:${m}:${s}`
-}
 
 /**
  * Formats a calendar date ("YYYY-MM-DD", e.g. an observing night) with Intl in the given
@@ -178,11 +135,12 @@ export const formatExposure = (sec: number | undefined, t: TFunction): string =>
 export const getHumanTimeFromSec = (sec: number, t: TFunction): string => {
     const total = Math.max(0, Math.floor(sec))
 
-    const d = dayjs.duration(total * 1000)
-    const days = Math.floor(d.asDays())
-    const hours = d.hours()
-    const minutes = d.minutes()
-    const seconds = d.seconds()
+    // Plain arithmetic: dayjs's duration splits a long span into months of 30.4 days, which
+    // shifts the hours of anything longer than a month
+    const days = Math.floor(total / 86400)
+    const hours = Math.floor((total % 86400) / 3600)
+    const minutes = Math.floor((total % 3600) / 60)
+    const seconds = total % 60
 
     const parts: string[] = []
 

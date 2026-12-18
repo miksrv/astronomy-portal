@@ -1,4 +1,3 @@
-// import { HOST_IMG } from '@/api/api'
 import React from 'react'
 import Lightbox, { Slide } from 'yet-another-react-lightbox'
 import Captions from 'yet-another-react-lightbox/plugins/captions'
@@ -56,11 +55,6 @@ const PhotoLightboxRender: React.FC<PhotoLightboxRenderProps> = ({
 
     // A single photo has nowhere to page to: no arrows, no wrap-around swipe
     const single = (photos?.length ?? 0) <= 1
-
-    // const makeImageLink = (link?: string) =>
-    //     link?.includes('http://') || link?.includes('https://')
-    //         ? link
-    //         : `${HOST_IMG}${link}`
 
     return (
         <Lightbox

@@ -16,7 +16,6 @@ jest.mock('@/api')
 jest.mock('@/utils/dates', () => ({
     formatUTCDate: () => '1 January, 2025',
     getHumanTimeFromSec: () => '8 минут 20 секунд',
-    getLocalizedTimeFromSec: () => '1 день',
     getSecondsUntilUTCDate: jest.fn(() => undefined)
 }))
 

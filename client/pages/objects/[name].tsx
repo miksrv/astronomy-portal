@@ -23,6 +23,7 @@ import { SectionNav, SectionNavItem, StatGrid } from '@/components/ui'
 import { useNow } from '@/hooks/useNow'
 import { getConstellationName } from '@/utils/constellations'
 import { formatDateRange, formatExposure, toISODateTime } from '@/utils/dates'
+import { getErrorStatus } from '@/utils/errors'
 import { createPageUrl } from '@/utils/helpers'
 import { groupFramesIntoNights, toObservingFrames } from '@/utils/observingLog'
 import { createLargePhotoUrl, createMediumPhotoUrl } from '@/utils/photos'
@@ -383,7 +384,7 @@ export const getServerSideProps = wrapper.getServerSideProps(
             } = await store.dispatch(API.endpoints?.objectsGetItem.initiate(objectName))
 
             // Only an unknown name is a 404: an API outage must not tell crawlers the page is gone
-            if (isError && (error as { status?: number } | undefined)?.status !== 404) {
+            if (isError && getErrorStatus(error) !== 404) {
                 throw new Error(`Objects API unavailable: ${objectName}`)
             }
 

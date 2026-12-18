@@ -10,7 +10,6 @@ import {
     displayStatus,
     formatDate,
     formatDuration,
-    formatTime,
     framesDone,
     noticeText,
     totalSeconds
@@ -70,15 +69,13 @@ describe('framesDone', () => {
     })
 })
 
-describe('formatDate / formatTime', () => {
+describe('formatDate', () => {
     it("formats a night as it is and a moment as the observatory's day and time, in the site's formats", () => {
         expect(formatDate('2026-11-10', 'ru')).toBe('10 нояб. 2026')
         expect(formatDate('2026-11-10', 'en')).toBe('10 Nov 2026')
         // 20:30 UTC is already the 11th at the observatory (UTC+5)
         expect(formatDate('2026-11-10T20:30:00Z', 'ru')).toBe('11 нояб. 2026')
-        expect(formatTime('2026-11-10T20:30:00Z', 'en')).toBe('01:30')
         expect(formatDate(null, 'ru')).toBe('—')
-        expect(formatTime(undefined, 'ru')).toBe('—')
     })
 })
 

@@ -20,24 +20,6 @@ export const encodeQueryData = (data: object | void | undefined): string => {
     return ret.length ? '?' + ret.join('&') : ''
 }
 
-/**
- * Returns the formatted time elapsed since the beginning of the event
- * @param sec {number}
- * @returns {string}
- */
-export const formatSecondsToExposure = (sec: number | string): string => {
-    const seconds = Number(sec)
-
-    if (seconds <= 0) {
-        return '0'
-    }
-
-    const h = (seconds / 3600) ^ 0
-    const m = ((seconds - h * 3600) / 60) ^ 0
-
-    return (h < 10 ? '0' + h : h) + ':' + (m < 10 ? '0' + m : m)
-}
-
 export const minutesAgo = (date?: string | Date, withoutSuffix?: boolean): string =>
     date ? dayjs.utc(date).fromNow(withoutSuffix) : ''
 

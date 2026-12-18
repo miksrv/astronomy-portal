@@ -1,7 +1,5 @@
 import { DateTime } from '@/api/types'
 
-import { User } from './user'
-
 export interface Event {
     id: string
     title: string
@@ -95,13 +93,4 @@ export interface EventMedia {
     photographer?: string
     /** ISO datetime the photo was taken (from EXIF `DateTimeOriginal`), used for chronological ordering. Photo-only. */
     takenAt?: string
-}
-
-export interface EventUser extends User {
-    eventId: string
-    name: string
-    ext: string
-    width: number
-    height: number
-    title?: string
 }

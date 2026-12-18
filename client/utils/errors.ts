@@ -22,3 +22,6 @@ export const getErrorMessage = (error: unknown): string | undefined => {
 export const getFieldErrors = (error: unknown): Record<string, string> => {
     return (error as ApiType.ResError)?.errors ?? {}
 }
+
+/** The HTTP status of an RTK Query error (restored by `baseQueryWithErrorTransform`) */
+export const getErrorStatus = (error: unknown): number | undefined => (error as ApiType.ResError | undefined)?.status

@@ -2,7 +2,6 @@ import { TFunction } from 'i18next'
 
 import { ApiModel } from '@/api'
 import { formatCalendarDate, formatUTCDate, TIME_ZONE } from '@/utils/dates'
-import { formatObservatoryTime } from '@/utils/visibility'
 
 import { FINAL_STATUSES, REPEATABLE_STATUSES, SHOWN_FIELDS } from './constants'
 
@@ -60,10 +59,6 @@ export const canRemove = (job: ApiModel.TelescopeJob): boolean => job.status ===
  */
 export const formatDate = (iso: string | null | undefined, locale: string): string =>
     iso ? formatCalendarDate(iso.length === 10 ? iso : formatUTCDate(iso, 'YYYY-MM-DD'), locale) : '—'
-
-/** A moment as the time of day at the observatory, "21:40" */
-export const formatTime = (iso: string | null | undefined, locale: string): string =>
-    formatObservatoryTime(iso ? new Date(iso) : undefined, locale)
 
 export const statusLabel = (status: JobDisplayStatus, t: TFunction): string =>
     ({

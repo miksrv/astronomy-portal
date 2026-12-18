@@ -21,6 +21,7 @@ import {
     getAdjacentEvents
 } from '@/components/pages/stargazing'
 import { PHOTOS_PAGE_SIZE, REVIEWS_PAGE_SIZE } from '@/utils/constants'
+import { getErrorStatus } from '@/utils/errors'
 import { buildEventJsonLd } from '@/utils/eventJsonLd'
 import { createFullMediaUrl, createPreviewMediaUrl } from '@/utils/eventMedia'
 import { hasPermission } from '@/utils/permissions'
@@ -367,7 +368,7 @@ export const getServerSideProps = wrapper.getServerSideProps(
             ])
 
             // Only an unknown id is a 404: an API outage must not tell crawlers the page is gone
-            if (isError && (error as { status?: number } | undefined)?.status !== 404) {
+            if (isError && getErrorStatus(error) !== 404) {
                 throw new Error(`Events API unavailable: ${eventId}`)
             }
 

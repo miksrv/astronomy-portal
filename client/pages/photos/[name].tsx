@@ -26,6 +26,7 @@ import {
 import { getSolvedField, objectAliases, trimAstrometry } from '@/utils/astrometry'
 import { getConstellationName } from '@/utils/constellations'
 import { formatCalendarDate, toISODateTime } from '@/utils/dates'
+import { getErrorStatus } from '@/utils/errors'
 import { createPageUrl } from '@/utils/helpers'
 import { getImageField, Optics } from '@/utils/optics'
 import { hasPermission } from '@/utils/permissions'
@@ -364,7 +365,7 @@ export const getServerSideProps = wrapper.getServerSideProps(
             const { data: photo, isError, error } = await store.dispatch(API.endpoints?.photosGetItem.initiate(photoId))
 
             // Only an unknown id is a 404: an API outage must not tell crawlers the page is gone
-            if (isError && (error as { status?: number } | undefined)?.status !== 404) {
+            if (isError && getErrorStatus(error) !== 404) {
                 throw new Error(`Photos API unavailable: ${photoId}`)
             }
 
