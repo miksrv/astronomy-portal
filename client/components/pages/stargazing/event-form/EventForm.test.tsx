@@ -31,6 +31,12 @@ const setDateTime = (testId: string, date: string, hour: string, minute: string)
     fireEvent.change(minuteSelect, { target: { value: minute } })
 }
 
+// The fields every event needs besides its dates (the registration window is set per test)
+const fillTitleAndTickets = () => {
+    fireEvent.change(screen.getByLabelText('Заголовок'), { target: { value: 'Астровыезд' } })
+    fireEvent.change(screen.getByLabelText('Количество доступных мест'), { target: { value: '30' } })
+}
+
 describe('EventForm', () => {
     it('renders the adult ticket price field', () => {
         render(<EventForm />)
@@ -50,6 +56,10 @@ describe('EventForm', () => {
         }
 
         fireEvent.change(ticketPriceInput, { target: { value: '750' } })
+        fillTitleAndTickets()
+        setDateTime('date', '2026-08-19', '22', '00')
+        setDateTime('registration-start', '2026-08-16', '12', '00')
+        setDateTime('registration-end', '2026-08-19', '21', '00')
 
         fireEvent.click(screen.getByText('Сохранить'))
 
@@ -102,6 +112,7 @@ describe('EventForm', () => {
         const onSubmit = jest.fn()
         render(<EventForm onSubmit={onSubmit} />)
 
+        fillTitleAndTickets()
         setDateTime('date', '2026-08-19', '22', '00')
         setDateTime('registration-start', '2026-08-16', '12', '00')
         setDateTime('registration-end', '2026-08-20', '00', '00')
@@ -118,6 +129,7 @@ describe('EventForm', () => {
         const onSubmit = jest.fn()
         render(<EventForm onSubmit={onSubmit} />)
 
+        fillTitleAndTickets()
         setDateTime('date', '2026-08-19', '22', '00')
         setDateTime('registration-start', '2026-08-19', '21', '00')
         setDateTime('registration-end', '2026-08-19', '20', '00')
@@ -134,6 +146,7 @@ describe('EventForm', () => {
         const onSubmit = jest.fn()
         render(<EventForm onSubmit={onSubmit} />)
 
+        fillTitleAndTickets()
         setDateTime('date', '2026-08-19', '22', '00')
         setDateTime('registration-start', '2026-08-16', '12', '00')
         setDateTime('registration-end', '2026-08-20', '00', '00')
@@ -151,6 +164,20 @@ describe('EventForm', () => {
         await waitFor(() => {
             expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ registrationEnd: '2026-08-19T21:00' }))
         })
+    })
+
+    it('asks for the title, the start, the tickets and the registration window of a new event', async () => {
+        const onSubmit = jest.fn()
+        render(<EventForm onSubmit={onSubmit} />)
+
+        fireEvent.click(screen.getByText('Сохранить'))
+
+        await waitFor(() => {
+            expect(screen.getByText('Введите заголовок')).toBeDefined()
+        })
+        expect(screen.getByText('Укажите дату и время начала')).toBeDefined()
+        expect(screen.getByText('Целое число мест, от 1 до 4999')).toBeDefined()
+        expect(onSubmit).not.toHaveBeenCalled()
     })
 
     // Regression coverage: a create/patch mutation's validation error must

@@ -1,26 +1,17 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Message } from 'simple-react-ui-kit'
-
 import { GetServerSidePropsResult, NextPage } from 'next'
-import Link from 'next/link'
-import { useRouter } from 'next/router'
 import { useTranslation } from 'next-i18next/pages'
 
 import { API, ApiModel, wrapper } from '@/api'
-import { AppFooter, AppLayout, AppToolbar, useUnsavedChangesGuard } from '@/components/common'
-import { FormSkeleton } from '@/components/common/form-layout'
+import { AppFooter, AppLayout, AppToolbar } from '@/components/common'
+import { FormNotFound, FormSkeleton } from '@/components/common/form-layout'
 import { AstroObjectForm, AstroObjectFormType } from '@/components/pages/objects'
+import useEntityFormPage from '@/hooks/useEntityFormPage'
 import { requirePermissionSSR } from '@/utils/adminAuth'
 import { formatObjectName } from '@/utils/strings'
 
 const ObjectFormPage: NextPage<object> = () => {
-    const router = useRouter()
-
-    const id = typeof router.query.id === 'string' ? router.query.id : undefined
     const { t } = useTranslation()
-
-    const [savedName, setSavedName] = useState<string>()
-    const [dirty, setDirty] = useState(false)
+    const { id, guard, onDirtyChange, finished, finish } = useEntityFormPage()
 
     // `currentData`, not `data`: going from one object's form to another's must not show the
     // previous object meanwhile
@@ -32,41 +23,23 @@ const ObjectFormPage: NextPage<object> = () => {
         skip: !id
     })
 
-    const [createObject, { error: createError, isLoading: createLoading, isSuccess: createSuccess }] =
-        API.useObjectsPostMutation()
-
-    const [updateObject, { error: updateError, isLoading: updateLoading, isSuccess: updateSuccess }] =
-        API.useObjectsPatchMutation()
-
-    const saved = createSuccess || updateSuccess
-
-    // Leaving with unsaved changes asks first; the redirect after a save doesn't
-    const guard = useUnsavedChangesGuard(dirty && !saved)
+    const [createObject, { error: createError, isLoading: createLoading }] = API.useObjectsPostMutation()
+    const [updateObject, { error: updateError, isLoading: updateLoading }] = API.useObjectsPatchMutation()
 
     const handleSubmit = async (formData?: AstroObjectFormType) => {
         if (!formData) {
             return
         }
 
-        setSavedName(formData.name)
+        const result = id ? await updateObject(formData) : await createObject(formData)
 
-        if (id) {
-            await updateObject(formData)
-        } else {
-            await createObject(formData)
+        if (!result.error) {
+            finish(`/objects/${formData.name}`)
         }
     }
 
     // Back where the editor came from: the object's page, or the catalog for a new one
     const handleCancel = () => guard.navigate(id ? `/objects/${id}` : '/objects')
-
-    const handleDirtyChange = useCallback((value: boolean) => setDirty(value), [])
-
-    useEffect(() => {
-        if (saved && savedName) {
-            void router.push(`/objects/${savedName}`)
-        }
-    }, [saved, savedName])
 
     const currentPageTitle = id
         ? t('pages.objects-form.edit-title', 'Редактирование {{name}}', { name: formatObjectName(id) })
@@ -91,27 +64,27 @@ const ObjectFormPage: NextPage<object> = () => {
             />
 
             {id && objectError ? (
-                <Message
-                    type={'error'}
+                <FormNotFound
                     title={t('pages.objects-form.not-found-title', 'Объект не найден')}
+                    backHref={'/objects'}
+                    backLabel={t('pages.objects-form.back-to-catalog', 'Вернуться к объектам')}
                 >
                     {t(
                         'pages.objects-form.not-found',
                         'Объекта {{name}} нет в каталоге — возможно, он удалён или в ссылке ошибка.',
                         { name: formatObjectName(id) }
-                    )}{' '}
-                    <Link href={'/objects'}>{t('pages.objects-form.back-to-catalog', 'Вернуться к объектам')}</Link>
-                </Message>
+                    )}
+                </FormNotFound>
             ) : id && objectLoading ? (
                 <FormSkeleton height={960} />
             ) : (
                 <AstroObjectForm
-                    disabled={createLoading || updateLoading || saved}
+                    disabled={createLoading || updateLoading || finished}
                     initialData={objectData}
                     error={createError || updateError}
                     onSubmit={handleSubmit}
                     onCancel={handleCancel}
-                    onDirtyChange={handleDirtyChange}
+                    onDirtyChange={onDirtyChange}
                 />
             )}
 

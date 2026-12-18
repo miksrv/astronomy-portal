@@ -213,10 +213,12 @@ editorial rhythm, so they read as one family:
 - **Forms.** Kit fields, label above (13px/500 secondary, the kit default), hint or error under the
   field (12px). Fields `--space-4` apart, a form column at most 680px wide, or a two-column grid
   (`repeat(auto-fit, minmax(280px, 1fr))`) on wide screens. Actions at the end, right-aligned,
-  cancel first and the primary last; full width on phones. Server errors go on their fields via
-  `useApiFormError`; a form-level error is a `Message type="error"` above the actions.
+  cancel first and the primary last; full width on phones. Server errors go on their fields,
+  a form-level error is `FormActions`' `error` (a `Message type="error"` above the actions).
   A form page is built from `components/common/form-layout`, never from its own grid and footer
-  styles: the object, photo and event forms are the reference.
+  styles: the object, photo and event forms are the reference; the campaign forms (mailing,
+  push) share `CampaignForm`. `FormNotFound` stands in for the form when the record to edit
+  doesn't exist.
   Fields are grouped in `fieldset`s with a `legend` (what the object is, where, its facts…);
   a hint under a field (caption) gives the format by example instead of a placeholder, which
   reads as a value already typed. Leaving a form with unsaved changes asks first:

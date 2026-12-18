@@ -1,37 +1,28 @@
-import { useCallback, useEffect, useState } from 'react'
-
 import { GetServerSidePropsResult, NextPage } from 'next'
-import { useRouter } from 'next/router'
 import { useTranslation } from 'next-i18next/pages'
 
 import { API, ApiModel, wrapper } from '@/api'
-import { AppFooter, AppLayout, AppToolbar, useUnsavedChangesGuard } from '@/components/common'
-import { FormSkeleton } from '@/components/common/form-layout'
+import { AppFooter, AppLayout, AppToolbar } from '@/components/common'
+import { FormNotFound, FormSkeleton } from '@/components/common/form-layout'
 import { EventForm, EventFormType } from '@/components/pages/stargazing'
+import useEntityFormPage from '@/hooks/useEntityFormPage'
 import { requirePermissionSSR } from '@/utils/adminAuth'
 
 const StargazingFormPage: NextPage<object> = () => {
-    const router = useRouter()
-
-    const id = typeof router.query.id === 'string' ? router.query.id : undefined
     const { t } = useTranslation()
+    const { id, guard, onDirtyChange, finished, finish } = useEntityFormPage()
 
-    // The event that was saved: its page is where the editor goes next
-    const [savedId, setSavedId] = useState<string>()
-    const [dirty, setDirty] = useState(false)
-
-    const { data: eventData, isLoading: eventLoading } = API.useEventGetItemQuery(id as string, {
+    const {
+        currentData: eventData,
+        isFetching: eventLoading,
+        isError: eventError
+    } = API.useEventGetItemQuery(id as string, {
         skip: !id
     })
 
     const [createEvent, { error: createError, isLoading: createLoading }] = API.useEventCreatePostMutation()
     const [patchEvent, { error: patchError, isLoading: patchLoading }] = API.useEventPatchMutation()
     const [updateCover, { error: coverError, isLoading: coverLoading }] = API.useEventUpdateCoverMutation()
-
-    const saved = !!savedId
-
-    // Leaving with unsaved changes asks first; the redirect after a save doesn't
-    const guard = useUnsavedChangesGuard(dirty && !saved)
 
     const handleSubmit = async (data?: EventFormType) => {
         if (!data) {
@@ -56,7 +47,7 @@ const StargazingFormPage: NextPage<object> = () => {
             const result = await patchEvent({ ...fields, id })
 
             if (!result.error) {
-                setSavedId(id)
+                finish(`/stargazing/${id}`)
             }
 
             return
@@ -64,8 +55,11 @@ const StargazingFormPage: NextPage<object> = () => {
 
         const createData = new FormData()
 
+        // An empty optional field is left out: the API reads every sent value
         Object.entries(fields).forEach(([key, value]) => {
-            createData.append(key, value as string)
+            if (value != null && value !== '') {
+                createData.append(key, String(value))
+            }
         })
 
         if (upload instanceof File) {
@@ -75,20 +69,12 @@ const StargazingFormPage: NextPage<object> = () => {
         const result = await createEvent(createData)
 
         if (!result.error && result.data && 'id' in result.data) {
-            setSavedId(result.data.id)
+            finish(`/stargazing/${result.data.id}`)
         }
     }
 
     // Back where the editor came from: the event's page, or the list for a new one
     const handleCancel = () => guard.navigate(id ? `/stargazing/${id}` : '/stargazing')
-
-    const handleDirtyChange = useCallback((value: boolean) => setDirty(value), [])
-
-    useEffect(() => {
-        if (savedId) {
-            void router.push(`/stargazing/${savedId}`)
-        }
-    }, [savedId])
 
     const currentPageTitle = id
         ? t('pages.stargazing.edit-event', 'Редактирование астровыезда')
@@ -111,16 +97,27 @@ const StargazingFormPage: NextPage<object> = () => {
                 ]}
             />
 
-            {id && eventLoading ? (
+            {id && eventError ? (
+                <FormNotFound
+                    title={t('pages.stargazing.form-not-found-title', 'Астровыезд не найден')}
+                    backHref={'/stargazing'}
+                    backLabel={t('pages.stargazing.back-to-list', 'Вернуться к астровыездам')}
+                >
+                    {t(
+                        'pages.stargazing.form-not-found',
+                        'Такого астровыезда нет — возможно, он удалён или в ссылке ошибка.'
+                    )}
+                </FormNotFound>
+            ) : id && eventLoading ? (
                 <FormSkeleton />
             ) : (
                 <EventForm
-                    disabled={createLoading || patchLoading || coverLoading || saved}
+                    disabled={createLoading || patchLoading || coverLoading || finished}
                     initialData={eventData}
                     error={createError || patchError || coverError}
                     onSubmit={handleSubmit}
                     onCancel={handleCancel}
-                    onDirtyChange={handleDirtyChange}
+                    onDirtyChange={onDirtyChange}
                 />
             )}
 

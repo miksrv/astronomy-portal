@@ -1,7 +1,6 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { Controller, FieldErrors, useFieldArray, useForm } from 'react-hook-form'
-import { Button, Input, Message, Select } from 'simple-react-ui-kit'
-import { zodResolver } from '@hookform/resolvers/zod'
+import React, { useMemo, useState } from 'react'
+import { Controller, useFieldArray } from 'react-hook-form'
+import { Button, Input, Select } from 'simple-react-ui-kit'
 
 import { useTranslation } from 'next-i18next/pages'
 
@@ -18,11 +17,8 @@ import {
 } from '@/components/common/form-layout'
 import { ImageUploadField } from '@/components/common/image-upload-field'
 import { DateTimeInput } from '@/components/ui/date-time-input'
-import useApiFormError from '@/hooks/useApiFormError'
-import useScrollToApiFieldErrors from '@/hooks/useScrollToApiFieldErrors'
-import useSyncApiFieldErrors from '@/hooks/useSyncApiFieldErrors'
+import useEntityForm from '@/hooks/useEntityForm'
 import { getFilterColor } from '@/utils/colors'
-import { flattenFieldErrorPaths, scrollToFirstFieldError } from '@/utils/formErrorScroll'
 import { createLargePhotoUrl } from '@/utils/photos'
 import { formatObjectName } from '@/utils/strings'
 
@@ -83,53 +79,51 @@ export const AstroPhotoForm: React.FC<AstroPhotoFormProps> = ({
 
     const photoSchema = useMemo(() => createPhotoSchema(t), [t])
 
-    const {
-        control,
-        handleSubmit,
-        reset,
-        setValue,
-        setError,
-        formState: { errors, isSubmitting, isDirty }
-    } = useForm<AstroPhotoFormValues>({
-        resolver: zodResolver(photoSchema),
-        // Not `mode: 'onChange'` + gating the button on `isValid`: with a
-        // schema resolver, RHF only populates errors for fields the user has
-        // already touched, so on a fresh "create" form the Save button would
-        // sit silently disabled with zero visible explanation until every
-        // field had been individually edited. Leaving RHF at its default
-        // means the first submit attempt validates everything and shows
-        // every error at once (see ReviewForm.tsx/ProfileCard.tsx).
-        defaultValues: {
-            categories: [],
-            objects: [],
-            equipments: [],
-            date: '',
-            filters: [],
-            upload: undefined
+    const { control, submit, setValue, formError, formState } = useEntityForm<AstroPhotoFormValues, AstroPhotoFormType>(
+        {
+            schema: photoSchema,
+            defaultValues: {
+                categories: [],
+                objects: [],
+                equipments: [],
+                date: '',
+                filters: [],
+                upload: undefined
+            },
+            error,
+            onDirtyChange,
+            record: initialData,
+            recordKey: (record) => record.id,
+            toValues: (record) => {
+                const filterTypes = record.filters ? (Object.keys(record.filters) as ApiModel.FilterTypes[]) : []
+
+                return {
+                    categories: record.categories ?? [],
+                    objects: record.objects ?? [],
+                    equipments: record.equipments ?? [],
+                    date: record.date ?? '',
+                    filters: filterTypes.map((filter) => ({
+                        filter,
+                        frames: record.filters?.[filter]?.frames ?? NaN,
+                        // Stored in seconds, edited in minutes
+                        exposure: record.filters?.[filter]?.exposure
+                            ? (record.filters[filter].exposure as number) / 60
+                            : NaN
+                    })),
+                    upload: undefined
+                }
+            }
         }
-    })
+    )
+
+    const { errors } = formState
 
     const { fields, append, remove } = useFieldArray({ control, name: 'filters' })
-
-    const { message, fieldErrors } = useApiFormError(error)
-    useSyncApiFieldErrors(fieldErrors, setError)
-    useScrollToApiFieldErrors(fieldErrors)
-
-    // An error with no field to show it on (the server, the network, the file upload) goes above the actions
-    const formError =
-        error && !Object.keys(fieldErrors).length
-            ? message ||
-              t('common.request-error', 'Не удалось выполнить запрос. Проверьте соединение и попробуйте ещё раз.')
-            : undefined
-
-    useEffect(() => {
-        onDirtyChange?.(isDirty)
-    }, [isDirty, onDirtyChange])
 
     const addedFilterTypes = fields.map((field) => field.filter)
     const availableFilters = FILTER_KEYS.filter((filter) => !addedFilterTypes.includes(filter))
 
-    const isFormDisabled = !!disabled || isSubmitting
+    const isFormDisabled = !!disabled
 
     const handleAddFilter = () => {
         if (selectedFilter) {
@@ -137,39 +131,6 @@ export const AstroPhotoForm: React.FC<AstroPhotoFormProps> = ({
             setSelectedFilter(undefined)
         }
     }
-
-    // Server data arrives a tick after mount (it's fetched by the parent page),
-    // so the `defaultValues` above only cover the "create" case - re-sync the
-    // whole form once the real photo data shows up. Only once per photo: a
-    // refetch after the fields were saved but the file failed must not wipe
-    // the chosen file and the unsaved edits
-    // Which record the form was filled from (`undefined` until the first fill; a new record has no key)
-    const syncedRecord = useRef<{ key?: string }>(undefined)
-
-    useEffect(() => {
-        if (initialData && (!syncedRecord.current || syncedRecord.current.key !== initialData.id)) {
-            syncedRecord.current = { key: initialData.id }
-
-            const initialFilterTypes = initialData.filters
-                ? (Object.keys(initialData.filters) as ApiModel.FilterTypes[])
-                : []
-
-            reset({
-                categories: initialData.categories ?? [],
-                objects: initialData.objects ?? [],
-                equipments: initialData.equipments ?? [],
-                date: initialData.date ?? '',
-                filters: initialFilterTypes.map((filter) => ({
-                    filter,
-                    frames: initialData.filters?.[filter]?.frames ?? NaN,
-                    exposure: initialData.filters?.[filter]?.exposure
-                        ? (initialData.filters[filter]?.exposure as number) / 60
-                        : NaN
-                })),
-                upload: undefined
-            })
-        }
-    }, [initialData, reset])
 
     const onValidSubmit = (values: AstroPhotoFormValues) => {
         const filters = values.filters.reduce<ApiModel.Filters>((acc, item) => {
@@ -188,16 +149,8 @@ export const AstroPhotoForm: React.FC<AstroPhotoFormProps> = ({
         })
     }
 
-    // Fires when a submit attempt fails client-side (zod) validation - with
-    // no mutation ever called, this is the only signal the user gets, so it
-    // has to do more than the inline field message on its own can (see
-    // `scrollToFirstFieldError`).
-    const onInvalidSubmit = (formErrors: FieldErrors<AstroPhotoFormValues>) => {
-        scrollToFirstFieldError(flattenFieldErrorPaths(formErrors))
-    }
-
     return (
-        <FormLayout onSubmit={handleSubmit(onValidSubmit, onInvalidSubmit)}>
+        <FormLayout onSubmit={submit(onValidSubmit)}>
             <FormSection
                 title={t('components.pages.photos.astro-photo-form.group-subject', 'Что на снимке')}
                 disabled={isFormDisabled}
@@ -451,14 +404,12 @@ export const AstroPhotoForm: React.FC<AstroPhotoFormProps> = ({
                 />
             </FormSection>
 
-            {formError && <Message type={'error'}>{formError}</Message>}
-
-            <FormActions>
+            <FormActions error={formError}>
                 <Button
                     type={'button'}
                     mode={'outline'}
                     label={t('common.cancel', 'Отмена')}
-                    disabled={isSubmitting}
+                    disabled={isFormDisabled}
                     onClick={onCancel}
                 />
 
@@ -466,7 +417,7 @@ export const AstroPhotoForm: React.FC<AstroPhotoFormProps> = ({
                     type={'submit'}
                     mode={'primary'}
                     label={t('common.save', 'Сохранить')}
-                    loading={isSubmitting || (!!disabled && isDirty)}
+                    loading={isFormDisabled}
                     disabled={isFormDisabled}
                 />
             </FormActions>

@@ -1,28 +1,28 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
 
 import { GetServerSidePropsResult, NextPage } from 'next'
-import { useRouter } from 'next/router'
 import { useTranslation } from 'next-i18next/pages'
 
 import { API, ApiModel, wrapper } from '@/api'
-import { AppFooter, AppLayout, AppToolbar, useUnsavedChangesGuard } from '@/components/common'
-import { FormSkeleton } from '@/components/common/form-layout'
+import { AppFooter, AppLayout, AppToolbar } from '@/components/common'
+import { FormNotFound, FormSkeleton } from '@/components/common/form-layout'
 import { AstroPhotoForm, AstroPhotoFormType } from '@/components/pages/photos'
+import useEntityFormPage from '@/hooks/useEntityFormPage'
 import { requirePermissionSSR } from '@/utils/adminAuth'
 
 const PhotoFormPage: NextPage<object> = () => {
-    const router = useRouter()
-
-    const id = typeof router.query.id === 'string' ? router.query.id : undefined
     const { t } = useTranslation()
+    const { id, guard, onDirtyChange, finished, finish } = useEntityFormPage()
 
     // The photo this form has written: the edited one, or the one just created (its file may
     // still fail to upload, and the next attempt must update it, not create another)
     const [savedId, setSavedId] = useState<string>()
-    const [saved, setSaved] = useState(false)
-    const [dirty, setDirty] = useState(false)
 
-    const { data: photoData, isLoading: photoLoading } = API.usePhotosGetItemQuery(id as string, {
+    const {
+        currentData: photoData,
+        isFetching: photoLoading,
+        isError: photoError
+    } = API.usePhotosGetItemQuery(id as string, {
         skip: !id
     })
 
@@ -30,16 +30,13 @@ const PhotoFormPage: NextPage<object> = () => {
     const [updatePhoto, { error: updateError, isLoading: updateLoading }] = API.usePhotoPatchMutation()
     const [uploadPhoto, { error: uploadError, isLoading: uploadLoading }] = API.usePhotosPostUploadMutation()
 
-    // Leaving with unsaved changes asks first; the redirect after a save doesn't
-    const guard = useUnsavedChangesGuard(dirty && !saved)
-
     const handleSubmit = async (data?: AstroPhotoFormType) => {
         if (!data) {
             return
         }
 
         const { upload, ...fields } = data
-        const photoId = savedId ?? fields.id
+        const photoId = savedId ?? id
 
         const result = photoId ? await updatePhoto({ ...fields, id: photoId }) : await createPhoto(fields)
 
@@ -68,19 +65,11 @@ const PhotoFormPage: NextPage<object> = () => {
             }
         }
 
-        setSaved(true)
+        finish(`/photos/${targetId}`)
     }
 
     // Back where the editor came from: the photo's page, or the gallery for a new one
     const handleCancel = () => guard.navigate(id ? `/photos/${id}` : '/photos')
-
-    const handleDirtyChange = useCallback((value: boolean) => setDirty(value), [])
-
-    useEffect(() => {
-        if (saved && savedId) {
-            void router.push(`/photos/${savedId}`)
-        }
-    }, [saved, savedId])
 
     const currentPageTitle = id
         ? t('pages.photos-form.edit-title', 'Редактирование фотографии')
@@ -103,16 +92,27 @@ const PhotoFormPage: NextPage<object> = () => {
                 ]}
             />
 
-            {id && photoLoading ? (
+            {id && photoError ? (
+                <FormNotFound
+                    title={t('pages.photos-form.not-found-title', 'Фотография не найдена')}
+                    backHref={'/photos'}
+                    backLabel={t('pages.photos-form.back-to-gallery', 'Вернуться к астрофото')}
+                >
+                    {t(
+                        'pages.photos-form.not-found',
+                        'Такой фотографии нет в архиве — возможно, она удалена или в ссылке ошибка.'
+                    )}
+                </FormNotFound>
+            ) : id && photoLoading ? (
                 <FormSkeleton />
             ) : (
                 <AstroPhotoForm
-                    disabled={createLoading || updateLoading || uploadLoading || saved}
+                    disabled={createLoading || updateLoading || uploadLoading || finished}
                     initialData={photoData}
                     error={createError || updateError || uploadError}
                     onSubmit={handleSubmit}
                     onCancel={handleCancel}
-                    onDirtyChange={handleDirtyChange}
+                    onDirtyChange={onDirtyChange}
                 />
             )}
 
