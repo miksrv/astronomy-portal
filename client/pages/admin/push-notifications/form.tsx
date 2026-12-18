@@ -1,62 +1,39 @@
-import { useState } from 'react'
-import { Button, Container, Dialog, Input, Message, Select, TextArea } from 'simple-react-ui-kit'
+import { useMemo } from 'react'
+import { Controller } from 'react-hook-form'
+import { Input, TextArea } from 'simple-react-ui-kit'
 
 import { GetServerSidePropsResult, NextPage } from 'next'
 import { useRouter } from 'next/router'
 import { useTranslation } from 'next-i18next/pages'
 
 import { API, ApiModel, ApiType, HOST_IMG, wrapper } from '@/api'
-import { AppFooter, AppLayout, AppToolbar } from '@/components/common'
+import { AppFooter, AppLayout, AppToolbar, useUnsavedChangesGuard } from '@/components/common'
+import { FormGrid } from '@/components/common/form-layout'
+import { CampaignForm, createPushSchema, PushFormValues } from '@/components/pages/mailing'
 import { useCampaignForm } from '@/hooks/useCampaignForm'
 import { requirePermissionSSR } from '@/utils/adminAuth'
-import { getErrorMessage } from '@/utils/errors'
-
-import styles from './styles.module.sass'
 
 const PushNotificationFormPage: NextPage<object> = () => {
     const { t } = useTranslation()
     const router = useRouter()
 
-    const { id } = router.query as { id?: string }
+    const id = typeof router.query.id === 'string' ? router.query.id : undefined
 
-    const [title, setTitle] = useState('')
-    const [body, setBody] = useState('')
-    const [url, setUrl] = useState('')
+    const schema = useMemo(() => createPushSchema(t), [t])
 
-    const {
-        audiencesData,
-        audiencesLoading,
-        audienceValue,
-        setAudienceValue,
-        mediaUrl: iconUrl,
-        showConfirm,
-        setShowConfirm,
-        currentId,
-        isDraft,
-        isBusy,
-        createLoading,
-        updateLoading,
-        createSuccess,
-        updateSuccess,
-        saveError,
-        uploadLoading,
-        testLoading,
-        testSuccess,
-        testError,
-        launchLoading,
-        launchError,
-        handleSaveDraft,
-        handleFileChange: handleIconChange,
-        handleTestSend,
-        handleLaunchConfirm
-    } = useCampaignForm<
+    const campaign = useCampaignForm<
         ApiModel.PushNotification,
+        PushFormValues,
         ApiModel.CreatePushNotificationRequest,
         ApiModel.UpdatePushNotificationRequest,
         ApiType.Push.ResPushUpload
     >({
         id,
         redirectPath: '/admin/push-notifications',
+        schema,
+        defaultValues: { audience: 'all', title: '', body: '', url: '' },
+        toValues: (item) => ({ title: item.title, body: item.body, url: item.url ?? '' }),
+        toPayload: (values) => ({ title: values.title, body: values.body, url: values.url || undefined }),
         useGetItemQuery: API.usePushNotificationGetItemQuery,
         useGetAudiencesQuery: API.usePushNotificationGetAudiencesQuery,
         useCreateMutation: API.usePushNotificationCreateMutation,
@@ -64,22 +41,17 @@ const PushNotificationFormPage: NextPage<object> = () => {
         useUploadMutation: API.usePushNotificationUploadIconMutation,
         useTestSendMutation: API.usePushNotificationTestSendMutation,
         useLaunchMutation: API.usePushNotificationLaunchMutation,
-        onItemLoaded: (item) => {
-            setTitle(item.title)
-            setBody(item.body)
-            setUrl(item.url ?? '')
-        },
         uploadFieldName: 'image',
         getMediaUrl: (item) => (item.icon ? `${HOST_IMG}${item.icon}` : undefined),
-        getUploadedUrl: (data) => `${HOST_IMG}${data.icon}`,
-        buildCreatePayload: (audience) => ({ body, title, url: url.trim() || undefined, ...audience }),
-        buildUpdatePayload: (audience) => ({ body, title, url: url.trim() || undefined, ...audience })
+        getUploadedUrl: (data) => `${HOST_IMG}${data.icon}`
     })
 
-    const isValid = title.trim() !== '' && body.trim() !== ''
+    const { control } = campaign.form
 
-    const isEditing = Boolean(id)
-    const pageTitle = isEditing
+    // Leaving with unsaved changes asks first
+    const guard = useUnsavedChangesGuard(campaign.isDirty)
+
+    const pageTitle = id
         ? t('pages.push-notifications.edit-campaign', 'Редактировать уведомление')
         : t('pages.push-notifications.create', 'Новое уведомление')
 
@@ -97,170 +69,65 @@ const PushNotificationFormPage: NextPage<object> = () => {
                 ]}
             />
 
-            <Container className={styles.formContainer}>
-                {(saveError || createSuccess || updateSuccess) && (
-                    <Message
-                        className={styles.formMessage}
-                        type={saveError ? 'error' : 'success'}
-                    >
-                        {saveError
-                            ? (getErrorMessage(saveError) ??
-                              t('pages.push-notifications.save-error', 'Ошибка сохранения'))
-                            : t('pages.push-notifications.save-success', 'Сохранено')}
-                    </Message>
-                )}
-
-                {(testError || testSuccess) && (
-                    <Message
-                        className={styles.formMessage}
-                        type={testError ? 'error' : 'success'}
-                    >
-                        {testSuccess
-                            ? t('pages.push-notifications.test-send-success', 'Тестовое уведомление отправлено')
-                            : t('pages.push-notifications.test-send-error', 'Ошибка отправки теста')}
-                    </Message>
-                )}
-
-                {Boolean(launchError) && (
-                    <Message
-                        className={styles.formMessage}
-                        type={'error'}
-                    >
-                        {getErrorMessage(launchError) ??
-                            t('pages.push-notifications.launch-error', 'Не удалось запустить рассылку')}
-                    </Message>
-                )}
-
-                <Select<string>
-                    className={styles.formGroup}
-                    label={t('pages.push-notifications.field-audience', 'Аудитория')}
-                    placeholder={t('pages.push-notifications.field-audience', 'Аудитория')}
-                    loading={audiencesLoading}
-                    disabled={!isDraft || isBusy}
-                    value={audienceValue}
-                    options={audiencesData?.items?.map((item) => ({
-                        key: item.type === 'event' && item.eventId ? `event_${item.eventId}` : 'all',
-                        value: `${item.labelRu} (${item.count})`
-                    }))}
-                    onSelect={(values) => {
-                        if (values?.[0]?.key !== undefined) {
-                            setAudienceValue(values[0].key)
-                        }
-                    }}
-                />
-
-                <Input
-                    size={'medium'}
-                    className={styles.formGroup}
-                    label={t('pages.push-notifications.field-title', 'Заголовок уведомления')}
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    disabled={isBusy}
-                />
-
-                <TextArea
-                    size={'medium'}
-                    autoResize={true}
-                    className={styles.formGroup}
-                    label={t('pages.push-notifications.field-body', 'Текст уведомления')}
-                    value={body}
-                    onChange={(e) => setBody(e.target.value)}
-                    disabled={isBusy}
-                />
-
-                <Input
-                    size={'medium'}
-                    className={styles.formGroup}
-                    label={t('pages.push-notifications.field-url', 'Ссылка при клике')}
-                    value={url}
-                    onChange={(e) => setUrl(e.target.value)}
-                    disabled={isBusy}
-                />
-
-                <div className={styles.formGroup}>
-                    <span className={styles.fieldLabel}>
-                        {t('pages.push-notifications.field-icon', 'Иконка уведомления')}
-                    </span>
-                    <input
-                        type={'file'}
-                        className={styles.fileInput}
-                        accept={'image/*'}
-                        onChange={handleIconChange}
-                        disabled={uploadLoading || isBusy || !currentId}
-                    />
-                    {uploadLoading && <span>{t('pages.push-notifications.uploading', 'Загрузка...')}</span>}
-                    {iconUrl && (
-                        <div className={styles.imagePreview}>
-                            {/* eslint-disable-next-line next/no-img-element */}
-                            <img
-                                src={iconUrl}
-                                alt={t('pages.push-notifications.image-preview-alt', 'Предпросмотр')}
-                            />
-                        </div>
-                    )}
-                    {!currentId && (
-                        <small className={styles.fieldHint}>
-                            {t(
-                                'pages.push-notifications.save-first-hint',
-                                'Сначала сохраните черновик для загрузки иконки'
-                            )}
-                        </small>
-                    )}
-                </div>
-
-                <div className={styles.formActions}>
-                    <Button
-                        mode={'secondary'}
-                        label={t('pages.push-notifications.save-draft', 'Сохранить черновик')}
-                        onClick={handleSaveDraft}
-                        disabled={isBusy || title.trim() === ''}
-                        loading={createLoading || updateLoading}
-                    />
-
-                    <Button
-                        mode={'secondary'}
-                        label={t('pages.push-notifications.test-send', 'Отправить тест')}
-                        onClick={handleTestSend}
-                        disabled={isBusy || testLoading || !currentId}
-                        loading={testLoading}
-                    />
-
-                    <Button
-                        mode={'primary'}
-                        label={t('pages.push-notifications.launch', 'Запустить рассылку')}
-                        onClick={() => setShowConfirm(true)}
-                        disabled={!isValid || isBusy || !currentId}
-                    />
-                </div>
-            </Container>
-
-            <Dialog
-                title={t('pages.push-notifications.launch', 'Запустить рассылку')}
-                open={showConfirm}
-                showOverlay={true}
-                showCloseButton={true}
-                onCloseDialog={() => setShowConfirm(false)}
-            >
-                <p>
-                    {t(
+            <CampaignForm
+                campaign={campaign}
+                texts={{
+                    imageTitle: t('pages.push-notifications.field-icon', 'Иконка уведомления'),
+                    testSent: t('pages.push-notifications.test-send-success', 'Тестовое уведомление отправлено'),
+                    launchConfirm: t(
                         'pages.push-notifications.launch-confirm',
                         'Вы уверены? Push-уведомления будут отправлены подписчикам.'
-                    )}
-                </p>
-                <div className={styles.modalActions}>
-                    <Button
-                        mode={'outline'}
-                        label={t('pages.push-notifications.cancel', 'Отмена')}
-                        onClick={() => setShowConfirm(false)}
+                    )
+                }}
+            >
+                <FormGrid columns={1}>
+                    <Controller
+                        name={'title'}
+                        control={control}
+                        render={({ field, fieldState }) => (
+                            <Input
+                                {...field}
+                                required={true}
+                                size={'medium'}
+                                label={t('pages.push-notifications.field-title', 'Заголовок уведомления')}
+                                error={fieldState.error?.message}
+                            />
+                        )}
                     />
-                    <Button
-                        mode={'primary'}
-                        label={t('pages.push-notifications.launch', 'Запустить рассылку')}
-                        onClick={handleLaunchConfirm}
-                        loading={launchLoading}
+
+                    <Controller
+                        name={'body'}
+                        control={control}
+                        render={({ field, fieldState }) => (
+                            <TextArea
+                                {...field}
+                                required={true}
+                                size={'medium'}
+                                autoResize={true}
+                                label={t('pages.push-notifications.field-body', 'Текст уведомления')}
+                                error={fieldState.error?.message}
+                            />
+                        )}
                     />
-                </div>
-            </Dialog>
+
+                    <Controller
+                        name={'url'}
+                        control={control}
+                        render={({ field, fieldState }) => (
+                            <Input
+                                {...field}
+                                size={'medium'}
+                                type={'url'}
+                                inputMode={'url'}
+                                label={t('pages.push-notifications.field-url', 'Ссылка при клике')}
+                                error={fieldState.error?.message}
+                            />
+                        )}
+                    />
+                </FormGrid>
+            </CampaignForm>
+
+            {guard.dialog}
 
             <AppFooter />
         </AppLayout>

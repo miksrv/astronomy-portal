@@ -1,61 +1,39 @@
-import { useState } from 'react'
-import { Button, Container, Dialog, Input, Message, Select, TextArea } from 'simple-react-ui-kit'
+import { useMemo } from 'react'
+import { Controller } from 'react-hook-form'
+import { Input, TextArea } from 'simple-react-ui-kit'
 
 import { GetServerSidePropsResult, NextPage } from 'next'
 import { useRouter } from 'next/router'
 import { useTranslation } from 'next-i18next/pages'
 
 import { API, ApiModel, ApiType, HOST_IMG, wrapper } from '@/api'
-import { AppFooter, AppLayout, AppToolbar } from '@/components/common'
+import { AppFooter, AppLayout, AppToolbar, useUnsavedChangesGuard } from '@/components/common'
+import { FormGrid } from '@/components/common/form-layout'
+import { CampaignForm, createMailingSchema, MailingFormValues } from '@/components/pages/mailing'
 import { useCampaignForm } from '@/hooks/useCampaignForm'
 import { requirePermissionSSR } from '@/utils/adminAuth'
-import { getErrorMessage } from '@/utils/errors'
-
-import styles from './styles.module.sass'
 
 const MailingFormPage: NextPage<object> = () => {
     const { t } = useTranslation()
     const router = useRouter()
 
-    const { id } = router.query as { id?: string }
+    const id = typeof router.query.id === 'string' ? router.query.id : undefined
 
-    const [subject, setSubject] = useState('')
-    const [content, setContent] = useState('')
+    const schema = useMemo(() => createMailingSchema(t), [t])
 
-    const {
-        audiencesData,
-        audiencesLoading,
-        audienceValue,
-        setAudienceValue,
-        mediaUrl: imageUrl,
-        showConfirm,
-        setShowConfirm,
-        currentId,
-        isDraft,
-        isBusy,
-        createLoading,
-        updateLoading,
-        createSuccess,
-        updateSuccess,
-        saveError,
-        uploadLoading,
-        testLoading,
-        testSuccess,
-        testError,
-        launchLoading,
-        launchError,
-        handleSaveDraft,
-        handleFileChange: handleImageChange,
-        handleTestSend,
-        handleLaunchConfirm
-    } = useCampaignForm<
+    const campaign = useCampaignForm<
         ApiModel.Mailing,
+        MailingFormValues,
         ApiModel.CreateMailingRequest,
         ApiModel.UpdateMailingRequest,
         ApiType.Mailings.ResMailingUpload
     >({
         id,
         redirectPath: '/admin/mailing',
+        schema,
+        defaultValues: { audience: 'all', subject: '', content: '' },
+        toValues: (item) => ({ subject: item.subject, content: item.content }),
+        toPayload: (values) => ({ subject: values.subject, content: values.content }),
         useGetItemQuery: API.useMailingGetItemQuery,
         useGetAudiencesQuery: API.useMailingGetAudiencesQuery,
         useCreateMutation: API.useMailingCreateMutation,
@@ -63,21 +41,17 @@ const MailingFormPage: NextPage<object> = () => {
         useUploadMutation: API.useMailingUploadImageMutation,
         useTestSendMutation: API.useMailingTestSendMutation,
         useLaunchMutation: API.useMailingLaunchMutation,
-        onItemLoaded: (item) => {
-            setSubject(item.subject)
-            setContent(item.content)
-        },
         uploadFieldName: 'upload',
         getMediaUrl: (item) => (item.image ? `${HOST_IMG}${item.image}` : undefined),
-        getUploadedUrl: (data) => `${HOST_IMG}${data.image}`,
-        buildCreatePayload: (audience) => ({ content, subject, ...audience }),
-        buildUpdatePayload: (audience) => ({ content, subject, ...audience })
+        getUploadedUrl: (data) => `${HOST_IMG}${data.image}`
     })
 
-    const isValid = subject.trim() !== '' && content.trim() !== ''
+    const { control } = campaign.form
 
-    const isEditing = Boolean(id)
-    const pageTitle = isEditing
+    // Leaving with unsaved changes asks first
+    const guard = useUnsavedChangesGuard(campaign.isDirty)
+
+    const pageTitle = id
         ? t('pages.mailing.edit-campaign', 'Редактировать рассылку')
         : t('pages.mailing.create', 'Новая рассылка')
 
@@ -93,152 +67,47 @@ const MailingFormPage: NextPage<object> = () => {
                 links={[{ link: '/admin/mailing', text: t('pages.mailing.title', 'Рассылки') }]}
             />
 
-            <Container className={styles.formContainer}>
-                {(saveError || createSuccess || updateSuccess) && (
-                    <Message
-                        className={styles.formMessage}
-                        type={saveError ? 'error' : 'success'}
-                    >
-                        {saveError
-                            ? (getErrorMessage(saveError) ?? t('pages.mailing.save-error', 'Ошибка сохранения'))
-                            : t('pages.mailing.save-success', 'Сохранено')}
-                    </Message>
-                )}
-
-                {(testError || testSuccess) && (
-                    <Message
-                        className={styles.formMessage}
-                        type={testError ? 'error' : 'success'}
-                    >
-                        {testSuccess
-                            ? t('pages.mailing.test-send-success', 'Тестовое письмо отправлено')
-                            : t('pages.mailing.test-send-error', 'Ошибка отправки теста')}
-                    </Message>
-                )}
-
-                {Boolean(launchError) && (
-                    <Message
-                        className={styles.formMessage}
-                        type={'error'}
-                    >
-                        {getErrorMessage(launchError) ??
-                            t('pages.mailing.launch-error', 'Не удалось запустить рассылку')}
-                    </Message>
-                )}
-
-                <Select<string>
-                    className={styles.formGroup}
-                    label={t('pages.mailing.field-audience', 'Аудитория')}
-                    placeholder={t('pages.mailing.field-audience', 'Аудитория')}
-                    loading={audiencesLoading}
-                    disabled={!isDraft || isBusy}
-                    value={audienceValue}
-                    options={audiencesData?.items?.map((item) => ({
-                        key: item.type === 'event' && item.eventId ? `event_${item.eventId}` : 'all',
-                        value: `${item.labelRu} (${item.count})`
-                    }))}
-                    onSelect={(values) => {
-                        if (values?.[0]?.key !== undefined) {
-                            setAudienceValue(values[0].key)
-                        }
-                    }}
-                />
-
-                <Input
-                    size={'medium'}
-                    className={styles.formGroup}
-                    label={t('pages.mailing.field-subject', 'Тема письма')}
-                    value={subject}
-                    onChange={(e) => setSubject(e.target.value)}
-                    disabled={isBusy}
-                />
-
-                <TextArea
-                    size={'medium'}
-                    autoResize={true}
-                    className={styles.formGroup}
-                    label={t('pages.mailing.field-content', 'Содержимое письма')}
-                    value={content}
-                    onChange={(e) => setContent(e.target.value)}
-                    disabled={isBusy}
-                />
-
-                <div className={styles.formGroup}>
-                    <span className={styles.fieldLabel}>
-                        {t('pages.mailing.field-attachment', 'Прикрепить изображение')}
-                    </span>
-                    <input
-                        type={'file'}
-                        className={styles.fileInput}
-                        accept={'image/*'}
-                        onChange={handleImageChange}
-                        disabled={uploadLoading || isBusy || !currentId}
-                    />
-                    {uploadLoading && <span>{t('pages.mailing.uploading', 'Загрузка...')}</span>}
-                    {imageUrl && (
-                        <div className={styles.imagePreview}>
-                            {/* eslint-disable-next-line next/no-img-element */}
-                            <img
-                                src={imageUrl}
-                                alt={t('pages.mailing.image-preview-alt', 'Предпросмотр')}
-                            />
-                        </div>
-                    )}
-                    {!currentId && (
-                        <small className={styles.fieldHint}>
-                            {t('pages.mailing.save-first-hint', 'Сначала сохраните черновик для загрузки изображения')}
-                        </small>
-                    )}
-                </div>
-
-                <div className={styles.formActions}>
-                    <Button
-                        mode={'secondary'}
-                        label={t('pages.mailing.save-draft', 'Сохранить черновик')}
-                        onClick={handleSaveDraft}
-                        disabled={isBusy || subject.trim() === ''}
-                        loading={createLoading || updateLoading}
-                    />
-
-                    <Button
-                        mode={'secondary'}
-                        label={t('pages.mailing.test-send', 'Отправить тест')}
-                        onClick={handleTestSend}
-                        disabled={isBusy || testLoading || !currentId}
-                        loading={testLoading}
-                    />
-
-                    <Button
-                        mode={'primary'}
-                        label={t('pages.mailing.launch', 'Запустить рассылку')}
-                        onClick={() => setShowConfirm(true)}
-                        disabled={!isValid || isBusy || !currentId}
-                    />
-                </div>
-            </Container>
-
-            <Dialog
-                title={t('pages.mailing.launch', 'Запустить рассылку')}
-                open={showConfirm}
-                showOverlay={true}
-                showCloseButton={true}
-                onCloseDialog={() => setShowConfirm(false)}
+            <CampaignForm
+                campaign={campaign}
+                texts={{
+                    imageTitle: t('pages.mailing.field-attachment', 'Изображение письма'),
+                    testSent: t('pages.mailing.test-send-success', 'Тестовое письмо отправлено'),
+                    launchConfirm: t('pages.mailing.launch-confirm', 'Вы уверены? Письма будут отправлены участникам.')
+                }}
             >
-                <p>{t('pages.mailing.launch-confirm', 'Вы уверены? Письма будут отправлены участникам.')}</p>
-                <div className={styles.modalActions}>
-                    <Button
-                        mode={'outline'}
-                        label={t('pages.mailing.cancel', 'Отмена')}
-                        onClick={() => setShowConfirm(false)}
+                <FormGrid columns={1}>
+                    <Controller
+                        name={'subject'}
+                        control={control}
+                        render={({ field, fieldState }) => (
+                            <Input
+                                {...field}
+                                required={true}
+                                size={'medium'}
+                                label={t('pages.mailing.field-subject', 'Тема письма')}
+                                error={fieldState.error?.message}
+                            />
+                        )}
                     />
-                    <Button
-                        mode={'primary'}
-                        label={t('pages.mailing.launch', 'Запустить рассылку')}
-                        onClick={handleLaunchConfirm}
-                        loading={launchLoading}
+
+                    <Controller
+                        name={'content'}
+                        control={control}
+                        render={({ field, fieldState }) => (
+                            <TextArea
+                                {...field}
+                                required={true}
+                                size={'medium'}
+                                autoResize={true}
+                                label={t('pages.mailing.field-content', 'Содержимое письма')}
+                                error={fieldState.error?.message}
+                            />
+                        )}
                     />
-                </div>
-            </Dialog>
+                </FormGrid>
+            </CampaignForm>
+
+            {guard.dialog}
 
             <AppFooter />
         </AppLayout>
