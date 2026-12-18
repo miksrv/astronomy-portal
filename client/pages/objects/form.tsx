@@ -13,8 +13,9 @@ const ObjectFormPage: NextPage<object> = () => {
     const { t } = useTranslation()
     const { id, guard, onDirtyChange, finished, finish } = useEntityFormPage()
 
-    // `currentData`, not `data`: going from one object's form to another's must not show the
-    // previous object meanwhile
+    // `currentData`, not `data`: another record's form never shows the previous record meanwhile.
+    // The skeleton only until the record first arrives: a save invalidates the record even when
+    // it fails, and the refetch must not unmount the form with the unsaved edits
     const {
         currentData: objectData,
         isFetching: objectLoading,
@@ -75,7 +76,7 @@ const ObjectFormPage: NextPage<object> = () => {
                         { name: formatObjectName(id) }
                     )}
                 </FormNotFound>
-            ) : id && objectLoading ? (
+            ) : id && !objectData && objectLoading ? (
                 <FormSkeleton height={960} />
             ) : (
                 <AstroObjectForm

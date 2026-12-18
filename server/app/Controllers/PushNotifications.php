@@ -189,7 +189,7 @@ class PushNotifications extends BaseApiController
         $rules = [
             'title'           => 'required|string|max_length[255]',
             'body'            => 'required|string',
-            'url'             => 'if_exist|valid_url_strict',
+            'url'             => 'if_exist|permit_empty|valid_url_strict',
             'audienceType'    => 'if_exist|in_list[all,event]',
             'audienceEventId' => 'if_exist|permit_empty|string|max_length[15]',
         ];
@@ -218,7 +218,7 @@ class PushNotifications extends BaseApiController
             $notification                    = new PushNotificationEntity();
             $notification->title             = $input['title'];
             $notification->body              = $input['body'];
-            $notification->url               = $input['url'] ?? null;
+            $notification->url               = ($input['url'] ?? null) ?: null;
             $notification->status            = PushNotificationEntity::STATUS_DRAFT;
             $notification->audience_type     = $audienceType;
             $notification->audience_event_id = $audienceEventId;
@@ -266,7 +266,7 @@ class PushNotifications extends BaseApiController
         $rules = [
             'title'           => 'if_exist|string|max_length[255]',
             'body'            => 'if_exist|string',
-            'url'             => 'if_exist|valid_url_strict',
+            'url'             => 'if_exist|permit_empty|valid_url_strict',
             'audienceType'    => 'if_exist|in_list[all,event]',
             'audienceEventId' => 'if_exist|permit_empty|string|max_length[15]',
         ];
@@ -301,7 +301,8 @@ class PushNotifications extends BaseApiController
             }
 
             if (array_key_exists('url', $input)) {
-                $updateData['url'] = $input['url'];
+                // An emptied link clears it
+                $updateData['url'] = $input['url'] ?: null;
             }
 
             if (isset($input['audienceType'])) {

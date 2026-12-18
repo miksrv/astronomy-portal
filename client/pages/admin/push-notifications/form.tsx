@@ -33,7 +33,8 @@ const PushNotificationFormPage: NextPage<object> = () => {
         schema,
         defaultValues: { audience: 'all', title: '', body: '', url: '' },
         toValues: (item) => ({ title: item.title, body: item.body, url: item.url ?? '' }),
-        toPayload: (values) => ({ title: values.title, body: values.body, url: values.url || undefined }),
+        // An emptied link is sent as null: left out, the stored one would stay
+        toPayload: (values) => ({ title: values.title, body: values.body, url: values.url || null }),
         useGetItemQuery: API.usePushNotificationGetItemQuery,
         useGetAudiencesQuery: API.usePushNotificationGetAudiencesQuery,
         useCreateMutation: API.usePushNotificationCreateMutation,

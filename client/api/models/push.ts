@@ -38,7 +38,7 @@ export interface PushNotificationListItem {
 export interface CreatePushNotificationRequest {
     title: string
     body: string
-    url?: string
+    url?: string | null
     audienceType?: PushAudienceType
     audienceEventId?: string | null
 }
@@ -46,7 +46,7 @@ export interface CreatePushNotificationRequest {
 export interface UpdatePushNotificationRequest {
     title?: string
     body?: string
-    url?: string
+    url?: string | null
     audienceType?: PushAudienceType
     audienceEventId?: string | null
 }

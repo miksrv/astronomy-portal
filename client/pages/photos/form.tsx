@@ -18,6 +18,9 @@ const PhotoFormPage: NextPage<object> = () => {
     // still fail to upload, and the next attempt must update it, not create another)
     const [savedId, setSavedId] = useState<string>()
 
+    // `currentData`, not `data`: another record's form never shows the previous record meanwhile.
+    // The skeleton only until the record first arrives: a save invalidates the record even when
+    // it fails, and the refetch must not unmount the form with the unsaved edits
     const {
         currentData: photoData,
         isFetching: photoLoading,
@@ -103,7 +106,7 @@ const PhotoFormPage: NextPage<object> = () => {
                         'Такой фотографии нет в архиве — возможно, она удалена или в ссылке ошибка.'
                     )}
                 </FormNotFound>
-            ) : id && photoLoading ? (
+            ) : id && !photoData && photoLoading ? (
                 <FormSkeleton />
             ) : (
                 <AstroPhotoForm

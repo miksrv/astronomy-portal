@@ -12,6 +12,9 @@ const StargazingFormPage: NextPage<object> = () => {
     const { t } = useTranslation()
     const { id, guard, onDirtyChange, finished, finish } = useEntityFormPage()
 
+    // `currentData`, not `data`: another record's form never shows the previous record meanwhile.
+    // The skeleton only until the record first arrives: a save invalidates the record even when
+    // it fails, and the refetch must not unmount the form with the unsaved edits
     const {
         currentData: eventData,
         isFetching: eventLoading,
@@ -108,7 +111,7 @@ const StargazingFormPage: NextPage<object> = () => {
                         'Такого астровыезда нет — возможно, он удалён или в ссылке ошибка.'
                     )}
                 </FormNotFound>
-            ) : id && eventLoading ? (
+            ) : id && !eventData && eventLoading ? (
                 <FormSkeleton />
             ) : (
                 <EventForm
