@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## 4.19.4
+
+Editor forms work the same everywhere and catch mistakes before saving.
+
+### Patch Changes
+
+- The object, photo, event, mailing, push notification and role forms check required fields before saving and scroll to the first mistake
+- A mailing or a push notification can be launched or test-sent only once its changes are saved, so what goes out is what is on screen
+- A mailing or push draft keeps its address after the first save, so a reload opens it again
+- The editor of a deleted photo or event says so instead of showing an empty form
+- "Registration opens in" shows the right time when registration opens more than a month later
+- Mailing audiences are shown in English on the English site
+
 ## 4.19.3
 
 ### Patch Changes
