@@ -75,12 +75,10 @@ class Events extends BaseApiController
 
             $currentTickets = $eventUsersModel
                 ->selectSum('adults')
-                // ->selectSum('children')
                 ->where('event_id', $eventData->id)
                 ->whereIn('status', ['pending', 'confirmed'])
                 ->first();
 
-            // $currentTickets = $currentTickets->adults + $currentTickets->children;
             $currentTickets = (int) $currentTickets->adults;
 
             $eventData->registered = false;
@@ -434,6 +432,29 @@ class Events extends BaseApiController
     }
 
     /**
+     * The event's end from the request (`endDate`, Orenburg wall-clock time) as UTC: null when
+     * none was sent, the validation error when it can't be read or isn't after the start.
+     */
+    private function parseEndDate(array $input, string $startUtc): string|ResponseInterface|null
+    {
+        if (!isset($input['endDate'])) {
+            return null;
+        }
+
+        $endUtc = $this->parseOrenburgDateTime($input['endDate']);
+
+        if ($endUtc === null) {
+            return $this->respondValidationErrors(['endDate' => lang('Events.invalidDateFormat')]);
+        }
+
+        if ($endUtc <= $startUtc) {
+            return $this->respondValidationErrors(['endDate' => lang('Events.invalidEventEndDate')]);
+        }
+
+        return $endUtc;
+    }
+
+    /**
      * Parses a wall-clock string as Orenburg/Yekaterinburg local time and
      * converts it to a UTC datetime string for storage. Returns null when
      * the input cannot be parsed as a date, so callers can return a 400
@@ -520,18 +541,10 @@ class Events extends BaseApiController
             return $this->respondValidationErrors(['date' => lang('Events.invalidDateFormat')]);
         }
 
-        $eventEndDateUtc = null;
+        $eventEndDateUtc = $this->parseEndDate($input, $eventDateUtc);
 
-        if (isset($input['endDate'])) {
-            $eventEndDateUtc = $this->parseOrenburgDateTime($input['endDate']);
-
-            if ($eventEndDateUtc === null) {
-                return $this->respondValidationErrors(['endDate' => lang('Events.invalidDateFormat')]);
-            }
-
-            if ($eventEndDateUtc <= $eventDateUtc) {
-                return $this->respondValidationErrors(['endDate' => lang('Events.invalidEventEndDate')]);
-            }
+        if ($eventEndDateUtc instanceof ResponseInterface) {
+            return $eventEndDateUtc;
         }
 
         $registrationStartUtc = null;
@@ -820,20 +833,10 @@ class Events extends BaseApiController
             }
         }
 
-        $eventEndDateUtc = null;
+        $eventEndDateUtc = $this->parseEndDate($input, $eventDateUtc ?? $eventData->toRawArray()['date']);
 
-        if (isset($input['endDate'])) {
-            $eventEndDateUtc = $this->parseOrenburgDateTime($input['endDate']);
-
-            if ($eventEndDateUtc === null) {
-                return $this->respondValidationErrors(['endDate' => lang('Events.invalidDateFormat')]);
-            }
-
-            $effectiveEventDateUtc = $eventDateUtc ?? $eventData->toRawArray()['date'];
-
-            if ($eventEndDateUtc <= $effectiveEventDateUtc) {
-                return $this->respondValidationErrors(['endDate' => lang('Events.invalidEventEndDate')]);
-            }
+        if ($eventEndDateUtc instanceof ResponseInterface) {
+            return $eventEndDateUtc;
         }
 
         try {

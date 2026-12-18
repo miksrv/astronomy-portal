@@ -78,11 +78,7 @@ defined('EXIT_DATABASE')       || define('EXIT_DATABASE', 8);       // database 
 defined('EXIT__AUTO_MIN')      || define('EXIT__AUTO_MIN', 9);      // lowest automatically-assigned error code
 defined('EXIT__AUTO_MAX')      || define('EXIT__AUTO_MAX', 125);    // highest automatically-assigned error code
 
-// FIT file size in byte for 16 bit mask (Mb)
-defined('FITS_FILE_SIZE') || define('FITS_FILE_SIZE', 32.78592);
-
 defined('UPLOAD_PHOTOS') || define('UPLOAD_PHOTOS', FCPATH . 'astrophotos/');
-defined('UPLOAD_TEMP') || define('UPLOAD_TEMP', FCPATH . 'temp/');
 defined('UPLOAD_STAR_MAPS') || define('UPLOAD_STAR_MAPS', FCPATH . 'starmaps/');
 defined('UPLOAD_USERS') || define('UPLOAD_USERS', FCPATH . 'users/');
 defined('UPLOAD_EVENTS') || define('UPLOAD_EVENTS', FCPATH . 'stargazing/');
@@ -105,5 +101,4 @@ defined('MEDIA_UPLOAD_CHUNK_SIZE') || define('MEDIA_UPLOAD_CHUNK_SIZE', 12 * 102
 defined('MEDIA_UPLOAD_MAX_SIZE')   || define('MEDIA_UPLOAD_MAX_SIZE', 2 * 1024 * 1024 * 1024);
 
 // Relative uploads path for web
-defined('PATH_PHOTOS') || define('PATH_PHOTOS', 'astrophotos/');
 defined('PATH_STAR_MAPS') || define('PATH_STAR_MAPS', 'starmaps/');
