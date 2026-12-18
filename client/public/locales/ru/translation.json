@@ -18,6 +18,11 @@
                     "logout": "Выйти"
                 }
             },
+            "categories-select": {
+                "label": "Категория",
+                "not-found": "Ничего не найдено",
+                "placeholder": "Выберите одну или несколько категорий"
+            },
             "cookie-consent": {
                 "title": "Уведомление об использовании cookies",
                 "text": "Сайт использует cookies и собирает метрические данные для улучшения работы. Продолжая пользоваться сайтом, вы соглашаетесь с",
@@ -30,6 +35,9 @@
             },
             "filter-spectrum": {
                 "label": "Выдержка по фильтрам: {{filters}}"
+            },
+            "form-layout": {
+                "optional": "необязательно"
             },
             "login-form": {
                 "magic-link-sent": "Письмо со ссылкой для входа отправлено на {{email}}.",
@@ -136,14 +144,6 @@
             },
             "reviews-section": {
                 "empty": "Отзывов пока нет. Будьте первым!"
-            },
-            "form-layout": {
-                "optional": "необязательно"
-            },
-            "categories-select": {
-                "label": "Категория",
-                "not-found": "Ничего не найдено",
-                "placeholder": "Выберите одну или несколько категорий"
             }
         },
         "pages": {
@@ -236,22 +236,6 @@
             "double-star": "Двойная звезда",
             "star": "Звезда"
         },
-        "day_one": "{{count}} день",
-        "day_few": "{{count}} дня",
-        "day_many": "{{count}} дней",
-        "day_other": "{{count}} дней",
-        "hour_one": "{{count}} час",
-        "hour_few": "{{count}} часа",
-        "hour_many": "{{count}} часов",
-        "hour_other": "{{count}} часов",
-        "minute_one": "{{count}} минута",
-        "minute_few": "{{count}} минуты",
-        "minute_many": "{{count}} минут",
-        "minute_other": "{{count}} минут",
-        "second_one": "{{count}} секунда",
-        "second_few": "{{count}} секунды",
-        "second_many": "{{count}} секунд",
-        "second_other": "{{count}} секунд",
         "exposure-minutes": "{{minutes}} мин",
         "exposure-hours-minutes": "{{hours}} ч {{minutes}} мин",
         "exposure-hours": "{{hours}} ч",

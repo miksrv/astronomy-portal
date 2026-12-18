@@ -3,9 +3,11 @@
         "pages": {
             "photos": {
                 "astro-photo-form": {
-                    "not-found": "Ничего не найдено",
+                    "group-subject": "Что на снимке",
                     "objects": "Объекты на фотографии",
+                    "not-found": "Ничего не найдено",
                     "objects-placeholder": "Выберите объекты, которые есть на фотографии",
+                    "group-shooting": "Съёмка",
                     "equipment": "Оборудование",
                     "equipment-placeholder": "Выберите астрономическое оборудование",
                     "processing-date": "Дата обработки",
@@ -16,6 +18,7 @@
                     "exposure": "Выдержка (минут)",
                     "exposure-aria": "выдержка (минут)",
                     "remove-filter": "Удалить фильтр",
+                    "group-file": "Файл снимка",
                     "replace-photo": "Заменить фотографию:",
                     "upload-photo": "Загрузить фотографию:",
                     "frames-required": "Введите количество кадров (целое число больше нуля)",
@@ -24,10 +27,7 @@
                     "objects-required": "Выберите хотя бы один объект",
                     "equipments-required": "Выберите хотя бы одно оборудование",
                     "date-required": "Укажите дату обработки",
-                    "filters-required": "Добавьте хотя бы один фильтр",
-                    "group-subject": "Что на снимке",
-                    "group-shooting": "Съёмка",
-                    "group-file": "Файл снимка"
+                    "filters-required": "Добавьте хотя бы один фильтр"
                 },
                 "photo-annotations": {
                     "compass": "Север и восток на снимке"
@@ -156,7 +156,10 @@
         },
         "photos-form": {
             "edit-title": "Редактирование фотографии",
-            "add-title": "Добавление фотографии"
+            "add-title": "Добавление фотографии",
+            "not-found-title": "Фотография не найдена",
+            "back-to-gallery": "Вернуться к астрофото",
+            "not-found": "Такой фотографии нет в архиве — возможно, она удалена или в ссылке ошибка."
         },
         "photos": {
             "stat-photos": "снимков в галерее",
