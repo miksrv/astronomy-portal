@@ -3,7 +3,7 @@ import { cn, Icon } from 'simple-react-ui-kit'
 
 import { useTranslation } from 'next-i18next/pages'
 
-import { getLocalizedTimeFromSec } from '@/utils/dates'
+import { getHumanTimeFromSec } from '@/utils/dates'
 
 import styles from './styles.module.sass'
 
@@ -36,7 +36,7 @@ export const StatusRegistrationOpensIn: React.FC<StatusRegistrationOpensInProps>
                     {t(
                         'components.pages.stargazing.event-upcoming.registration-opens-in',
                         'Регистрация откроется через: {{time}}',
-                        { time: getLocalizedTimeFromSec(secondsUntilStart, true, t) }
+                        { time: getHumanTimeFromSec(secondsUntilStart, t) }
                     )}
                 </strong>
             </p>

@@ -1,7 +1,6 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { Controller, FieldErrors, useForm, useWatch } from 'react-hook-form'
-import { Button, Input, Message, Select } from 'simple-react-ui-kit'
-import { zodResolver } from '@hookform/resolvers/zod'
+import React, { useEffect, useMemo, useState } from 'react'
+import { Controller, useWatch } from 'react-hook-form'
+import { Button, Input, Select } from 'simple-react-ui-kit'
 
 import { useTranslation } from 'next-i18next/pages'
 
@@ -17,11 +16,8 @@ import {
     numberFieldValue,
     parseNumberField
 } from '@/components/common/form-layout'
-import useApiFormError from '@/hooks/useApiFormError'
-import useScrollToApiFieldErrors from '@/hooks/useScrollToApiFieldErrors'
-import useSyncApiFieldErrors from '@/hooks/useSyncApiFieldErrors'
+import useEntityForm from '@/hooks/useEntityForm'
 import { coordinateToText, formatDECShort, formatRAShort, parseDec, parseRA } from '@/utils/coordinates'
-import { flattenFieldErrorPaths, scrollToFirstFieldError } from '@/utils/formErrorScroll'
 
 import { buildObjectSchema } from './schema'
 
@@ -100,37 +96,29 @@ export const AstroObjectForm: React.FC<AstroObjectFormProps> = ({
 
     const objectSchema = useMemo(() => buildObjectSchema(t), [t])
 
-    const {
-        control,
-        handleSubmit,
-        reset,
-        setError,
-        setValue,
-        getValues,
-        formState: { isSubmitting, isDirty }
-    } = useForm<AstroObjectFormValues>({
-        resolver: zodResolver(objectSchema),
-        // Not `mode: 'onChange'` + gating the button on `isValid`: with a
-        // schema resolver, RHF only populates `formState`/`fieldState` errors
-        // for fields the user has already touched, so on a fresh "create"
-        // form (every field still empty) the Save button would sit silently
-        // disabled with zero visible explanation until every field had been
-        // individually edited. Leaving RHF at its default means the first
-        // submit attempt validates everything and shows every error at once
-        // (see ReviewForm.tsx/ProfileCard.tsx for the same reasoning).
-        defaultValues: EMPTY_VALUES
+    const { control, submit, setError, setValue, getValues, formError } = useEntityForm<
+        AstroObjectFormValues,
+        AstroObjectFormType
+    >({
+        schema: objectSchema,
+        defaultValues: EMPTY_VALUES,
+        error,
+        onDirtyChange,
+        record: initialData,
+        recordKey: (record) => record.name,
+        toValues: (record) => ({
+            categories: record.categories ?? [],
+            name: record.name ?? '',
+            title: record.title ?? '',
+            fitsCloudLink: record.fitsCloudLink ?? '',
+            ra: coordinateToText(record.ra),
+            dec: coordinateToText(record.dec),
+            distance: record.distance ?? NaN,
+            magnitude: record.magnitude ?? NaN,
+            description: record.description ?? '',
+            simbad: null
+        })
     })
-
-    const { message, fieldErrors } = useApiFormError(error)
-    useSyncApiFieldErrors(fieldErrors, setError)
-    useScrollToApiFieldErrors(fieldErrors)
-
-    // An error with no field to show it on (the server, the network) goes above the actions
-    const formError =
-        error && !Object.keys(fieldErrors).length
-            ? message ||
-              t('common.request-error', 'Не удалось выполнить запрос. Проверьте соединение и попробуйте ещё раз.')
-            : undefined
 
     const raText = useWatch({ control, name: 'ra' })
     const decText = useWatch({ control, name: 'dec' })
@@ -140,37 +128,7 @@ export const AstroObjectForm: React.FC<AstroObjectFormProps> = ({
     const dec = parseDec(decText)
     const hasPosition = ra !== undefined && dec !== undefined && ra >= 0 && ra < 360 && Math.abs(dec) <= 90
 
-    useEffect(() => {
-        onDirtyChange?.(isDirty)
-    }, [isDirty, onDirtyChange])
-
-    // Server data arrives a tick after mount (it's fetched by the parent page),
-    // so the `defaultValues` above only cover the "create" case - re-sync the
-    // whole form once the real object data shows up - once per object, so a
-    // refetch never wipes edits that are not saved yet.
-    // Which record the form was filled from (`undefined` until the first fill; a new record has no key)
-    const syncedRecord = useRef<{ key?: string }>(undefined)
-
-    useEffect(() => {
-        if (initialData && (!syncedRecord.current || syncedRecord.current.key !== initialData.name)) {
-            syncedRecord.current = { key: initialData.name }
-
-            reset({
-                categories: initialData.categories ?? [],
-                name: initialData.name ?? '',
-                title: initialData.title ?? '',
-                fitsCloudLink: initialData.fitsCloudLink ?? '',
-                ra: coordinateToText(initialData.ra),
-                dec: coordinateToText(initialData.dec),
-                distance: initialData.distance ?? NaN,
-                magnitude: initialData.magnitude ?? NaN,
-                description: initialData.description ?? '',
-                simbad: null
-            })
-        }
-    }, [initialData, reset])
-
-    const isFormDisabled = !!disabled || isSubmitting
+    const isFormDisabled = !!disabled
 
     const onValidSubmit = (values: AstroObjectFormValues) => {
         // Snapshot the star map canvas as it looks right now, at save time, so
@@ -187,14 +145,6 @@ export const AstroObjectForm: React.FC<AstroObjectFormProps> = ({
             simbad: values.simbad,
             image: canvasImage
         })
-    }
-
-    // Fires when a submit attempt fails client-side (zod) validation - with
-    // no mutation ever called, this is the only signal the user gets, so it
-    // has to do more than the inline field message on its own can (see
-    // `scrollToFirstFieldError`).
-    const onInvalidSubmit = (formErrors: FieldErrors<AstroObjectFormValues>) => {
-        scrollToFirstFieldError(flattenFieldErrorPaths(formErrors))
     }
 
     // "Найти в SIMBAD": the answer fills the empty fields; the rest is the editor's to decide
@@ -309,7 +259,7 @@ export const AstroObjectForm: React.FC<AstroObjectFormProps> = ({
     )
 
     return (
-        <FormLayout onSubmit={handleSubmit(onValidSubmit, onInvalidSubmit)}>
+        <FormLayout onSubmit={submit(onValidSubmit)}>
             <FormSection
                 title={t('components.pages.objects.astro-object-form.group-object', 'Объект')}
                 disabled={isFormDisabled}
@@ -703,14 +653,12 @@ export const AstroObjectForm: React.FC<AstroObjectFormProps> = ({
                 </FormGrid>
             </FormSection>
 
-            {formError && <Message type={'error'}>{formError}</Message>}
-
-            <FormActions>
+            <FormActions error={formError}>
                 <Button
                     type={'button'}
                     mode={'outline'}
                     label={t('common.cancel', 'Отмена')}
-                    disabled={isSubmitting}
+                    disabled={isFormDisabled}
                     onClick={onCancel}
                 />
 
@@ -722,7 +670,7 @@ export const AstroObjectForm: React.FC<AstroObjectFormProps> = ({
                             ? t('components.pages.objects.astro-object-form.save', 'Сохранить изменения')
                             : t('components.pages.objects.astro-object-form.create', 'Добавить объект')
                     }
-                    loading={isSubmitting || (!!disabled && isDirty)}
+                    loading={isFormDisabled}
                     disabled={isFormDisabled}
                 />
             </FormActions>

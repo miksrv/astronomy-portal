@@ -1,6 +1,7 @@
 import React from 'react'
-import { cn, Container, Skeleton } from 'simple-react-ui-kit'
+import { cn, Container, Message, Skeleton } from 'simple-react-ui-kit'
 
+import Link from 'next/link'
 import { useTranslation } from 'next-i18next/pages'
 
 import styles from './styles.module.sass'
@@ -38,7 +39,18 @@ interface FormFieldProps {
 }
 
 interface FormActionsProps {
+    /** An error of the form with no field to show it on (`useEntityForm`'s `formError`): over the buttons */
+    error?: string
     children?: React.ReactNode
+}
+
+interface FormNotFoundProps {
+    title: string
+    /** What happened, in a sentence */
+    children?: React.ReactNode
+    /** Where to go instead: the list of such records */
+    backHref: string
+    backLabel: string
 }
 
 interface FormSkeletonProps {
@@ -102,8 +114,21 @@ export const FormField: React.FC<FormFieldProps> = ({ hint, error, fullRow, clas
 )
 
 /** The form's buttons: cancel first, the primary one last */
-export const FormActions: React.FC<FormActionsProps> = ({ children }) => (
-    <div className={styles.actions}>{children}</div>
+export const FormActions: React.FC<FormActionsProps> = ({ error, children }) => (
+    <>
+        {!!error && <Message type={'error'}>{error}</Message>}
+        <div className={styles.actions}>{children}</div>
+    </>
+)
+
+/** In the form's place when the record to edit doesn't exist (deleted, a wrong link) */
+export const FormNotFound: React.FC<FormNotFoundProps> = ({ title, children, backHref, backLabel }) => (
+    <Message
+        type={'error'}
+        title={title}
+    >
+        {children} <Link href={backHref}>{backLabel}</Link>
+    </Message>
 )
 
 /** The form's place while the edited record loads */

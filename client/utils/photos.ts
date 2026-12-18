@@ -14,8 +14,6 @@ const createPhotoUrl = (photo?: ApiModel.Photo, size?: 'small' | 'thumb' | 'medi
     return `${hosts.photo}${photo.dirName}/${photo.fileName}_${size}.${photo?.fileExt}`
 }
 
-export const createSmallPhotoUrl = (photo?: ApiModel.Photo): string => createPhotoUrl(photo, 'small')
-
 /**
  * Falls back from the square `_thumb` to the `_medium` file when a photo has no thumb (a missing
  * or broken file). For `onError` of an <img>.

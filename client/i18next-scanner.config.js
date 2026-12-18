@@ -29,7 +29,7 @@ const DEFAULT_NS = 'translation'
 
 const NAMESPACE_PREFIXES = {
     about: ['pages.about', 'components.pages.about'],
-    admin: ['pages.mailing', 'pages.roles', 'pages.push-notifications', 'users'],
+    admin: ['pages.mailing', 'pages.roles', 'pages.push-notifications', 'users', 'components.pages.mailing'],
     objects: ['pages.objects', 'pages.object', 'pages.objects-form', 'components.pages.objects'],
     observatory: [
         'pages.observatory',
@@ -140,12 +140,18 @@ function mergeOutput(scanned, snapshot, fallbackToScanned, prefix) {
 
 module.exports = {
     ...module.exports,
-    input: ['**/*.{js,jsx,ts,tsx}', '!**/node_modules/**', '!**/dist/**'],
+    // One pattern per source folder: a pattern whose base is client/ itself (`**/*`, `*.ts`,
+    // `{a,b}/**`) makes the scanner walk node_modules and .next too, a negation doesn't stop the
+    // walk, and one broken link there (a stale node_modules/.bin entry) fails the whole run
+    input: ['api', 'components', 'hooks', 'pages', 'utils'].map((dir) => `${dir}/**/*.{js,jsx,ts,tsx}`),
     output: './public/locales',
 
     options: {
-        debug: true,
+        debug: false,
         removeUnusedKeys: true,
+        // i18next 21+ plural keys (`_one`/`_few`/`_many`/`_other` by Intl.PluralRules); the
+        // scanner's default (v3: `_0`/`_1`/`_2`, `_plural`) drops every plural form of the site
+        compatibilityJSON: 'v4',
         func: {
             list: ['t'],
             extensions: ['.js', '.jsx']

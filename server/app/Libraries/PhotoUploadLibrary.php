@@ -153,85 +153,11 @@ class PhotoUploadLibrary {
               ->save($largeImagePath);
         $previewFiles['large'] = $largeFileName;
 
-        // $this->addWatermark($uploadPath . '/' . $largeFileName, [
-        //     'M82 Spiral Galaxy',
-        //     'HEQ6Pro, ZWO ASI 6200, SVBony 60, QUI5, EAF, EFW',
-        //     'Exposure: 50 sec, Frames: 200, 20 Jan 2024'
-        // ]);
-
         // Возвращаем массив с путями к превью
         return $previewFiles;
     }
 
     private function generateDirectoryName(array $objects) {
         return implode('-', str_replace(['.', '/', '\\', '_', '-', ' '], '', $objects));
-    }
-
-    /**
-     * Накладывает watermark на изображение.
-     *
-     * @param string $filePath Путь к изображению
-     * @param array $watermarkText Массив из 3 строк текста для watermark
-     * @param bool $saveOriginal Флаг для сохранения исходного файла (перезаписать или сделать резервную копию)
-     * @return void
-     */
-    private function addWatermark(string $filePath, array $watermarkText, bool $saveOriginal = false): void
-    {
-        // Получаем расширение и имя файла
-        $fileName      = pathinfo($filePath, PATHINFO_FILENAME);
-        $fileExtension = pathinfo($filePath, PATHINFO_EXTENSION);
-        $directoryPath = dirname($filePath);
-
-        // Создаем резервную копию оригинала, если требуется
-        if ($saveOriginal) {
-            $backupFilePath = $directoryPath . '/' . $fileName . '_backup.' . $fileExtension;
-            if (!file_exists($backupFilePath)) {
-                copy($filePath, $backupFilePath);  // Создаем копию
-            }
-        }
-
-        // Загружаем изображение
-        $image = \Config\Services::image('gd');
-        $image->withFile($filePath);
-
-        // Определяем размеры изображения и пропорциональный размер шрифта
-        $imageWidth  = $image->getWidth();
-        $imageHeight = $image->getHeight();
-        $baseFontSize = min($imageWidth, $imageHeight) * 0.030;  // Размер шрифта ~5% от меньшей стороны
-
-        // Устанавливаем путь к шрифту
-        $fontPath = WRITEPATH . 'uploads/NavineDemo-SemiCondensed.ttf';
-        $fontPathBold = WRITEPATH . 'uploads/GOST_A_.ttf';
-
-        // Определение начальных позиций и отступов для строк
-        $xPosition = $imageWidth * 0.02;  // Отступ слева 2% от ширины изображения
-        $yPosition = $imageHeight * 0.975; // Отступ снизу 2% от высоты изображения
-        $lineSpacing = $baseFontSize * 1.2;  // Пропорциональный отступ между строками (120% размера шрифта)
-
-        // Перебираем строки watermark с нижней строки к верхней
-        foreach (array_reverse($watermarkText) as $index => $textLine) {
-            $currentFontSize = ($index === count($watermarkText) - 1) ? $baseFontSize : $baseFontSize * 0.7;  // Уменьшенный шрифт для остальных строк
-
-            $image->text(
-                $textLine,
-                [
-                    'color'      => '#fff',
-                    'opacity'    => 0.5,
-                    'withShadow' => false,
-                    'hAlign'     => 'left',
-                    'vAlign'     => 'center',
-                    'fontSize'   => $currentFontSize,
-                    'fontPath'   => ($index ===  0) ? $fontPathBold : $fontPath,
-                    'vOffset'    => $yPosition,
-                    'hOffset'    => $xPosition,
-                ]
-            );
-
-            // Смещаем y-координату вверх на расстояние пропорционального отступа
-            $yPosition -= ($index ===  0) ? $lineSpacing : $lineSpacing + 10;
-        }
-
-        // Сохраняем изображение с наложенным watermark
-        $image->save($filePath, 100);
     }
 }

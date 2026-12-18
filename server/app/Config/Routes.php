@@ -126,7 +126,7 @@ $routes->group('events', static function ($routes) {
     $routes->get('/', 'Events::list');
     $routes->get('upcoming', 'Events::upcoming');
     $routes->get('upcoming/registered', 'Events::upcomingRegistered');
-    $routes->get('media', 'EventMedia::media'); // was: get('photos', 'Events::photos') — FEAT-26
+    $routes->get('media', 'EventMedia::media');
     $routes->get('(:alphanum)/statistic', 'Events::statistic/$1');
     $routes->get('(:alphanum)/registrations', 'EventBookings::registrations/$1');
     $routes->get('(:alphanum)', 'Events::show/$1');

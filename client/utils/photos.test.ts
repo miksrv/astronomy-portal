@@ -1,6 +1,6 @@
 import { ApiModel } from '@/api'
 
-import { createPhotoTitle, createSmallPhotoUrl } from './photos'
+import { createPhotoTitle, createThumbPhotoUrl } from './photos'
 
 const basePhoto: ApiModel.Photo = {
     dirName: '2024-01',
@@ -11,34 +11,34 @@ const basePhoto: ApiModel.Photo = {
 }
 
 describe('photos', () => {
-    describe('createSmallPhotoUrl', () => {
+    describe('createThumbPhotoUrl', () => {
         it('returns empty string for undefined photo', () => {
-            expect(createSmallPhotoUrl(undefined)).toBe('')
+            expect(createThumbPhotoUrl(undefined)).toBe('')
         })
 
         it('returns empty string when fileName is missing', () => {
-            expect(createSmallPhotoUrl({ ...basePhoto, fileName: undefined })).toBe('')
+            expect(createThumbPhotoUrl({ ...basePhoto, fileName: undefined })).toBe('')
         })
 
         it('returns empty string when fileExt is missing', () => {
-            expect(createSmallPhotoUrl({ ...basePhoto, fileExt: undefined })).toBe('')
+            expect(createThumbPhotoUrl({ ...basePhoto, fileExt: undefined })).toBe('')
         })
 
         it('returns empty string when dirName is missing', () => {
-            expect(createSmallPhotoUrl({ ...basePhoto, dirName: undefined })).toBe('')
+            expect(createThumbPhotoUrl({ ...basePhoto, dirName: undefined })).toBe('')
         })
 
         it('constructs a URL containing dirName, fileName, size and ext', () => {
-            const url = createSmallPhotoUrl(basePhoto)
+            const url = createThumbPhotoUrl(basePhoto)
             expect(url).toContain('2024-01')
             expect(url).toContain('ngc1234')
-            expect(url).toContain('_small')
+            expect(url).toContain('_thumb')
             expect(url).toContain('.jpg')
         })
 
         it('URL ends with the expected path pattern', () => {
-            const url = createSmallPhotoUrl(basePhoto)
-            expect(url).toMatch(/2024-01\/ngc1234_small\.jpg$/)
+            const url = createThumbPhotoUrl(basePhoto)
+            expect(url).toMatch(/2024-01\/ngc1234_thumb\.jpg$/)
         })
     })
 

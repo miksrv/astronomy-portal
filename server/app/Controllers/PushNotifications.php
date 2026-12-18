@@ -189,7 +189,7 @@ class PushNotifications extends BaseApiController
         $rules = [
             'title'           => 'required|string|max_length[255]',
             'body'            => 'required|string',
-            'url'             => 'if_exist|valid_url_strict',
+            'url'             => 'if_exist|permit_empty|valid_url_strict',
             'audienceType'    => 'if_exist|in_list[all,event]',
             'audienceEventId' => 'if_exist|permit_empty|string|max_length[15]',
         ];
@@ -218,7 +218,7 @@ class PushNotifications extends BaseApiController
             $notification                    = new PushNotificationEntity();
             $notification->title             = $input['title'];
             $notification->body              = $input['body'];
-            $notification->url               = $input['url'] ?? null;
+            $notification->url               = ($input['url'] ?? null) ?: null;
             $notification->status            = PushNotificationEntity::STATUS_DRAFT;
             $notification->audience_type     = $audienceType;
             $notification->audience_event_id = $audienceEventId;
@@ -266,7 +266,7 @@ class PushNotifications extends BaseApiController
         $rules = [
             'title'           => 'if_exist|string|max_length[255]',
             'body'            => 'if_exist|string',
-            'url'             => 'if_exist|valid_url_strict',
+            'url'             => 'if_exist|permit_empty|valid_url_strict',
             'audienceType'    => 'if_exist|in_list[all,event]',
             'audienceEventId' => 'if_exist|permit_empty|string|max_length[15]',
         ];
@@ -301,7 +301,8 @@ class PushNotifications extends BaseApiController
             }
 
             if (array_key_exists('url', $input)) {
-                $updateData['url'] = $input['url'];
+                // An emptied link clears it
+                $updateData['url'] = $input['url'] ?: null;
             }
 
             if (isset($input['audienceType'])) {
@@ -407,29 +408,12 @@ class PushNotifications extends BaseApiController
             return $this->respondNotFound(lang('PushNotifications.notFound'));
         }
 
-        $file = $this->request->getFile('image');
-
-        if (!$file || !$file->isValid()) {
-            return $this->respondValidationErrors(['image' => lang('General.fileUploadFailed')]);
-        }
-
-        $allowedMimes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
-
-        if (!in_array($file->getMimeType(), $allowedMimes, true)) {
-            return $this->respondValidationErrors(['image' => lang('General.invalidFileType')]);
-        }
-
         try {
-            $uploadDir = FCPATH . 'attachments/push-notifications/' . $id . '/';
+            $iconPath = $this->storeAttachmentImage($this->request->getFile('image'), 'push-notifications/' . $id);
 
-            if (!is_dir($uploadDir)) {
-                mkdir($uploadDir, 0755, true);
+            if ($iconPath instanceof ResponseInterface) {
+                return $iconPath;
             }
-
-            $newName = $file->getRandomName();
-            $file->move($uploadDir, $newName, true);
-
-            $iconPath = 'attachments/push-notifications/' . $id . '/' . $newName;
 
             $this->model->update($id, ['icon' => $iconPath]);
 

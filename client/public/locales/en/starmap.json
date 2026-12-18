@@ -54,6 +54,7 @@
                     "best-time": "Best time",
                     "not-visible": "not visible at night",
                     "moon-distance": "From the Moon",
+                    "moon-lit": "Moon lit",
                     "active-now": "active",
                     "inactive": "not active",
                     "chart-best": "Altitude of {{name}} over the day: highest in the dark at {{time}}, {{altitude}}°",
@@ -65,8 +66,7 @@
                     "kind-moon": "Moon",
                     "kind-radiant": "Meteor shower radiant",
                     "kind-constellation": "Constellation",
-                    "kind-portal": "Portal astrophoto",
-                    "moon-lit": "Moon lit"
+                    "kind-portal": "Portal astrophoto"
                 },
                 "quick-bar": {
                     "constellation-lines": "Constellation lines",

@@ -54,6 +54,7 @@
                     "best-time": "Лучшее время",
                     "not-visible": "ночью не видно",
                     "moon-distance": "До Луны",
+                    "moon-lit": "Луна освещена",
                     "active-now": "активен",
                     "inactive": "не активен",
                     "chart-best": "Высота {{name}} за сутки: выше всего в темноте в {{time}}, {{altitude}}°",
@@ -65,8 +66,7 @@
                     "kind-moon": "Луна",
                     "kind-radiant": "Радиант метеорного потока",
                     "kind-constellation": "Созвездие",
-                    "kind-portal": "Астрофото портала",
-                    "moon-lit": "Луна освещена"
+                    "kind-portal": "Астрофото портала"
                 },
                 "quick-bar": {
                     "constellation-lines": "Линии созвездий",

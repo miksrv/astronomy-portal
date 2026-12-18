@@ -73,6 +73,10 @@ const msg = (error as { data?: { messages?: Record<string, string> } })?.data?.m
 
 Prefer the shared `useApiFormError(error)` hook (`client/hooks/useApiFormError.ts`, built on `getErrorMessage`/`getFieldErrors` from `client/utils/errors.ts`) over inlining `error.message`/`error.errors` parsing in new code, so error-shape fixes only need to happen in one place. Every form that submits to a mutation should use it rather than re-implementing its own parsing.
 
+### Editor forms (`useEntityForm`)
+
+Every form that creates or edits a record (an object, a photo, an event, a mailing or push campaign, a role) is a `useEntityForm` (`hooks/useEntityForm.ts`): react-hook-form with the form's zod schema (`schema.ts` next to the form, the same required fields and limits as the API's rules), the API's field errors synced onto their fields and scrolled to, the rest as `formError` (pass it to `FormActions`' `error`), the dirty flag, and filling from the loaded record once per record (`record`/`recordKey`/`toValues`: a refetch never wipes unsaved edits). Submit with `<FormLayout onSubmit={submit(onValid)}>`: validation runs on submit and scrolls to the first wrong field. The page around such a form uses `useEntityFormPage` (`?id=`, the unsaved-changes guard, `finish(url)` after a save) and `FormNotFound` for a record that doesn't exist; the mailing and push forms go through `useCampaignForm` + `CampaignForm` (a launch sends only what is saved). The public forms (login, review, booking, profile) keep their own `useForm` with the same three error hooks.
+
 ---
 
 ## Unit tests (Jest + Testing Library)

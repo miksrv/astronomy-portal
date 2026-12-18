@@ -18,8 +18,6 @@ use CodeIgniter\I18n\Time;
 use Config\Services;
 use Exception;
 
-// TODO: Добавить локали для всех мотодов в этом классе
-// TODO: $objectsModel вынести в $this->model, в конструктор класса
 // TODO: Исправить |is_unique[objects.catalog_name,catalog_name,{id}] для метода update
 class Objects extends BaseApiController
 {
@@ -291,28 +289,7 @@ class Objects extends BaseApiController
         $input['catalog_name'] = $input['name'] ?? '';
         unset($input['name']);
 
-        // Map frontend field names to DB column names
-        if (isset($input['title'])) {
-            $input['title_ru'] = $input['title'];
-            $input['title_en'] = $input['title'];
-            unset($input['title']);
-        }
-        if (isset($input['description'])) {
-            $input['description_ru'] = $input['description'];
-            $input['description_en'] = $input['description'];
-            unset($input['description']);
-        }
-        if (isset($input['fitsCloudLink'])) {
-            $input['fits_cloud_link'] = $input['fitsCloudLink'];
-            unset($input['fitsCloudLink']);
-        }
-
-        // An emptied optional fact clears the column instead of storing 0
-        foreach (['distance', 'magnitude'] as $field) {
-            if (array_key_exists($field, $input) && ($input[$field] === '' || $input[$field] === null)) {
-                $input[$field] = null;
-            }
-        }
+        $input = $this->formToColumns($input);
 
         $image = $input['image'] ?? null;
         unset($input['image']);
@@ -459,28 +436,7 @@ class Objects extends BaseApiController
             return $this->respondError(lang('General.invalidDataFormat'), 400);
         }
 
-        // Map frontend field names to DB column names
-        if (isset($input['title'])) {
-            $input['title_ru'] = $input['title'];
-            $input['title_en'] = $input['title'];
-            unset($input['title']);
-        }
-        if (isset($input['description'])) {
-            $input['description_ru'] = $input['description'];
-            $input['description_en'] = $input['description'];
-            unset($input['description']);
-        }
-        if (isset($input['fitsCloudLink'])) {
-            $input['fits_cloud_link'] = $input['fitsCloudLink'];
-            unset($input['fitsCloudLink']);
-        }
-
-        // An emptied optional fact clears the column instead of storing 0
-        foreach (['distance', 'magnitude'] as $field) {
-            if (array_key_exists($field, $input) && ($input[$field] === '' || $input[$field] === null)) {
-                $input[$field] = null;
-            }
-        }
+        $input = $this->formToColumns($input);
 
         $image = $input['image'] ?? null;
         unset($input['image']);
@@ -650,5 +606,37 @@ class Objects extends BaseApiController
 
             return null;
         }
+    }
+
+    /**
+     * The form's fields as the table's columns (create and update alike): the one title and
+     * description go to both languages; an emptied optional fact clears its column instead of
+     * storing 0.
+     */
+    private function formToColumns(array $input): array
+    {
+        $map = [
+            'title'         => ['title_ru', 'title_en'],
+            'description'   => ['description_ru', 'description_en'],
+            'fitsCloudLink' => ['fits_cloud_link'],
+        ];
+
+        foreach ($map as $field => $columns) {
+            if (isset($input[$field])) {
+                foreach ($columns as $column) {
+                    $input[$column] = $input[$field];
+                }
+
+                unset($input[$field]);
+            }
+        }
+
+        foreach (['distance', 'magnitude'] as $field) {
+            if (array_key_exists($field, $input) && ($input[$field] === '' || $input[$field] === null)) {
+                $input[$field] = null;
+            }
+        }
+
+        return $input;
     }
 }

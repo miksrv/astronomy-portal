@@ -385,29 +385,15 @@ class Mailings extends BaseApiController
             return $this->respondNotFound();
         }
 
-        $file = $this->request->getFile('image') ?? $this->request->getFile('upload');
-
-        if (!$file || !$file->isValid()) {
-            return $this->respondError(lang('General.fileUploadFailed'), 400);
-        }
-
-        $allowedMimes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
-
-        if (!in_array($file->getMimeType(), $allowedMimes, true)) {
-            return $this->respondError(lang('General.invalidFileType'), 400);
-        }
-
         try {
-            $uploadDir = FCPATH . 'attachments/' . $id . '/';
+            $imagePath = $this->storeAttachmentImage(
+                $this->request->getFile('image') ?? $this->request->getFile('upload'),
+                (string) $id,
+            );
 
-            if (!is_dir($uploadDir)) {
-                mkdir($uploadDir, 0755, true);
+            if ($imagePath instanceof ResponseInterface) {
+                return $imagePath;
             }
-
-            $newName = $file->getRandomName();
-            $file->move($uploadDir, $newName, true);
-
-            $imagePath = 'attachments/' . $id . '/' . $newName;
 
             $this->model->update($id, ['image' => $imagePath]);
 

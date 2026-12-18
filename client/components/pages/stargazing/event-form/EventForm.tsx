@@ -1,38 +1,32 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { Controller, FieldErrors, useForm, useWatch } from 'react-hook-form'
-import { Button, Checkbox, Input, Message } from 'simple-react-ui-kit'
-import { zodResolver } from '@hookform/resolvers/zod'
+import React, { useMemo, useState } from 'react'
+import { Controller, useWatch } from 'react-hook-form'
+import { Button, Checkbox, Input } from 'simple-react-ui-kit'
 
 import { useTranslation } from 'next-i18next/pages'
 
-import { ApiModel, ApiType } from '@/api'
+import { ApiModel } from '@/api'
 import { hosts } from '@/api/constants'
 import { DEFAULT_EVENT_COORDINATES, EventMap } from '@/components/common/event-map'
 import { FormActions, FormField, FormGrid, FormLayout, FormSection } from '@/components/common/form-layout'
 import { ImageUploadField } from '@/components/common/image-upload-field'
 import { MarkdownEditor } from '@/components/common/markdown-editor'
 import { DateTimeInput } from '@/components/ui/date-time-input'
-import useApiFormError from '@/hooks/useApiFormError'
-import useScrollToApiFieldErrors from '@/hooks/useScrollToApiFieldErrors'
-import useSyncApiFieldErrors from '@/hooks/useSyncApiFieldErrors'
+import useEntityForm from '@/hooks/useEntityForm'
 import { toDateTimeLocalValue } from '@/utils/dates'
-import { flattenFieldErrorPaths, scrollToFirstFieldError } from '@/utils/formErrorScroll'
 import { reverseGeocode } from '@/utils/geocoding'
 
 import { DATE_FIELD_ALIASES } from './constants'
-import { createEventFormSchema } from './schema'
+import { createEventFormSchema, EventFormValues } from './schema'
 import { toCoordinate, toDatePart } from './utils'
 
 import styles from './styles.module.sass'
-
-type EventFormType = ApiType.Events.EventFormType
 
 interface EventFormProps {
     disabled?: boolean
     initialData?: ApiModel.Event
     /** RTK Query error from the create/patch mutation — shown inline next to the field it belongs to. */
     error?: unknown
-    onSubmit?: (formData?: EventFormType) => void
+    onSubmit?: (formData?: EventFormValues) => void
     onCancel?: () => void
     /** The form differs from what was loaded (or, for a new event, from its defaults) */
     onDirtyChange?: (dirty: boolean) => void
@@ -50,48 +44,46 @@ export const EventForm: React.FC<EventFormProps> = ({
     const [isGeocoding, setIsGeocoding] = useState(false)
     const eventFormSchema = useMemo(() => createEventFormSchema(t), [t])
 
-    const {
-        control,
-        handleSubmit,
-        reset,
-        getValues,
-        setValue,
-        setError,
-        formState: { isDirty }
-    } = useForm<EventFormType>({
-        resolver: zodResolver(eventFormSchema),
-        // Prefill sensible defaults for a brand-new event. In edit mode the
-        // effect below overwrites these with the existing event's values.
+    const { control, submit, getValues, setValue, formError } = useEntityForm<EventFormValues, ApiModel.Event>({
+        schema: eventFormSchema,
+        // A new event's defaults
         defaultValues: {
+            title: '',
+            date: '',
+            tickets: '',
             requiresRegistration: true,
             ticketPrice: '500',
             latitude: String(DEFAULT_EVENT_COORDINATES.latitude),
             longitude: String(DEFAULT_EVENT_COORDINATES.longitude)
-        }
+        },
+        error,
+        onDirtyChange,
+        fieldAliases: DATE_FIELD_ALIASES,
+        record: initialData,
+        recordKey: (record) => record.id,
+        toValues: (record) => ({
+            title: record.title ?? '',
+            content: record.content ?? '',
+            date: toDateTimeLocalValue(record.date?.date) ?? '',
+            endDate: toDateTimeLocalValue(record.endDate?.date),
+            tickets: record.availableTickets?.toString() ?? '',
+            ticketPrice: record.ticketPrice?.toString(),
+            minAge: record.minAge?.toString(),
+            requiresRegistration: record.requiresRegistration ?? true,
+            registrationStart: toDateTimeLocalValue(record.registrationStart?.date),
+            registrationEnd: toDateTimeLocalValue(record.registrationEnd?.date),
+            latitude: (record.latitude ?? DEFAULT_EVENT_COORDINATES.latitude).toString(),
+            longitude: (record.longitude ?? DEFAULT_EVENT_COORDINATES.longitude).toString(),
+            location: record.location ?? '',
+            address: record.address ?? '',
+            upload: undefined
+        })
     })
 
     // Reactive read of the whole form, for values used to drive other
     // fields' props (minDate bounds, disabled state, the map preview) rather
     // than to bind an individual input.
     const formValues = useWatch({ control })
-
-    // Server-side validation errors (field name -> message), synced into RHF
-    // so they show up next to the matching input just like client-side
-    // (zod) errors, instead of only in a generic banner.
-    const { message, fieldErrors } = useApiFormError(error)
-    useSyncApiFieldErrors(fieldErrors, setError)
-    useScrollToApiFieldErrors(fieldErrors, DATE_FIELD_ALIASES)
-
-    // An error with no field to show it on (the server, the network, the cover upload) goes above the actions
-    const formError =
-        error && !Object.keys(fieldErrors).length
-            ? message ||
-              t('common.request-error', 'Не удалось выполнить запрос. Проверьте соединение и попробуйте ещё раз.')
-            : undefined
-
-    useEffect(() => {
-        onDirtyChange?.(isDirty)
-    }, [isDirty, onDirtyChange])
 
     const handleMapChange = ({ latitude, longitude }: { latitude: number; longitude: number }) => {
         setValue('latitude', latitude.toFixed(7), { shouldDirty: true })
@@ -115,30 +107,6 @@ export const EventForm: React.FC<EventFormProps> = ({
         }
     }
 
-    // Filled from the record once it arrives, and again only for another record: a refetch after
-    // a partial save (a new cover or file invalidates the record) must not wipe the unsaved edits
-    // Which record the form was filled from (`undefined` until the first fill; a new record has no key)
-    const syncedRecord = useRef<{ key?: string }>(undefined)
-
-    useEffect(() => {
-        if (initialData && (!syncedRecord.current || syncedRecord.current.key !== initialData.id)) {
-            syncedRecord.current = { key: initialData.id }
-
-            reset({
-                ...initialData,
-                date: toDateTimeLocalValue(initialData?.date?.date),
-                endDate: toDateTimeLocalValue(initialData?.endDate?.date),
-                registrationStart: toDateTimeLocalValue(initialData?.registrationStart?.date),
-                registrationEnd: toDateTimeLocalValue(initialData?.registrationEnd?.date),
-                tickets: initialData?.availableTickets?.toString(),
-                ticketPrice: initialData?.ticketPrice?.toString(),
-                latitude: (initialData?.latitude ?? DEFAULT_EVENT_COORDINATES.latitude).toString(),
-                longitude: (initialData?.longitude ?? DEFAULT_EVENT_COORDINATES.longitude).toString(),
-                minAge: initialData?.minAge?.toString()
-            })
-        }
-    }, [initialData, reset])
-
     const requiresRegistration = formValues.requiresRegistration ?? true
 
     const coverSrc =
@@ -146,20 +114,12 @@ export const EventForm: React.FC<EventFormProps> = ({
             ? `${hosts.stargazing}${initialData.id}/${initialData.coverFileName}.${initialData.coverFileExt}`
             : undefined
 
-    const onFormSubmit = (data: EventFormType) => {
+    const onFormSubmit = (data: EventFormValues) => {
         onSubmit?.(data)
     }
 
-    // Fires when a submit attempt fails client-side (zod) validation - with
-    // no mutation ever called, this is the only signal the user gets, so it
-    // has to do more than the inline field message on its own can (see
-    // `scrollToFirstFieldError`).
-    const onFormInvalid = (formErrors: FieldErrors<EventFormType>) => {
-        scrollToFirstFieldError(flattenFieldErrorPaths(formErrors), DATE_FIELD_ALIASES)
-    }
-
     return (
-        <FormLayout onSubmit={handleSubmit(onFormSubmit, onFormInvalid)}>
+        <FormLayout onSubmit={submit(onFormSubmit)}>
             <FormSection
                 title={t('components.pages.stargazing.event-form.group-event', 'Мероприятие')}
                 disabled={disabled}
@@ -522,9 +482,7 @@ export const EventForm: React.FC<EventFormProps> = ({
                 />
             </FormSection>
 
-            {formError && <Message type={'error'}>{formError}</Message>}
-
-            <FormActions>
+            <FormActions error={formError}>
                 <Button
                     type={'button'}
                     mode={'outline'}
@@ -537,7 +495,7 @@ export const EventForm: React.FC<EventFormProps> = ({
                     type={'submit'}
                     mode={'primary'}
                     label={t('common.save', 'Сохранить')}
-                    loading={!!disabled && isDirty}
+                    loading={!!disabled}
                     disabled={disabled}
                 />
             </FormActions>

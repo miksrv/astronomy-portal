@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use CodeIgniter\HTTP\Files\UploadedFile;
 use CodeIgniter\HTTP\ResponseInterface;
 use CodeIgniter\RESTful\ResourceController;
 
@@ -113,5 +114,32 @@ abstract class BaseApiController extends ResourceController
         log_message('warning', '[' . static::class . '] ' . $logReason);
 
         return $this->respondError(lang('App.invalidRequest'), 400);
+    }
+
+    /**
+     * The image of a campaign (a mailing's attachment, a push notification's icon): checked and
+     * stored under `public/attachments/<dir>/` with a random name. Returns the path from `public/`
+     * (what the row keeps), or the error response for a missing or refused file.
+     */
+    protected function storeAttachmentImage(?UploadedFile $file, string $dir): string|ResponseInterface
+    {
+        if (!$file || !$file->isValid()) {
+            return $this->respondError(lang('General.fileUploadFailed'));
+        }
+
+        if (!in_array($file->getMimeType(), ['image/jpeg', 'image/png', 'image/webp', 'image/gif'], true)) {
+            return $this->respondError(lang('General.invalidFileType'));
+        }
+
+        $relativeDir = 'attachments/' . trim($dir, '/') . '/';
+
+        if (!is_dir(FCPATH . $relativeDir)) {
+            mkdir(FCPATH . $relativeDir, 0755, true);
+        }
+
+        $newName = $file->getRandomName();
+        $file->move(FCPATH . $relativeDir, $newName, true);
+
+        return $relativeDir . $newName;
     }
 }

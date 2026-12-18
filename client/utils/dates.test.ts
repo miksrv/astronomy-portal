@@ -7,7 +7,6 @@ import {
     formatExposure,
     formatYearMonth,
     getHumanTimeFromSec,
-    getLocalizedTimeFromSec,
     getSecondsUntilUTCDate
 } from './dates'
 
@@ -54,56 +53,11 @@ describe('dates', () => {
         })
     })
 
-    describe('getLocalizedTimeFromSec', () => {
-        it('returns "0" for 0 seconds', () => {
-            expect(getLocalizedTimeFromSec(0, false, mockT)).toBe('0')
-        })
-
-        it('returns "0" for negative values', () => {
-            expect(getLocalizedTimeFromSec(-100, false, mockT)).toBe('0')
-        })
-
-        it('formats 1 hour 30 minutes 45 seconds as HH:MM:SS', () => {
-            expect(getLocalizedTimeFromSec(5445, false, mockT)).toBe('01:30:45')
-        })
-
-        it('formats exactly 1 minute as "00:01:00"', () => {
-            expect(getLocalizedTimeFromSec(60, false, mockT)).toBe('00:01:00')
-        })
-
-        it('formats sub-minute seconds as "00:00:30"', () => {
-            expect(getLocalizedTimeFromSec(30, false, mockT)).toBe('00:00:30')
-        })
-
-        it('formats exactly 1 hour as "01:00:00"', () => {
-            expect(getLocalizedTimeFromSec(3600, false, mockT)).toBe('01:00:00')
-        })
-
-        it('returns only seconds part in full mode when less than a minute', () => {
-            const result = getLocalizedTimeFromSec(45, true, mockT)
-            expect(result).toBe('45 секунда')
-        })
-
-        it('formats 90 seconds in full mode showing minutes only', () => {
-            const result = getLocalizedTimeFromSec(90, true, mockT)
-            expect(result).toBe('1 минута')
-        })
-
-        it('formats 1 day 2 hours 3 minutes in full mode', () => {
-            const sec = 86400 + 7380
-            const result = getLocalizedTimeFromSec(sec, true, mockT)
-            expect(result).toBe('1 день 2 час 3 минута')
-        })
-
-        it('omits seconds in full mode when larger units exist', () => {
-            const result = getLocalizedTimeFromSec(3661, true, mockT)
-            expect(result).toContain('час')
-            expect(result).toContain('минута')
-            expect(result).not.toContain('секунда')
-        })
-    })
-
     describe('getHumanTimeFromSec', () => {
+        it('counts the days of a span longer than a month', () => {
+            expect(getHumanTimeFromSec(45 * 86400 + 3600, mockT)).toBe('45 день 1 час')
+        })
+
         it('shows minutes and seconds for a short span', () => {
             // 17 * 60 + 49 = 1069
             expect(getHumanTimeFromSec(1069, mockT)).toBe('17 минута 49 секунда')

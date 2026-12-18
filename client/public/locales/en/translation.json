@@ -18,6 +18,11 @@
                     "logout": "Log out"
                 }
             },
+            "categories-select": {
+                "label": "Category",
+                "not-found": "Nothing found",
+                "placeholder": "Select one or more categories"
+            },
             "cookie-consent": {
                 "title": "Cookie notice",
                 "text": "This site uses cookies and collects analytics data to improve the service. By continuing to use the site, you agree to the",
@@ -30,6 +35,9 @@
             },
             "filter-spectrum": {
                 "label": "Exposure by filter: {{filters}}"
+            },
+            "form-layout": {
+                "optional": "optional"
             },
             "login-form": {
                 "magic-link-sent": "A sign-in link has been sent to {{email}}.",
@@ -134,14 +142,6 @@
             },
             "reviews-section": {
                 "empty": "No reviews yet. Be the first!"
-            },
-            "form-layout": {
-                "optional": "optional"
-            },
-            "categories-select": {
-                "label": "Category",
-                "not-found": "Nothing found",
-                "placeholder": "Select one or more categories"
             }
         },
         "pages": {
@@ -232,14 +232,6 @@
             "double-star": "Double star",
             "star": "Star"
         },
-        "day_one": "{{count}} day",
-        "day_other": "{{count}} days",
-        "hour_one": "{{count}} hour",
-        "hour_other": "{{count}} hours",
-        "minute_one": "{{count}} minute",
-        "minute_other": "{{count}} minutes",
-        "second_one": "{{count}} second",
-        "second_other": "{{count}} seconds",
         "exposure-minutes": "{{minutes}} min",
         "exposure-hours-minutes": "{{hours}} h {{minutes}} min",
         "exposure-hours": "{{hours}} h",

@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
+import { Controller } from 'react-hook-form'
 import {
     Badge,
     Button,
@@ -16,6 +17,8 @@ import { useTranslation } from 'next-i18next/pages'
 
 import { API, ApiModel, wrapper } from '@/api'
 import { AppFooter, AppLayout, AppToolbar } from '@/components/common'
+import { createRoleSchema, RoleFormValues } from '@/components/pages/users'
+import useEntityForm from '@/hooks/useEntityForm'
 import { requirePermissionSSR } from '@/utils/adminAuth'
 import { DEVELOPER_ROLE_ID } from '@/utils/constants'
 import { getErrorMessage } from '@/utils/errors'
@@ -35,8 +38,6 @@ const RolesPage: NextPage<object> = () => {
     const [deleteRole, { error: deleteError }] = API.useRoleDeleteMutation()
 
     const [editingRole, setEditingRole] = useState<ApiModel.Role | null | 'new'>(null)
-    const [formName, setFormName] = useState('')
-    const [formPermissions, setFormPermissions] = useState<ApiModel.Permission[]>([])
     const [deletingRole, setDeletingRole] = useState<ApiModel.Role | undefined>()
 
     // createError/updateError/deleteError persist on the RTK Query mutation
@@ -61,6 +62,14 @@ const RolesPage: NextPage<object> = () => {
     )
 
     const saveError = saveAttempted ? (createError ?? updateError) : undefined
+
+    const roleSchema = useMemo(() => createRoleSchema(t), [t])
+
+    const { control, submit, reset, formError } = useEntityForm<RoleFormValues>({
+        schema: roleSchema,
+        defaultValues: { name: '', permissions: [] },
+        error: saveError
+    })
     const displayedDeleteError = deleteAttempted ? deleteError : undefined
 
     const permissionLabel = useCallback(
@@ -132,48 +141,35 @@ const RolesPage: NextPage<object> = () => {
     const openCreate = useCallback(() => {
         setSaveAttempted(false)
         setEditingRole('new')
-        setFormName('')
-        setFormPermissions([])
-    }, [])
+        reset({ name: '', permissions: [] })
+    }, [reset])
 
-    const openEdit = useCallback((role: ApiModel.Role) => {
-        setSaveAttempted(false)
-        setEditingRole(role)
-        setFormName(role.name)
-        setFormPermissions(role.permissions)
-    }, [])
+    const openEdit = useCallback(
+        (role: ApiModel.Role) => {
+            setSaveAttempted(false)
+            setEditingRole(role)
+            reset({ name: role.name, permissions: role.permissions })
+        },
+        [reset]
+    )
 
     const closeForm = useCallback(() => {
         setEditingRole(null)
     }, [])
 
-    const togglePermission = useCallback(
-        (permission: ApiModel.Permission, checked: boolean) => {
-            // The developer role must always keep USERS_MANAGE — the API
-            // rejects stripping it, so don't let the checkbox pretend it can be.
-            if (permission === ApiModel.Permission.USERS_MANAGE && isEditingDeveloperRole && !checked) {
-                return
-            }
+    // The developer role must always keep USERS_MANAGE — the API rejects stripping it, so its
+    // checkbox stays checked and locked
+    const isLockedPermission = (permission: ApiModel.Permission) =>
+        permission === ApiModel.Permission.USERS_MANAGE && isEditingDeveloperRole
 
-            setFormPermissions((current) =>
-                checked ? [...current, permission] : current.filter((item) => item !== permission)
-            )
-        },
-        [isEditingDeveloperRole]
-    )
-
-    const handleSave = useCallback(async () => {
-        if (!formName.trim()) {
-            return
-        }
-
+    const handleSave = async (values: RoleFormValues) => {
         setSaveAttempted(true)
 
         const result =
             editingRole === 'new'
-                ? await createRole({ name: formName, permissions: formPermissions })
+                ? await createRole(values)
                 : editingRole
-                  ? await updateRole({ id: editingRole.id, name: formName, permissions: formPermissions })
+                  ? await updateRole({ id: editingRole.id, ...values })
                   : undefined
 
         if (result && 'error' in result) {
@@ -181,7 +177,7 @@ const RolesPage: NextPage<object> = () => {
         }
 
         closeForm()
-    }, [editingRole, formName, formPermissions, createRole, updateRole, closeForm])
+    }
 
     const handleConfirmDelete = useCallback(async () => {
         if (!deletingRole) {
@@ -306,48 +302,72 @@ const RolesPage: NextPage<object> = () => {
                     }
                     onCloseDialog={closeForm}
                 >
-                    {saveError && (
-                        <Message
-                            type={'error'}
-                            className={styles.formElement}
-                        >
-                            {getErrorMessage(saveError) ?? t('pages.roles.save-error', 'Ошибка сохранения')}
-                        </Message>
-                    )}
+                    <form
+                        noValidate={true}
+                        onSubmit={submit(handleSave)}
+                    >
+                        <Controller
+                            name={'name'}
+                            control={control}
+                            render={({ field, fieldState }) => (
+                                <Input
+                                    {...field}
+                                    required={true}
+                                    label={t('pages.roles.field-name', 'Название')}
+                                    error={fieldState.error?.message}
+                                    className={styles.formElement}
+                                />
+                            )}
+                        />
 
-                    <Input
-                        label={t('pages.roles.field-name', 'Название')}
-                        value={formName}
-                        onChange={(e) => setFormName(e.target.value)}
-                        className={styles.formElement}
-                    />
+                        <Controller
+                            name={'permissions'}
+                            control={control}
+                            render={({ field }) => (
+                                <div className={styles.permissionsList}>
+                                    {editablePermissions.map((permission) => (
+                                        <Checkbox
+                                            key={permission}
+                                            label={permissionLabel(permission)}
+                                            checked={field.value.includes(permission)}
+                                            disabled={isLockedPermission(permission)}
+                                            onChange={(e) =>
+                                                field.onChange(
+                                                    e.target.checked
+                                                        ? [...field.value, permission]
+                                                        : field.value.filter((item) => item !== permission)
+                                                )
+                                            }
+                                        />
+                                    ))}
+                                </div>
+                            )}
+                        />
 
-                    <div className={styles.permissionsList}>
-                        {editablePermissions.map((permission) => (
-                            <Checkbox
-                                key={permission}
-                                label={permissionLabel(permission)}
-                                checked={formPermissions.includes(permission)}
-                                disabled={permission === ApiModel.Permission.USERS_MANAGE && isEditingDeveloperRole}
-                                onChange={(e) => togglePermission(permission, e.target.checked)}
+                        {!!formError && (
+                            <Message
+                                type={'error'}
+                                className={styles.formElement}
+                            >
+                                {formError}
+                            </Message>
+                        )}
+
+                        <div className={styles.dialogActions}>
+                            <Button
+                                type={'button'}
+                                mode={'outline'}
+                                label={t('common.cancel', 'Отмена')}
+                                onClick={closeForm}
                             />
-                        ))}
-                    </div>
-
-                    <div className={styles.dialogActions}>
-                        <Button
-                            mode={'outline'}
-                            label={t('common.cancel', 'Отмена')}
-                            onClick={closeForm}
-                        />
-                        <Button
-                            mode={'primary'}
-                            label={t('pages.roles.save-button', 'Сохранить')}
-                            loading={isCreating || isUpdating}
-                            disabled={!formName.trim()}
-                            onClick={handleSave}
-                        />
-                    </div>
+                            <Button
+                                type={'submit'}
+                                mode={'primary'}
+                                label={t('pages.roles.save-button', 'Сохранить')}
+                                loading={isCreating || isUpdating}
+                            />
+                        </div>
+                    </form>
                 </Dialog>
             )}
 

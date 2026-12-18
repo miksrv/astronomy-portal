@@ -11,6 +11,7 @@ import { AppFooter, AppLayout, AppToolbar } from '@/components/common'
 import { JobDetails, JobStatusBadge, useJobActions } from '@/components/pages/observatory'
 import { formatDate, isFinal } from '@/components/pages/observatory/telescope-jobs/utils'
 import { TELESCOPE_JOBS_ENABLED } from '@/utils/constants'
+import { getErrorStatus } from '@/utils/errors'
 import { hasPermission } from '@/utils/permissions'
 import { initSSRLocale } from '@/utils/ssrLocale'
 
@@ -61,7 +62,7 @@ const TelescopeJobPage: NextPage = () => {
     const pageTitle = job
         ? t('pages.observatory.job.title-named', 'Задание телескопа: {{name}}', { name: job.targetName })
         : t('pages.observatory.job.title', 'Задание телескопа')
-    const notFound = (error as { status?: number } | undefined)?.status === 404
+    const notFound = getErrorStatus(error) === 404
 
     return (
         <AppLayout

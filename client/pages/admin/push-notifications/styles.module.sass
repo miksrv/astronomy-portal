@@ -46,69 +46,8 @@
     background: var(--color-green-background)
     color: var(--color-green)
 
-// Form page (DESIGN.md → Forms): one column, at most 680px
-.formContainer
-    max-width: 680px
-
 .formMessage
     margin-bottom: var(--space-4)
-
-.formGroup
-    margin-bottom: var(--space-4)
-
-.fieldLabel
-    +type.secondary
-    display: block
-    margin-bottom: var(--space-1)
-    font-weight: var(--font-weight-medium)
-
-.fileInput
-    +type.body
-    max-width: 100%
-
-    &::file-selector-button
-        margin-right: var(--space-3)
-        padding: 0 var(--space-3)
-        height: 36px
-        border: 1px solid var(--border-strong)
-        border-radius: var(--radius-md)
-        background: var(--surface-2)
-        color: var(--text-color-primary)
-        font: inherit
-        cursor: pointer
-
-    &:focus-visible
-        outline: var(--focus-outline)
-
-.fieldHint
-    +type.caption
-    display: block
-    margin-top: var(--space-1)
-
-.imagePreview
-    margin-top: var(--space-2)
-
-    img
-        max-width: 300px
-        max-height: 200px
-        border-radius: var(--radius-md)
-        border: 1px solid var(--border)
-
-// Actions at the end, the primary last; stacked on phones
-.formActions
-    display: flex
-    justify-content: flex-end
-    flex-wrap: wrap
-    gap: var(--space-2)
-    margin-top: var(--space-6)
-    padding-top: var(--space-4)
-    border-top: 1px solid var(--border)
-
-    @media only screen and (max-width: variables.$mobileMaxWidth)
-        flex-direction: column-reverse
-
-        & > *
-            width: 100%
 
 // Detail page
 .statsHeader

@@ -1,5 +1,5 @@
 import { SITE_LINK } from './constants'
-import { createPageUrl, formatSecondsToExposure, round, toJsonLd } from './helpers'
+import { createPageUrl, round, toJsonLd } from './helpers'
 
 /** createPageUrl as built with a specific NEXT_PUBLIC_SITE_LINK (the constant is read at import time). */
 const createPageUrlWithSiteLink = (siteLink: string | undefined, language?: string, path?: string): string => {
@@ -94,40 +94,6 @@ describe('helpers', () => {
             expect(html).toContain('\\u003c/script>')
             // The escape is transparent to a JSON parser
             expect(JSON.parse(html)).toStrictEqual({ name: '</script><script>alert(1)</script>' })
-        })
-    })
-
-    describe('formatSecondsToExposure', () => {
-        it('returns "0" for 0 seconds', () => {
-            expect(formatSecondsToExposure(0)).toBe('0')
-        })
-
-        it('returns "0" for negative values', () => {
-            expect(formatSecondsToExposure(-60)).toBe('0')
-        })
-
-        it('formats sub-minute value as "00:00"', () => {
-            expect(formatSecondsToExposure(45)).toBe('00:00')
-        })
-
-        it('formats exactly 1 minute as "00:01"', () => {
-            expect(formatSecondsToExposure(60)).toBe('00:01')
-        })
-
-        it('formats exactly 1 hour as "01:00"', () => {
-            expect(formatSecondsToExposure(3600)).toBe('01:00')
-        })
-
-        it('formats values greater than 1 hour', () => {
-            expect(formatSecondsToExposure(7384)).toBe('02:03')
-        })
-
-        it('accepts a string input', () => {
-            expect(formatSecondsToExposure('3600')).toBe('01:00')
-        })
-
-        it('returns "0" for string "0"', () => {
-            expect(formatSecondsToExposure('0')).toBe('0')
         })
     })
 })

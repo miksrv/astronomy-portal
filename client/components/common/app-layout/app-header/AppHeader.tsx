@@ -5,12 +5,13 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useTranslation } from 'next-i18next/pages'
 
-import { API, ApiModel, HOST_IMG, useAppDispatch, useAppSelector } from '@/api'
+import { API, ApiModel, useAppDispatch, useAppSelector } from '@/api'
 import { openAuthDialog } from '@/api/applicationSlice'
 import { logout } from '@/api/authSlice'
 import { useAuthSession } from '@/api/useAuthSession'
 import { UserAvatar } from '@/components/ui/user-avatar'
 import logo from '@/public/images/logo.png'
+import { getUserAvatarUrl } from '@/utils/users'
 
 import { Menu } from '../Menu'
 
@@ -154,11 +155,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ fullWidth, menuOpen, onMen
                                 <span className={styles.userMenuTrigger}>
                                     <UserAvatar
                                         size={'medium'}
-                                        src={
-                                            authSlice?.user?.avatar
-                                                ? `${HOST_IMG}/users/${String(authSlice?.user.id)}/${String(authSlice?.user.avatar)}`
-                                                : undefined
-                                        }
+                                        src={getUserAvatarUrl(authSlice?.user)}
                                         name={authSlice?.user?.name}
                                         className={styles.avatarImage}
                                     />

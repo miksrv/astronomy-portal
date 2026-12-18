@@ -3,9 +3,10 @@ import { Button, cn } from 'simple-react-ui-kit'
 
 import { useTranslation } from 'next-i18next/pages'
 
-import { ApiModel, HOST_IMG } from '@/api'
+import { ApiModel } from '@/api'
 import { UserAvatar } from '@/components/ui/user-avatar/UserAvatar'
 import { formatDate } from '@/utils/dates'
+import { getUserAvatarUrl } from '@/utils/users'
 
 import { StarRating } from './StarRating'
 
@@ -36,7 +37,7 @@ export const ReviewCard: React.FC<ReviewCardProps> = ({
 
     const avatar = (
         <UserAvatar
-            src={review.author?.avatar ? `${HOST_IMG}/users/${review.author.id}/${review.author.avatar}` : undefined}
+            src={getUserAvatarUrl(review.author)}
             name={review.author.name}
             size={'medium'}
         />

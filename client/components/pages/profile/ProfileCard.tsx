@@ -7,7 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useRouter } from 'next/router'
 import { useTranslation } from 'next-i18next/pages'
 
-import { API, ApiModel, HOST_IMG } from '@/api'
+import { API, ApiModel } from '@/api'
 import { PhoneInput } from '@/components/common/phone-input'
 import { DateTimeInput } from '@/components/ui/date-time-input'
 import { UserAvatar } from '@/components/ui/user-avatar'
@@ -19,6 +19,7 @@ import useSyncApiFieldErrors from '@/hooks/useSyncApiFieldErrors'
 import { LOCAL_STORAGE } from '@/utils/constants'
 import { getErrorMessage, getFieldErrors } from '@/utils/errors'
 import { flattenFieldErrorPaths, scrollToFirstFieldError } from '@/utils/formErrorScroll'
+import { getUserAvatarUrl } from '@/utils/users'
 
 import { buildProfileSchema, ProfileFormValues } from './schema'
 
@@ -88,7 +89,7 @@ export const ProfileCard: React.FC<ProfileCardProps> = ({ user, isOnboarding }) 
         return null
     }
 
-    const avatarSrc = user.avatar ? `${HOST_IMG}/users/${user.id}/${user.avatar}` : undefined
+    const avatarSrc = getUserAvatarUrl(user)
 
     const sexOptions = [
         { key: 'm' as const, value: t('pages.profile.field-sex-male', 'Мужской') },

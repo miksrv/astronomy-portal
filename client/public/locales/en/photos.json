@@ -3,9 +3,11 @@
         "pages": {
             "photos": {
                 "astro-photo-form": {
-                    "not-found": "Nothing found",
+                    "group-subject": "What is in the photo",
                     "objects": "Objects in the photo",
+                    "not-found": "Nothing found",
                     "objects-placeholder": "Select the objects that are in the photo",
+                    "group-shooting": "Shooting",
                     "equipment": "Equipment",
                     "equipment-placeholder": "Select the astronomical equipment",
                     "processing-date": "Processing date",
@@ -16,6 +18,7 @@
                     "exposure": "Exposure (minutes)",
                     "exposure-aria": "exposure (minutes)",
                     "remove-filter": "Remove the filter",
+                    "group-file": "Photo file",
                     "replace-photo": "Replace the photo:",
                     "upload-photo": "Upload a photo:",
                     "frames-required": "Enter the number of frames (a whole number greater than zero)",
@@ -24,10 +27,7 @@
                     "objects-required": "Select at least one object",
                     "equipments-required": "Select at least one piece of equipment",
                     "date-required": "Enter the processing date",
-                    "filters-required": "Add at least one filter",
-                    "group-subject": "What is in the photo",
-                    "group-shooting": "Shooting",
-                    "group-file": "Photo file"
+                    "filters-required": "Add at least one filter"
                 },
                 "photo-annotations": {
                     "compass": "North and east on the picture"
@@ -152,7 +152,10 @@
         },
         "photos-form": {
             "edit-title": "Editing the photo",
-            "add-title": "Adding a photo"
+            "add-title": "Adding a photo",
+            "not-found-title": "Photo not found",
+            "back-to-gallery": "Back to the gallery",
+            "not-found": "There is no such photo in the archive: it may have been deleted, or the link is wrong."
         },
         "photos": {
             "stat-photos": "photos in the gallery",
