@@ -286,7 +286,7 @@ class PaymentLibrary
      * Resolves every timed-out pending/new payment against the gateway
      * instead of blindly marking it failed by elapsed time alone — a payment
      * can time out locally (no webhook is configured, see
-     * {@see \App\Controllers\Events::paymentCallback()}) while the bank
+     * {@see \App\Controllers\EventBookings::paymentCallback()}) while the bank
      * actually captured it, and a bare time-based sweep would silently keep
      * the customer's money without a seat and without ever finding out.
      *
@@ -365,6 +365,8 @@ class PaymentLibrary
             }
         }
 
-        $this->model->update($payment->id, $update);
+        // $payment may be stale: another request may have claimed the refund (or finished it)
+        // since it was read, and that must not be turned back into 'paid'
+        $this->model->whereNotIn('status', ['refunding', 'refunded'])->update($payment->id, $update);
     }
 }

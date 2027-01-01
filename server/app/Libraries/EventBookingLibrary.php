@@ -21,6 +21,13 @@ use CodeIgniter\I18n\Time;
 class EventBookingLibrary
 {
     /**
+     * @param PaymentLibrary|null $payments Built when a payment has to be settled (tests pass one with a fake bank)
+     */
+    public function __construct(private readonly ?PaymentLibrary $payments = null)
+    {
+    }
+
+    /**
      * Releases seats held by expired, unpaid reservations — but verifies each
      * one against the gateway first (via {@see PaymentLibrary::releaseExpired()})
      * instead of trusting our own local hold timer alone, so a payment the
@@ -61,6 +68,7 @@ class EventBookingLibrary
 
         $eventUsersModel->releaseExpiredPendingByPaymentIds($failedPaymentIds);
     }
+
     /**
      * Reconciles an event booking with its payment outcome.
      *
@@ -98,7 +106,12 @@ class EventBookingLibrary
             // Already confirmed by this exact payment — idempotent re-poll or
             // re-callback. Without this check, every subsequent poll after a
             // legitimate success would fall through to the refund branch below.
-            if ($booking->status === 'confirmed' && $booking->payment_id === $payment->id) {
+            // A cancelled booking is not that case: its refund failed (the payment
+            // went back to 'paid'), and a re-verify is how it is tried again.
+            if ($booking->status === 'confirmed'
+                && $booking->payment_id === $payment->id
+                && $booking->deleted_at === null
+            ) {
                 return;
             }
 
@@ -125,7 +138,7 @@ class EventBookingLibrary
             // silently ignoring) a payment that no longer has a seat behind it.
             $freshPayment = (new PaymentsModel())->find($payment->id) ?? $payment;
 
-            if (!(new PaymentLibrary())->refund($freshPayment)) {
+            if (!$this->payments()->refund($freshPayment)) {
                 log_message('error', 'Auto-refund failed for payment {id} — booking {bookingId} is no longer awaiting it', [
                     'id'        => $payment->id,
                     'bookingId' => $payment->entity_id,
@@ -142,6 +155,40 @@ class EventBookingLibrary
             $eventUsersModel->update($payment->entity_id, ['status' => 'failed']);
         }
     }
+
+    /**
+     * Settles the payment of a booking its owner has just cancelled: refunds it if it is paid.
+     *
+     * An unpaid one is checked with the bank first (the customer may have paid and closed the
+     * bank's tab). Still unpaid, it stays 'pending': `system:cron` asks the bank again once the
+     * hold expires, and {@see reconcileBooking()} refunds whatever was paid on the abandoned
+     * form, since the booking is gone by then.
+     */
+    public function settleCancelledPayment(string $paymentId): void
+    {
+        $paymentsModel = new PaymentsModel();
+        $payment       = $paymentsModel->find($paymentId);
+
+        if ($payment !== null
+            && in_array($payment->status, ['new', 'pending'], true)
+            && $this->payments()->getVerifiedStatus($payment) === 'paid'
+        ) {
+            $payment = $paymentsModel->find($paymentId);
+        }
+
+        if ($payment !== null && $payment->status === 'paid' && !$this->payments()->refund($payment)) {
+            log_message('error', 'Refund failed for payment {id} on user-initiated cancellation of booking {bookingId}', [
+                'id'        => $payment->id,
+                'bookingId' => $payment->entity_id,
+            ]);
+        }
+    }
+
+    private function payments(): PaymentLibrary
+    {
+        return $this->payments ?? new PaymentLibrary();
+    }
+
     /**
      * Assembles the localised data array consumed by {@see TicketLibrary::renderPng()}.
      *
@@ -201,6 +248,7 @@ class EventBookingLibrary
             'childrenValue'     => $childrenValue,
         ];
     }
+
     /**
      * Renders the PNG ticket and queues a confirmation email (with the ticket
      * embedded) to the booking owner for asynchronous delivery by the

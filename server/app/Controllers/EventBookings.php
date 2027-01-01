@@ -406,7 +406,18 @@ class EventBookings extends BaseApiController
 
             $refreshed = $eventUsersModel->withDeleted()->find($id);
 
+            // A paid payment of a cancelled booking has just been refunded (or refused again)
+            if ($status === 'paid' && $refreshed->deleted_at !== null) {
+                $payment = (new PaymentsModel())->find($payment->id) ?? $payment;
+                $status  = $payment->status;
+
+                if ($status === 'paid') {
+                    return $this->respondServerError(lang('Events.refundFailed', [$payment->error_message ?? '']));
+                }
+            }
+
             $message = match (true) {
+                $status === 'refunded' => lang('Events.refundAlreadyDone'),
                 $status === 'paid' && $refreshed->status === 'confirmed' => lang('Events.paymentVerifiedConfirmed'),
                 in_array($status, ['failed', 'canceled'], true) => lang('Events.paymentVerifiedFailed'),
                 default => lang('Events.paymentVerifiedPending'),
@@ -481,9 +492,7 @@ class EventBookings extends BaseApiController
             // itself is cancelled too (e.g. a previous attempt refunded the
             // payment but the process died before the booking was deleted).
             if ($payment->status === 'refunded') {
-                if ($booking->deleted_at === null) {
-                    $eventUsersModel->delete($booking->id);
-                }
+                $eventUsersModel->delete($booking->id);
 
                 return $this->respond([
                     'paymentStatus'      => 'refunded',
@@ -842,26 +851,9 @@ class EventBookings extends BaseApiController
                 return $this->respondServerError();
             }
 
-            // Settle the linked payment now that the seat is safely released:
-            // refund it if already paid, or mark it cancelled if still
-            // pending. Marking it cancelled is a best-effort audit trail — if
-            // the customer still completes payment on an abandoned form
-            // afterwards, reconcileBooking() will auto-refund it since this
-            // booking is already soft-deleted by then.
+            // Settle the linked payment now that the seat is safely released
             if (!empty($lockedRegistration->payment_id)) {
-                $paymentsModel = new PaymentsModel();
-                $payment       = $paymentsModel->find($lockedRegistration->payment_id);
-
-                if ($payment && $payment->status === 'paid') {
-                    if (!(new PaymentLibrary())->refund($payment)) {
-                        log_message('error', 'Refund failed for payment {id} on user-initiated cancellation of event {eventId}', [
-                            'id'      => $payment->id,
-                            'eventId' => $input['eventId'],
-                        ]);
-                    }
-                } elseif ($payment && in_array($payment->status, ['new', 'pending'], true)) {
-                    $paymentsModel->update($payment->id, ['status' => 'canceled']);
-                }
+                (new EventBookingLibrary())->settleCancelledPayment((string) $lockedRegistration->payment_id);
             }
 
             $this->queueCancellationEmail(
