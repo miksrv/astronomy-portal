@@ -15,25 +15,22 @@ jobs:
     if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Install Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: 'yarn'
           cache-dependency-path: 'client/yarn.lock'
 
       - name: Cache node modules
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         id: cache-npm
         with:
-          path: |
-            client/node_modules
-            ~/.npm
-            ${{ github.workspace }}/.next/cache
+          path: client/node_modules
           key: ${{ runner.os }}-modules-${{ hashFiles('client/yarn.lock') }}
           restore-keys: |
             ${{ runner.os }}-modules-
@@ -44,8 +41,7 @@ jobs:
         working-directory: client
         run: yarn install
 
-      - if: ${{ steps.cache-npm.outputs.cache-hit != 'true' }}
-        name: Configure Client
+      - name: Configure Client
         run: |
           echo "NEXT_PUBLIC_API_HOST = '${{ secrets.NEXT_PUBLIC_API_HOST }}'
           NEXT_PUBLIC_LAT = 51.7
@@ -71,7 +67,7 @@ jobs:
         working-directory: server
 
       - name: Cache composer dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ steps.composer-cache.outputs.dir }}
           key: ${{ runner.os }}-composer-${{ hashFiles('server/composer.lock') }}
@@ -90,7 +86,7 @@ jobs:
         working-directory: server
 
       - name: SonarCloud Scan
-        uses: sonarsource/sonarcloud-github-action@master
+        uses: SonarSource/sonarqube-scan-action@v9
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

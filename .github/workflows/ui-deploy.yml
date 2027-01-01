@@ -10,29 +10,31 @@ on:
   # alone, or a re-deploy of the same build, has no client push to start it
   workflow_dispatch:
 
+# One deploy at a time; a running one is never cancelled, it would leave a half-copied site
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
 jobs:
   ui-ssh-deploy:
     name: Production
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: 'yarn'
           cache-dependency-path: 'client/yarn.lock'
 
       - name: Cache node modules
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         id: cache-npm
         with:
-          path: |
-            client/node_modules
-            ~/.npm
-            ${{ github.workspace }}/.next/cache
+          path: client/node_modules
           key: ${{ runner.os }}-modules-${{ hashFiles('client/yarn.lock') }}
           restore-keys: |
             ${{ runner.os }}-modules-
@@ -43,19 +45,16 @@ jobs:
         working-directory: client
         run: yarn workspaces focus
 
-      - name: Cache UI build
-        uses: actions/cache@v4
-        id: cache-build
+      # Only the compiler's cache, never the build itself: the pages also depend on content/*.md,
+      # the configs and the secrets, so every run builds them anew
+      - name: Cache Next.js compiler
+        uses: actions/cache@v6
         with:
-          path: client/.next
-          # Everything the build output depends on: styles, locales and config change it too
-          key: ${{ runner.os }}-build-${{ hashFiles('client/**/*.ts', 'client/**/*.tsx', 'client/**/*.sass', 'client/**/*.css', 'client/public/locales/**', 'client/package.json', 'client/yarn.lock', 'client/next.config.js') }}
-          restore-keys: |
-            ${{ runner.os }}-build-
-            ${{ runner.os }}-
+          path: client/.next/cache
+          key: ${{ runner.os }}-next-${{ hashFiles('client/yarn.lock') }}-${{ github.sha }}
+          restore-keys: ${{ runner.os }}-next-${{ hashFiles('client/yarn.lock') }}-
 
-      - if: ${{ steps.cache-build.outputs.cache-hit != 'true' }}
-        name: Configure Client
+      - name: Configure Client
         run: |
           echo "NEXT_PUBLIC_SITE_LINK = '${{ secrets.NEXT_PUBLIC_SITE_LINK }}'
           NEXT_PUBLIC_API_HOST = '${{ secrets.NEXT_PUBLIC_API_HOST }}'
@@ -64,15 +63,14 @@ jobs:
           NEXT_PUBLIC_THUNDERFOREST_API_KEY = ${{ secrets.NEXT_PUBLIC_THUNDERFOREST_API_KEY }}" > .env
         working-directory: client
 
-      - if: ${{ steps.cache-build.outputs.cache-hit != 'true' }}
-        name: Build UI
+      - name: Build UI
         run: yarn build
         working-directory: client
 
       # serverSideTranslations reads ./next-i18next.config.js from the server's working
       # directory at runtime and throws (every page a 500) when it is missing, but the standalone
       # trace does not copy it: put it in the bundle, so the --delete sync below keeps it and the
-      # host always has the current one. Not under the cache check: a cached build needs it too
+      # host always has the current one.
       - name: Add the i18n config to the standalone bundle
         run: cp next-i18next.config.js .next/standalone/
         working-directory: client
@@ -86,7 +84,6 @@ jobs:
         run: |
           ls node_modules/@img
           node -e "const sharp = require(require.resolve('sharp', { paths: ['node_modules/next/dist/server'] })); console.log('sharp', sharp.versions.sharp, 'libvips', sharp.versions.vips)"
-
 
       - name: Configure SSH
         env:
@@ -114,11 +111,6 @@ jobs:
       - name: Enable maintenance mode
         run: ssh vps "mkdir -p /var/www/astro.miksoft.pro/.deploy-lock && touch /var/www/astro.miksoft.pro/.deploy-lock/ui.lock"
 
-      # If we just use nginx and the application is exported to plain HTML
-      #- name: Send files
-      #  run: rsync -avz -e ssh ./client/out/ vps:/var/www/astro.miksoft.pro
-
-      # If we run NextJS on a Node server using PM2
       - name: Send files
         run: |
           # Everything but .next/cache and .next/static. The optimized images in the cache do not depend on
@@ -163,20 +155,3 @@ jobs:
       - name: Disable maintenance mode
         if: always()
         run: ssh vps "rm -f /var/www/astro.miksoft.pro/.deploy-lock/ui.lock"
-
-      # If for deployment we use not SSH, but an FTP connection
-      # - name: Export UI
-      #  working-directory: client
-      #  run: yarn export
-      #
-      # - name: Install LFTP
-      #  run: sudo apt install lftp
-      #
-      # - name: Configure LFTP
-      #  run: mkdir ~/.lftp && echo "set ssl:verify-certificate false;" >> ~/.lftp/rc
-      #
-      # - name: Load Secrets
-      #  run: echo "machine ${{ secrets.FTP_HOSTNAME }} login ${{ secrets.FTP_USERNAME }} password ${{ secrets.FTP_PASSWORD }}" > ~/.netrc
-      #
-      # - name: Upload Folder
-      #  run: lftp -e "mirror --parallel=100 -R client/out/ /" ${{ secrets.FTP_HOSTNAME }}

@@ -7,6 +7,11 @@ on:
     paths:
       - 'server/**/*'
 
+# One deploy at a time; a running one is never cancelled, it would leave a half-copied API
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
 # https://github.com/codeigniter4/CodeIgniter4/blob/develop/.github/workflows/deploy-apidocs.yml
 jobs:
   api-ssh-deploy:
@@ -15,7 +20,7 @@ jobs:
     timeout-minutes: 25
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Docs: https://github.com/shivammathur/setup-php
       - name: Setup PHP
@@ -31,7 +36,7 @@ jobs:
         working-directory: server
 
       - name: Cache composer dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ steps.composer-cache.outputs.dir }}
           key: ${{ runner.os }}-composer-${{ hashFiles('server/composer.lock') }}
