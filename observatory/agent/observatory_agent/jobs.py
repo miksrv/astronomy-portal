@@ -88,6 +88,8 @@ class JobsRunner:
         self._last_frames = -1e9
         self._last_plan = -1e9
         self._plan_inputs: str | None = None
+        # The night's plan the portal didn't get: sent again, without touching the schedule in Ekos
+        self._unsent_plan: tuple[date, dict] | None = None
         self._load_failed_inputs: str | None = None
         self._ekos_info: ekos_mod.SchedulerInfo | None = None
         self._ekos_was_busy = False
@@ -396,6 +398,9 @@ class JobsRunner:
             ).encode()
         ).hexdigest()
         if inputs == self._plan_inputs:
+            if self._unsent_plan:
+                self._last_plan = now_m
+                self._post_plan(*self._unsent_plan)
             return
         self._last_plan = now_m
         self._plan_inputs = inputs
@@ -425,7 +430,9 @@ class JobsRunner:
     def _post_plan(self, evening: date, report: dict) -> None:
         try:
             self.portal.post_plan(evening.isoformat(), report)
+            self._unsent_plan = None
         except PortalError as error:
+            self._unsent_plan = (evening, report)
             log.warning("plan push failed: %s", error)
 
     def _write_files(self, plan, wheel: list[str] | None, version: str) -> tuple[Path, str]:

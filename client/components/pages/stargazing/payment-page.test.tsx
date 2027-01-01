@@ -1,14 +1,14 @@
 import { useRouter } from 'next/router'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 
-import { API } from '@/api'
+import { API, useAppDispatch } from '@/api'
 // NOTE: the page lives under pages/ (a Next route), so its test is kept here
 // under components/ — Next must not treat test files as routes.
 import StargazingPaymentPage from '@/pages/stargazing/payment'
 
 jest.mock('@/api')
 
-jest.mock('@/api/authSlice', () => ({ setSSRToken: jest.fn() }))
+jest.mock('@/api/authSlice', () => ({ setSSRToken: jest.fn(), updateUser: jest.fn() }))
 jest.mock('cookies-next', () => ({ getCookie: jest.fn() }))
 jest.mock('next-i18next/pages/serverSideTranslations', () => ({ serverSideTranslations: jest.fn() }))
 jest.mock('next-seo/pages', () => ({ generateNextSeo: () => null }))
@@ -26,6 +26,7 @@ const rejectWith = (error: unknown) => ({ unwrap: () => Promise.reject(error) })
 beforeEach(() => {
     jest.clearAllMocks()
     sessionStorage.clear()
+    jest.mocked(useAppDispatch).mockReturnValue(jest.fn())
     ;(API.useEventPaymentStatusMutation as jest.Mock).mockReturnValue([mockTrigger, {}])
     ;(API.useEventsRegistrationPostMutation as jest.Mock).mockReturnValue([mockRetryBooking, { isLoading: false }])
     ;(useRouter as jest.Mock).mockReturnValue({
@@ -62,6 +63,15 @@ describe('StargazingPaymentPage', () => {
         render(<StargazingPaymentPage />)
 
         expect(await screen.findByText('Оплата не прошла')).toBeDefined()
+    })
+
+    it('says the money is returned when the booking was gone by the time of the payment', async () => {
+        mockTrigger.mockReturnValue(resolveStatus('refunded'))
+
+        render(<StargazingPaymentPage />)
+
+        expect(await screen.findByText(/мы возвращаем деньги на вашу карту/)).toBeInTheDocument()
+        expect(mockPush).not.toHaveBeenCalled()
     })
 
     it('shows the checking state while the payment is still pending', async () => {

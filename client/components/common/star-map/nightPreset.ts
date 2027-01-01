@@ -3,7 +3,7 @@ import * as Astronomy from 'astronomy-engine'
 /**
  * "Tonight" preset for the star map's date control: the next moment after `from`
  * when the sky is dark at the observer's place. Pure astronomy-engine math, no
- * d3-celestial involved (Business Rule 10 of features/star-atlas-upgrade.md).
+ * d3-celestial involved.
  */
 
 /** Sun altitudes tried in order: astronomical dusk, then nautical, then civil (white nights) */

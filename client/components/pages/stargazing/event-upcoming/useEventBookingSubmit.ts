@@ -1,6 +1,7 @@
 import { useCallback } from 'react'
 
-import { API, ApiType } from '@/api'
+import { API, ApiType, useAppDispatch } from '@/api'
+import { updateUser } from '@/api/authSlice'
 import { STARGAZING_RETRY_STORAGE_KEY } from '@/utils/constants'
 import { getErrorMessage } from '@/utils/errors'
 
@@ -18,6 +19,7 @@ export interface EventBookingSubmitResult {
  * a booking id. Used by the initial booking form and both retry-payment call sites.
  */
 export const useEventBookingSubmit = () => {
+    const dispatch = useAppDispatch()
     const [bookEvent, mutationState] = API.useEventsRegistrationPostMutation()
 
     const submit = useCallback(
@@ -37,9 +39,19 @@ export const useEventBookingSubmit = () => {
 
             sessionStorage.removeItem(STARGAZING_RETRY_STORAGE_KEY)
 
+            // The server keeps the name and the phone of a booking in the user's profile. Not before the
+            // bank's redirect above: that page reads the session anew, and a render in between would
+            // report a paid booking as done
+            dispatch(
+                updateUser({
+                    ...(request.name ? { name: request.name } : {}),
+                    ...(request.phone ? { phone: request.phone } : {})
+                })
+            )
+
             return { bookingId: data.bookingId, redirectedToPayment: false }
         },
-        [bookEvent]
+        [bookEvent, dispatch]
     )
 
     return {

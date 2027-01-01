@@ -15,7 +15,6 @@ import useLocalStorage from '@/hooks/useLocalStorage'
 import { LOCAL_STORAGE } from '@/utils/constants'
 import { getErrorMessage } from '@/utils/errors'
 import { isSafeReturnPath } from '@/utils/helpers'
-import * as LocalStorage from '@/utils/localstorage'
 import { initSSRLocale } from '@/utils/ssrLocale'
 
 type AuthPageProps = object
@@ -67,7 +66,8 @@ const AuthPage: NextPage<AuthPageProps> = () => {
             if (returnPath) {
                 const returnLink = isSafeReturnPath(returnPath) ? returnPath : '/'
 
-                LocalStorage.removeItem(LOCAL_STORAGE.RETURN_PATH as 'RETURN_PATH')
+                // Written by useLocalStorage: a key of its own, not the shared settings object
+                localStorage.removeItem(LOCAL_STORAGE.RETURN_PATH)
 
                 void router.push(returnLink)
             } else {
@@ -142,8 +142,8 @@ const AuthPage: NextPage<AuthPageProps> = () => {
 
     const showError = token ? isMagicError && magicError : error
     const showSpinner = token
-        ? isMagicLoading || isMagicSuccess || !isMagicProcessing
-        : isLoading || isSuccess || !isProcessing
+        ? !isMagicError && (isMagicLoading || isMagicSuccess || !isMagicProcessing)
+        : !isError && (isLoading || isSuccess || !isProcessing)
     const showHomeButton = token ? isMagicError : isError
 
     return (

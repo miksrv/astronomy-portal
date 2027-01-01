@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 
 J2000_JD = 2451545.0
 
@@ -156,7 +156,3 @@ def night_of(evening_noon_utc: datetime, latitude: float, longitude: float, step
     nautical = window(-12.0)
     astro = window(-18.0)
     return Night(evening_noon_utc, nautical[0], nautical[1], astro[0], astro[1])
-
-
-def utc(when: datetime) -> datetime:
-    return when.astimezone(timezone.utc)

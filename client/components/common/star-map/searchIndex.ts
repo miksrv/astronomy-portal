@@ -5,7 +5,7 @@ import { CelestialObjectKind, ObjectInfoData } from './objectInfo'
 import { StarMapObject } from './StarMap'
 
 /**
- * In-memory search index for FE-4 (features/star-atlas-upgrade.md): portal objects,
+ * In-memory search index: portal objects,
  * named stars, loaded DSOs, constellations and solar-system bodies. Built once when
  * the search box first opens; a simple case-insensitive substring match is enough
  * for a catalog this size — no fuzzy-matching dependency.

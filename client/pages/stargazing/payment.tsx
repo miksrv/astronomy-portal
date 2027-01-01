@@ -148,6 +148,20 @@ const StargazingPaymentPage: NextPage<object> = () => {
                     return
                 }
 
+                // Paid after the booking was cancelled or its hold expired: there is no seat, the
+                // money goes back
+                if (result.status === 'refunding' || result.status === 'refunded') {
+                    isBusyRef.current = false
+                    setStatus('canceled')
+                    setFailureReason(
+                        t(
+                            'pages.payment.refunded-reason',
+                            'Бронь к моменту оплаты уже не действовала, поэтому мы возвращаем деньги на вашу карту.'
+                        )
+                    )
+                    return
+                }
+
                 // Still pending - the bank callback may arrive with a delay, keep polling.
                 setStatus('pending')
                 isBusyRef.current = false

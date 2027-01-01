@@ -16,7 +16,7 @@
     "require-dev": {
         "fakerphp/faker": "^1.24",
         "mikey179/vfsstream": "^1.6",
-        "phpunit/phpunit": "^11.5"
+        "phpunit/phpunit": "^12.5"
     },
     "config": {
         "optimize-autoloader": true,

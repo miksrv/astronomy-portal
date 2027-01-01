@@ -4,13 +4,13 @@ import { MeteorShower } from './meteorShowers'
 import { BodyPosition, CelestialObjectKind } from './objectInfo'
 
 /**
- * Hit-testing for the objects d3-celestial renders (FE-8 of features/star-atlas-upgrade.md).
+ * Hit-testing for the objects d3-celestial renders.
  *
  * d3-celestial has no public click-for-info API and keeps its loaded star/DSO features
  * in a private closure (nothing usable is bound to Celestial.container), so the caller
  * passes the same catalogs re-fetched from `/data/` (browser-cached — celestial already
  * downloaded them) and solar-system positions computed independently via
- * astronomy-engine (Business Rule 10). The check itself is the portal `.sky-points`
+ * astronomy-engine. The check itself is the portal `.sky-points`
  * layer's own pattern: iterate → project → distance-check.
  */
 

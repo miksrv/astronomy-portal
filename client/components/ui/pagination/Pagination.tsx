@@ -1,55 +1,44 @@
 import { useMemo } from 'react'
 import { cn, Icon } from 'simple-react-ui-kit'
 
-import Link from 'next/link'
 import { useTranslation } from 'next-i18next/pages'
 
-import { encodeQueryData } from '@/api'
 import { computePageNumbers } from '@/utils/pagination'
 
 import styles from './styles.module.sass'
 
 const LEFT_PAGE = 'LEFT'
 const RIGHT_PAGE = 'RIGHT'
+/** Pages shown on each side of the current one */
+const PAGE_NEIGHBOURS = 2
 
-export interface PaginationProps<T> {
+export interface PaginationProps {
     currentPage?: number
     totalItemsCount?: number
-    linkPart?: string
     captionPage?: string
     captionNextPage?: string
     captionPrevPage?: string
-    urlParam?: T
     perPage?: number
-    neighbours?: number
-    disableScroll?: boolean
     hideIfOnePage?: boolean
-    hideArrows?: boolean
-    onChangePage?: (page: number) => void
+    onChangePage: (page: number) => void
 }
 
-export const Pagination = <T,>({
+export const Pagination = ({
     currentPage = 1,
     totalItemsCount = 0,
-    linkPart,
     captionPage,
     captionNextPage,
     captionPrevPage,
-    urlParam,
-    disableScroll,
     hideIfOnePage,
-    hideArrows,
     perPage = 20,
-    neighbours = 2,
     onChangePage
-}: PaginationProps<T>) => {
+}: PaginationProps) => {
     const { t } = useTranslation()
-    const pageNeighbours = Math.max(0, Math.min(neighbours, 2))
     const totalPages = Math.ceil(totalItemsCount / perPage)
 
     const fetchPageNumbers: Array<string | number> = useMemo(
-        () => computePageNumbers(currentPage, totalPages, pageNeighbours),
-        [currentPage, pageNeighbours, totalPages]
+        () => computePageNumbers(currentPage, totalPages, PAGE_NEIGHBOURS),
+        [currentPage, totalPages]
     )
 
     if (hideIfOnePage && totalPages <= 1) {
@@ -86,61 +75,23 @@ export const Pagination = <T,>({
         return <>{page}</>
     }
 
-    const visiblePages = fetchPageNumbers.filter((page) =>
-        !hideArrows ? true : page !== RIGHT_PAGE && page !== LEFT_PAGE
-    )
-
-    // Callback mode: render <button> elements — no Link weirdness with hash hrefs
-    if (onChangePage) {
-        return (
-            <nav
-                aria-label={t('components.ui.pagination.label', 'Страницы')}
-                className={styles.pagination}
-            >
-                {visiblePages.map((page) => (
-                    <button
-                        key={page}
-                        type={'button'}
-                        title={getTitle(page)}
-                        className={cn(styles.item, currentPage === page ? styles.active : undefined)}
-                        aria-current={currentPage === page ? 'page' : undefined}
-                        onClick={() => onChangePage(getTargetPage(page))}
-                    >
-                        {getContent(page)}
-                    </button>
-                ))}
-            </nav>
-        )
-    }
-
-    // Link mode: render Next.js <Link> elements for URL-based navigation
-    const link = linkPart ? `/${linkPart}` : '/'
-
     return (
         <nav
             aria-label={t('components.ui.pagination.label', 'Страницы')}
             className={styles.pagination}
         >
-            {visiblePages.map((page) => {
-                const targetPage = getTargetPage(page)
-                const href =
-                    targetPage === 1
-                        ? `${link}${encodeQueryData({ ...urlParam, page: undefined })}`
-                        : `${link}${encodeQueryData({ ...urlParam, page: targetPage })}`
-
-                return (
-                    <Link
-                        key={page}
-                        scroll={!disableScroll}
-                        className={cn(styles.item, currentPage === page ? styles.active : undefined)}
-                        aria-current={currentPage === page ? 'page' : undefined}
-                        href={href}
-                        title={getTitle(page)}
-                    >
-                        {getContent(page)}
-                    </Link>
-                )
-            })}
+            {fetchPageNumbers.map((page) => (
+                <button
+                    key={page}
+                    type={'button'}
+                    title={getTitle(page)}
+                    className={cn(styles.item, currentPage === page ? styles.active : undefined)}
+                    aria-current={currentPage === page ? 'page' : undefined}
+                    onClick={() => onChangePage(getTargetPage(page))}
+                >
+                    {getContent(page)}
+                </button>
+            ))}
         </nav>
     )
 }

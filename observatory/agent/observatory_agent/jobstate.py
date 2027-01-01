@@ -232,15 +232,6 @@ class JobState:
         )
         return {row["filter"]: row["n"] for row in rows}
 
-    # --- meta ------------------------------------------------------------------------------
-
-    def get_meta(self, key: str) -> str | None:
-        row = self.db.execute("SELECT value FROM meta WHERE key = ?", (key,)).fetchone()
-        return row["value"] if row else None
-
-    def set_meta(self, key: str, value: str) -> None:
-        self.db.execute("INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value", (key, value))
-
 
 class _Transaction:
     def __init__(self, db: sqlite3.Connection) -> None:
@@ -250,7 +241,20 @@ class _Transaction:
         self.db.execute("BEGIN IMMEDIATE")
 
     def __exit__(self, exc_type, exc, tb) -> None:
-        self.db.execute("ROLLBACK" if exc_type else "COMMIT")
+        if exc_type is None:
+            try:
+                self.db.execute("COMMIT")
+                return
+            except sqlite3.Error:
+                self._rollback()
+                raise
+        self._rollback()
+
+    def _rollback(self) -> None:
+        # SQLite may have rolled back by itself (a full disk): a second ROLLBACK would raise and
+        # hide the real error
+        if self.db.in_transaction:
+            self.db.execute("ROLLBACK")
 
 
 def _counts(value) -> dict[str, int]:

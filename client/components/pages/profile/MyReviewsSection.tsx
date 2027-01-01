@@ -6,7 +6,7 @@ import { useTranslation } from 'next-i18next/pages'
 
 import { API } from '@/api'
 import { StarRating } from '@/components/common/review-card/StarRating'
-import { formatDate } from '@/utils/dates'
+import { formatUTCDate } from '@/utils/dates'
 import { getErrorMessage } from '@/utils/errors'
 
 import { MyReviewsSectionSkeleton } from './MyReviewsSectionSkeleton'
@@ -84,7 +84,7 @@ export const MyReviewsSection: React.FC<MyReviewsSectionProps> = ({ userId }) =>
                                     className={styles.reviewDate}
                                     dateTime={review.entity.date}
                                 >
-                                    {formatDate(review.entity.date, 'D MMMM YYYY', i18n.language)}
+                                    {formatUTCDate(review.entity.date, 'D MMMM YYYY', i18n.language)}
                                 </time>
                             )}
                             {review.rating !== undefined && <StarRating rating={review.rating} />}

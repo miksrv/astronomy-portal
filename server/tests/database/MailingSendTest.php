@@ -102,4 +102,25 @@ final class MailingSendTest extends CIUnitTestCase
         $this->assertSame('draft', $db->table('mailings')->where('id', 'm2')->get()->getRow()->status);
         $this->assertSame(0, $db->table('mailing_emails')->countAllResults());
     }
+
+    public function testUnsubscribeIdsAreRandom(): void
+    {
+        $this->draft('m3');
+        $this->controller()->send('m3');
+
+        foreach (array_column(Database::connect()->table('mailing_emails')->get()->getResultArray(), 'id') as $id) {
+            // uniqid() is 13 characters of the current time
+            $this->assertMatchesRegularExpression('/^[0-9a-f]{15}$/', $id);
+        }
+    }
+
+    public function testACampaignWithNobodyToSendToIsCompletedAtOnce(): void
+    {
+        $db = Database::connect();
+        $db->table('users')->where('id !=', '')->delete();
+        $this->draft('m4');
+
+        $this->assertSame(200, $this->controller()->send('m4')->getStatusCode());
+        $this->assertSame('completed', $db->table('mailings')->where('id', 'm4')->get()->getRow()->status);
+    }
 }

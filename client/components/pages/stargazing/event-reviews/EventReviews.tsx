@@ -120,6 +120,26 @@ export const EventReviews: React.FC<EventReviewsProps> = ({ eventId }) => {
         setOffset(0)
     }
 
+    // The refetch that follows brings only the last loaded slice: a review of an earlier one is
+    // taken out of the accumulated list here
+    const handleDelete = async (id: string) => {
+        const result = await deleteComment(id)
+
+        if ('error' in result) {
+            return
+        }
+
+        dispatch(
+            API.util.updateQueryData(
+                'commentsGetList',
+                { entityId: eventId, entityType: 'event', limit: REVIEWS_PAGE_SIZE, offset },
+                (draft) => {
+                    draft.items = draft.items.filter((item) => item.id !== id)
+                }
+            )
+        )
+    }
+
     // Only the very first page fetch (no items yet) shows the full-list
     // skeleton; a fetch triggered by the sentinel while items are already on
     // screen gets the smaller "loading more" skeleton instead.
@@ -218,7 +238,7 @@ export const EventReviews: React.FC<EventReviewsProps> = ({ eventId }) => {
                                 canDelete={canDeleteReview(review)}
                                 pending={review.pending}
                                 onDelete={(id) => {
-                                    void deleteComment(id)
+                                    void handleDelete(id)
                                 }}
                             />
                         </li>

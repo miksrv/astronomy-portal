@@ -236,11 +236,6 @@ class Photos extends BaseApiController
         $objectsIds = array_map(fn($object) => $object->object_id, $photoObjects);
 
         try {
-            if ($photoData->fileName && $photoData->fileExt) {
-                $photoFullName = $photoData->fileName . '.' . $photoData->fileExt;
-                $photoUploadLibrary->handleFileDelete($objectsIds, $photoFullName);
-            }
-
             $uploadResult = $photoUploadLibrary->handleFileUpload(
                 $fileUpload,
                 $objectsIds,
@@ -249,7 +244,18 @@ class Photos extends BaseApiController
 
             $photo->fill($uploadResult);
             $photo->id = $id;
-            $photosModel->update($id, $photo);
+
+            if (!$photosModel->update($id, $photo)) {
+                $photoUploadLibrary->handleFileDelete($uploadResult['dir_name'], $uploadResult['file_name'] . '.' . $uploadResult['file_ext']);
+
+                return $this->respondServerError(lang('General.couldNotSaveData'));
+            }
+
+            // The old files go only once the photo points at the new ones, and from the directory
+            // they were stored in: the photo's objects may have changed since
+            if ($photoData->dirName && $photoData->fileName && $photoData->fileExt) {
+                $photoUploadLibrary->handleFileDelete($photoData->dirName, $photoData->fileName . '.' . $photoData->fileExt);
+            }
 
             // A new picture: its plate solve starts over (the old solution describes the old pixels);
             // the photo page's editor view drives it. A queue hiccup must not fail the upload itself
@@ -411,6 +417,11 @@ class Photos extends BaseApiController
         try {
             $photosModel = new PhotosModel();
 
+            // The photo and its relations together: a failed insert must not leave it without
+            // the categories, objects, equipment and filters it had
+            $db = \Config\Database::connect();
+            $db->transException(true)->transStart();
+
             // Сохраняем фотографию
             $photo = new \App\Entities\PhotoEntity();
             $photo->id   = $id ?? uniqid();
@@ -479,6 +490,8 @@ class Photos extends BaseApiController
                     ]);
                 }
             }
+
+            $db->transComplete();
 
             ListCache::forgetPhotos();
 

@@ -18,23 +18,20 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: 'yarn'
           cache-dependency-path: 'client/yarn.lock'
 
       - name: Cache node modules
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         id: cache-npm
         with:
-          path: |
-            client/node_modules
-            ~/.npm
-            ${{ github.workspace }}/.next/cache
+          path: client/node_modules
           key: ${{ runner.os }}-modules-${{ hashFiles('client/yarn.lock') }}
           restore-keys: |
             ${{ runner.os }}-modules-
@@ -53,19 +50,16 @@ jobs:
         run: yarn prettier:check
         working-directory: client
 
-      - name: Cache UI build
-        uses: actions/cache@v4
-        id: cache-build
+      # Only the compiler's cache, never the build itself: the pages also depend on content/*.md,
+      # the configs and the secrets, so every run builds them anew
+      - name: Cache Next.js compiler
+        uses: actions/cache@v6
         with:
-          path: client/.next
-          # Everything the build output depends on: styles, locales and config change it too
-          key: ${{ runner.os }}-build-${{ hashFiles('client/**/*.ts', 'client/**/*.tsx', 'client/**/*.sass', 'client/**/*.css', 'client/public/locales/**', 'client/package.json', 'client/yarn.lock', 'client/next.config.js') }}
-          restore-keys: |
-            ${{ runner.os }}-build-
-            ${{ runner.os }}-
+          path: client/.next/cache
+          key: ${{ runner.os }}-next-${{ hashFiles('client/yarn.lock') }}-${{ github.sha }}
+          restore-keys: ${{ runner.os }}-next-${{ hashFiles('client/yarn.lock') }}-
 
-      - if: ${{ steps.cache-build.outputs.cache-hit != 'true' }}
-        name: Configure Client
+      - name: Configure Client
         run: |
           echo "NEXT_PUBLIC_SITE_LINK = '${{ secrets.NEXT_PUBLIC_SITE_LINK }}'
           NEXT_PUBLIC_API_HOST = '${{ secrets.NEXT_PUBLIC_API_HOST }}'
@@ -78,7 +72,6 @@ jobs:
         run: yarn test
         working-directory: client
 
-      - if: ${{ steps.cache-build.outputs.cache-hit != 'true' }}
-        name: Build UI
+      - name: Build UI
         run: yarn build
         working-directory: client

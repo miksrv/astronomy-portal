@@ -3,6 +3,7 @@ Authorization header and never into logs."""
 
 from __future__ import annotations
 
+import http.client
 import json
 import logging
 import urllib.error
@@ -59,7 +60,8 @@ class PortalClient:
                 result = json.load(response)
         except urllib.error.HTTPError as error:
             raise PortalError(f"HTTP {error.code} from {path}") from None
-        except (OSError, ValueError) as error:
+        # HTTPException: an answer cut off half-way (IncompleteRead, BadStatusLine) is not an OSError
+        except (OSError, ValueError, http.client.HTTPException) as error:
             raise PortalError(f"{path}: {error}") from None
         if not isinstance(result, dict):
             raise PortalError(f"{path}: the answer is not an object")

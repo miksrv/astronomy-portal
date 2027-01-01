@@ -5,7 +5,7 @@ import { useTranslation } from 'next-i18next/pages'
 
 import { ApiModel } from '@/api'
 import { UserAvatar } from '@/components/ui/user-avatar/UserAvatar'
-import { formatDate } from '@/utils/dates'
+import { DEFAULT_SHORT_DATE_FORMAT, formatUTCDate } from '@/utils/dates'
 import { getUserAvatarUrl } from '@/utils/users'
 
 import { StarRating } from './StarRating'
@@ -55,7 +55,7 @@ export const ReviewCard: React.FC<ReviewCardProps> = ({
                     <div className={styles.meta}>
                         <span className={styles.authorName}>{review.author.name}</span>
                         <span className={styles.quoteEvent}>
-                            {review.entity?.title ?? formatDate(review.createdAt)}
+                            {review.entity?.title ?? formatUTCDate(review.createdAt, DEFAULT_SHORT_DATE_FORMAT)}
                         </span>
                     </div>
                 </footer>
@@ -81,7 +81,7 @@ export const ReviewCard: React.FC<ReviewCardProps> = ({
                             className={styles.date}
                             dateTime={review.createdAt}
                         >
-                            {formatDate(review.createdAt)}
+                            {formatUTCDate(review.createdAt, DEFAULT_SHORT_DATE_FORMAT)}
                         </time>
                     )}
                     {canDelete && onDelete && !pending && (

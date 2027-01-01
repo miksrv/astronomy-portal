@@ -4,7 +4,7 @@ import { dateToWallClock, ResolvedTimeZone } from './timezone'
  * Pure formatters for the map's status chip ("place · moment"): the one always-visible
  * caption that tells a visitor which sky they are looking at — where from and when.
  * Kept out of the component so they can be unit-tested and reused (the chip doubles
- * as the screenshot caption for the Telegram workflows in features/star-atlas-upgrade.md).
+ * as the screenshot caption for Telegram posts).
  */
 
 /** Localized single-letter hemisphere labels, e.g. { n: 'С', s: 'Ю', e: 'В', w: 'З' } */

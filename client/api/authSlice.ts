@@ -1,13 +1,12 @@
 import { deleteCookie, setCookie } from 'cookies-next'
 
-import { createSlice, PayloadAction, SerializedError } from '@reduxjs/toolkit'
+import { createSlice, PayloadAction } from '@reduxjs/toolkit'
 
 import { ApiModel, ApiType } from '@/api'
 import * as LocalStorage from '@/utils/localstorage'
 
 type InitialStateProps = {
     isAuth?: boolean
-    error?: SerializedError | null
     token?: string
     user?: ApiModel.User
 }
@@ -50,6 +49,12 @@ const authSlice = createSlice({
                 void deleteCookie('token')
             }
         },
+        /** What a saved profile or a booking changed on the server: the session is not re-read for it */
+        updateUser: (state, { payload }: PayloadAction<Partial<ApiModel.User>>) => {
+            if (state.user) {
+                state.user = { ...state.user, ...payload }
+            }
+        },
         logout: (state) => {
             state.token = ''
             state.user = undefined
@@ -61,6 +66,6 @@ const authSlice = createSlice({
     }
 })
 
-export const { login, logout, setSSRToken } = authSlice.actions
+export const { login, logout, setSSRToken, updateUser } = authSlice.actions
 
 export default authSlice.reducer

@@ -97,7 +97,6 @@ const PhotoLightboxRender: React.FC<PhotoLightboxRenderProps> = ({
                         // SVG-used-as-image (a "broken image" glyph shows instead) - it
                         // only works with an actual base64 data URI.
                         preview: photo?.preview,
-                        // src: makeImageLink(photo?.src),
                         src: photo?.src,
                         title: photo.title || '',
                         type: photo?.type,

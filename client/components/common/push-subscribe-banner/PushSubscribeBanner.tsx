@@ -4,7 +4,7 @@ import { Button, Icon, Message } from 'simple-react-ui-kit'
 
 import { useTranslation } from 'next-i18next/pages'
 
-import { API } from '@/api'
+import { usePushSubscribe } from '@/hooks/usePushSubscribe'
 import {
     COOKIE_CONSENT_DISMISSED_EVENT,
     LOCAL_STORAGE,
@@ -13,7 +13,7 @@ import {
     PUSH_PROMPT_DISMISS_DURATION
 } from '@/utils/constants'
 import * as LocalStorage from '@/utils/localstorage'
-import { getCurrentPushSubscription, getPushPermissionState, subscribeToPush } from '@/utils/push'
+import { getCurrentPushSubscription, getPushPermissionState } from '@/utils/push'
 
 import styles from './styles.module.sass'
 
@@ -38,8 +38,7 @@ const SUBSCRIBED_DURATION = 3000
 export const PushSubscribeBanner: React.FC = () => {
     const { t } = useTranslation()
 
-    const { data: vapidData } = API.usePushGetVapidKeyQuery()
-    const [subscribe, { isLoading }] = API.usePushSubscribeMutation()
+    const { isLoading, subscribeBrowser } = usePushSubscribe()
 
     const [supported, setSupported] = useState(false)
     const [dismissed, setDismissed] = useState<boolean | null>(null)
@@ -89,41 +88,20 @@ export const PushSubscribeBanner: React.FC = () => {
     const handleDismiss = () => {
         void setCookie(PUSH_PROMPT_DISMISS_COOKIE, '1', { maxAge: PUSH_PROMPT_DISMISS_DURATION })
         setDismissed(true)
+        // An error keeps the banner open: dismissed together with it
+        setError(undefined)
     }
 
     const handleSubscribe = async () => {
         setError(undefined)
 
         try {
-            if (!vapidData?.publicKey) {
-                throw new Error('No VAPID key available')
-            }
-
-            const newSubscription = await subscribeToPush(vapidData.publicKey)
-
-            try {
-                const json = newSubscription.toJSON()
-
-                if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) {
-                    throw new Error('Incomplete push subscription')
-                }
-
-                await subscribe({
-                    endpoint: json.endpoint,
-                    keys: { auth: json.keys.auth, p256dh: json.keys.p256dh },
-                    userAgent: navigator.userAgent
-                }).unwrap()
-            } catch (err) {
-                // Roll back the browser-side subscription on any failure so
-                // it never outlives the server record.
-                await newSubscription.unsubscribe()
-                throw err
-            }
+            await subscribeBrowser()
 
             setHasSubscription(true)
             setJustSubscribed(true)
         } catch {
-            // Covers a rejected/failed subscribeToPush() too (e.g. the
+            // Covers a rejected/failed browser subscription too (e.g. the
             // permission prompt was denied, or the browser lacks support) -
             // not just the server POST.
             setError(t('components.common.push-subscribe-banner.error-generic', 'Не удалось включить push-уведомления'))

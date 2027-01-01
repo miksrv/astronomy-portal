@@ -236,4 +236,29 @@ final class CronQueuesTest extends CIUnitTestCase
         $this->assertSame(0, $db->table('push_subscriptions')->where('id', 's2')->countAllResults());
         $this->assertSame('completed', $db->table('push_notifications')->where('id', 'n1')->get()->getRow()->status);
     }
+
+    public function testCampaignWithOnlyGoneSubscriptionsIsCompleted(): void
+    {
+        $db = Database::connect();
+        $db->table('push_notifications')->insert(['id' => 'n1', 'title' => 'Астровыезд', 'body' => 'Текст', 'status' => 'sending']);
+        $db->table('push_notification_deliveries')->insert(['id' => 'd1', 'notification_id' => 'n1', 'subscription_id' => null, 'status' => 'queued']);
+
+        (new PushQueueProcessor($this->pushFactory()))->process();
+
+        $this->assertSame('completed', $db->table('push_notifications')->where('id', 'n1')->get()->getRow()->status);
+    }
+
+    public function testSentCountsReadTheAppClock(): void
+    {
+        $db  = Database::connect();
+        $ago = static fn (int $minutes): string => \CodeIgniter\I18n\Time::now()->subMinutes($minutes)->toDateTimeString();
+        $db->table('mailing_emails')->insertBatch([
+            ['id' => 'e1', 'status' => 'sent', 'sent_at' => $ago(10)],
+            ['id' => 'e2', 'status' => 'sent', 'sent_at' => $ago(120)],
+            ['id' => 'e3', 'status' => 'sent', 'sent_at' => $ago(60 * 25)],
+        ]);
+
+        $this->assertSame(1, (new MailingEmailsModel())->countSentThisHour());
+        $this->assertSame(2, (new MailingEmailsModel())->countSentToday());
+    }
 }

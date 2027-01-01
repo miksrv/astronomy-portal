@@ -118,4 +118,22 @@ describe('ProfileCard', () => {
         // extra field for it to point at.
         expect(mockDispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: pushSnackbar.type }))
     })
+
+    it('clears only the phone, and saves a profile whose unset fields the API answers as null', async () => {
+        mockUpdateProfile.mockReturnValue({ unwrap: () => Promise.resolve({}) })
+        const user = { ...baseUser, birthday: null, phone: '+7 900 000-00-00', sex: null } as unknown as typeof baseUser
+        const { container } = render(<ProfileCard user={user} />)
+
+        fireEvent.change(container.querySelector('input[name="phone"]') as HTMLInputElement, { target: { value: '' } })
+        fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }))
+
+        await waitFor(() => {
+            expect(mockUpdateProfile).toHaveBeenCalledWith({
+                birthday: undefined,
+                name: 'Иван Иванов',
+                phone: null,
+                sex: undefined
+            })
+        })
+    })
 })

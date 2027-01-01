@@ -67,9 +67,13 @@ class PhotoUploadLibrary {
         ];
     }
 
-    public function handleFileDelete(array $objects, string $fileFullName): bool
+    /**
+     * Deletes a photo's file and its previews.
+     *
+     * @param string $directoryName The photo's stored `dir_name`
+     */
+    public function handleFileDelete(string $directoryName, string $fileFullName): bool
     {
-        $directoryName = $this->generateDirectoryName($objects);
         $directoryPath = UPLOAD_PHOTOS . $directoryName;
         $filePath = $directoryPath . '/' . $fileFullName;
 

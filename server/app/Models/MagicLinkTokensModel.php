@@ -30,6 +30,7 @@ class MagicLinkTokensModel extends ApplicationBaseModel
         'ip_address',
         'expires_at',
         'used_at',
+        'created_at',
     ];
 
     protected $useTimestamps = false;
@@ -68,6 +69,8 @@ class MagicLinkTokensModel extends ApplicationBaseModel
             'return_path' => $returnPath,
             'ip_address'  => $ip,
             'expires_at'  => Time::now()->addMinutes(MagicLink::TOKEN_TTL_MINUTES)->toDateTimeString(),
+            // Not the column's default: the database clock may be in another time zone
+            'created_at'  => Time::now()->toDateTimeString(),
         ]);
 
         return $rawToken;

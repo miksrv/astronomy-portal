@@ -441,7 +441,6 @@ const StarMapRender: React.FC<StarMapProps> = ({
                 styles.starMap,
                 fitContainer && styles.starMapFit,
                 showSettings && settings.viewMode === 'horizon' && styles.starMapHorizon,
-                uiHidden && styles.uiHidden,
                 showSettings && sheetOpen && styles.starMapSheetOpen,
                 !showSettings && className
             )}

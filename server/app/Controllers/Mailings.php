@@ -122,9 +122,7 @@ class Mailings extends BaseApiController
                     $audienceCount   = (int) $row['user_count'];
                 }
             } else {
-                $usersModel    = new UsersModel();
-                $subscribers   = $usersModel->getNewsletterSubscribers();
-                $audienceCount = count($subscribers);
+                $audienceCount = (new UsersModel())->countNewsletterSubscribers();
             }
 
             return $this->respond([
@@ -567,7 +565,7 @@ class Mailings extends BaseApiController
 
             foreach ($users as $user) {
                 $insertBatch[] = [
-                    'id'         => uniqid(),  // generateId callback does not run on insertBatch
+                    'id'         => MailingEmailsModel::randomId(),
                     'mailing_id' => $id,
                     'user_id'    => $user['id'],
                     'email'      => $user['email'],
@@ -590,7 +588,8 @@ class Mailings extends BaseApiController
                 ->where('id', $id)
                 ->where('status', MailingEntity::STATUS_DRAFT)
                 ->update([
-                    'status'      => MailingEntity::STATUS_SENDING,
+                    // Nobody to send to: the cron only completes campaigns that had emails
+                    'status'      => $count > 0 ? MailingEntity::STATUS_SENDING : MailingEntity::STATUS_COMPLETED,
                     'total_count' => $count,
                     'sent_at'     => Time::now()->toDateTimeString(),
                     // The builder skips the model's timestamps
@@ -700,7 +699,7 @@ class Mailings extends BaseApiController
         try {
             // "All users" option — count newsletter subscribers
             $usersModel      = new UsersModel();
-            $subscriberCount = count($usersModel->getNewsletterSubscribers());
+            $subscriberCount = $usersModel->countNewsletterSubscribers();
 
             $items = [
                 [

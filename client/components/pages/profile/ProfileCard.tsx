@@ -7,7 +7,8 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useRouter } from 'next/router'
 import { useTranslation } from 'next-i18next/pages'
 
-import { API, ApiModel } from '@/api'
+import { API, ApiModel, useAppDispatch } from '@/api'
+import { updateUser } from '@/api/authSlice'
 import { PhoneInput } from '@/components/common/phone-input'
 import { DateTimeInput } from '@/components/ui/date-time-input'
 import { UserAvatar } from '@/components/ui/user-avatar'
@@ -35,6 +36,7 @@ export const ProfileCard: React.FC<ProfileCardProps> = ({ user, isOnboarding }) 
     const router = useRouter()
 
     const [returnPath] = useLocalStorage<string>(LOCAL_STORAGE.RETURN_PATH)
+    const dispatch = useAppDispatch()
     const snackbar = useSnackbar()
 
     const [submitError, setSubmitError] = useState<unknown>(undefined)
@@ -57,7 +59,7 @@ export const ProfileCard: React.FC<ProfileCardProps> = ({ user, isOnboarding }) 
         // background `authGetMe` refetch racing the user) silently disable
         // the submit button without ever surfacing an error for it. See
         // ReviewForm for the same reasoning.
-        formState: { isSubmitting }
+        formState: { dirtyFields, isSubmitting }
     } = useForm<ProfileFormValues>({
         resolver: zodResolver(profileSchema),
         defaultValues: { name: '', phone: '', birthday: '', sex: undefined }
@@ -79,7 +81,8 @@ export const ProfileCard: React.FC<ProfileCardProps> = ({ user, isOnboarding }) 
                 name: user.name ?? '',
                 phone: user.phone ?? '',
                 birthday: user.birthday ?? '',
-                sex: user.sex
+                // The API answers null for an unset value, which the form's schema rejects
+                sex: user.sex ?? undefined
             })
             syncedUserId.current = user.id
         }
@@ -106,12 +109,24 @@ export const ProfileCard: React.FC<ProfileCardProps> = ({ user, isOnboarding }) 
         setSubmitError(undefined)
 
         try {
+            // Only what was changed here: an untouched field keeps its stored value, a cleared one
+            // is sent as null
             await updateProfile({
                 name: values.name,
-                phone: values.phone || undefined,
-                birthday: values.birthday || undefined,
-                sex: values.sex
+                phone: dirtyFields.phone ? values.phone || null : undefined,
+                birthday: dirtyFields.birthday ? values.birthday || null : undefined,
+                sex: dirtyFields.sex ? (values.sex ?? null) : undefined
             }).unwrap()
+
+            dispatch(
+                updateUser({
+                    name: values.name,
+                    ...(dirtyFields.phone ? { phone: values.phone || undefined } : {}),
+                    ...(dirtyFields.birthday ? { birthday: values.birthday || undefined } : {}),
+                    ...(dirtyFields.sex ? { sex: values.sex } : {})
+                })
+            )
+            reset(values)
 
             if (isOnboarding) {
                 goToReturnPath()
@@ -227,6 +242,7 @@ export const ProfileCard: React.FC<ProfileCardProps> = ({ user, isOnboarding }) 
                                     error={fieldState.error?.message}
                                     disabled={isLoading || isSubmitting}
                                     testId={'birthday'}
+                                    clearable={true}
                                     onChange={field.onChange}
                                 />
                             )}

@@ -82,7 +82,8 @@ class EventMedia extends BaseApiController
         $offset       = $this->request->getGet('offset', FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
         $order        = $this->request->getGet('order', FILTER_SANITIZE_FULL_SPECIAL_CHARS, FILTER_FLAG_STRIP_LOW | FILTER_FLAG_STRIP_HIGH);
         $event        = $this->request->getGet('eventId', FILTER_SANITIZE_FULL_SPECIAL_CHARS, FILTER_FLAG_STRIP_LOW | FILTER_FLAG_STRIP_HIGH);
-        $photographer = $this->request->getGet('photographer', FILTER_SANITIZE_FULL_SPECIAL_CHARS, FILTER_FLAG_STRIP_LOW | FILTER_FLAG_STRIP_HIGH);
+        $photographer = $this->request->getGet('photographer');
+        $photographer = is_string($photographer) ? $photographer : null;
 
         try {
             $eventMediaModel = new EventsMediaModel();

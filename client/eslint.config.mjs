@@ -57,7 +57,7 @@ export default defineConfig([
             '**/next.config.js',
             '**/.next/**',
             '**/next-env.d.ts',
-            '**/middleware.ts',
+            '**/proxy.ts',
 
             // Storybook
             '**/.storybook/main.js',

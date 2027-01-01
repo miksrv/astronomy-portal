@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useTranslation } from 'next-i18next/pages'
 
 import { API, ApiModel } from '@/api'
-import { formatDate } from '@/utils/dates'
+import { formatUTCDate } from '@/utils/dates'
 import { getErrorMessage } from '@/utils/errors'
 
 interface UserEventsDialogProps {
@@ -23,7 +23,7 @@ const UserEventsDialog: React.FC<UserEventsDialogProps> = ({ userId, userName, o
         {
             accessor: 'date',
             header: t('users.eventsColumnDate', 'Дата'),
-            formatter: (data) => formatDate(data as string, 'DD MMMM YYYY', i18n.language)
+            formatter: (data) => formatUTCDate(data as string, 'DD MMMM YYYY', i18n.language)
         },
         {
             accessor: 'title',
@@ -46,12 +46,6 @@ const UserEventsDialog: React.FC<UserEventsDialogProps> = ({ userId, userName, o
             accessor: 'children',
             header: t('users.eventsColumnChildren', 'Детей')
         }
-        // Future implementation of check-in feature, currently disabled due to backend limitations (lack of check-in data in the response)
-        // {
-        //     accessor: 'checkinAt',
-        //     header: t('users.eventsColumnCheckin', 'Отметка'),
-        //     formatter: (data) => (data ? `✓ ${new Date(data as string).toLocaleTimeString()}` : '—')
-        // }
     ]
 
     return (

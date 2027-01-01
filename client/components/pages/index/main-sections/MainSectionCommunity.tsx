@@ -17,7 +17,7 @@ export const MainSectionCommunity: React.FC = () => {
                 style={{ backgroundImage: 'url(/images/index-stargazing.webp)' }}
             />
             <div className={styles.sectionGrid}>
-                <div className={cn(styles.sectionText, 'animate')}>
+                <div className={'animate'}>
                     <span className={styles.sectionLabel}>
                         {t('components.pages.index.main-sections.kicker-stargazing', '01 · Астровыезды')}
                     </span>

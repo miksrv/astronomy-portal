@@ -62,6 +62,12 @@ class PushQueueProcessor
             if (!$notification || !$subscription) {
                 // The campaign was deleted, or an earlier run already removed the subscription
                 $this->deliveriesModel->update($delivery->id, ['status' => PushNotificationDeliveryEntity::STATUS_REJECTED]);
+
+                // These may be the campaign's last deliveries: it still has to be completed
+                if ($notification) {
+                    $affected[$notificationId] = true;
+                }
+
                 continue;
             }
 

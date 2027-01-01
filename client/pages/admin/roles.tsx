@@ -61,7 +61,7 @@ const RolesPage: NextPage<object> = () => {
         [permissionsData, isEditingDeveloperRole]
     )
 
-    const saveError = saveAttempted ? (createError ?? updateError) : undefined
+    const saveError = saveAttempted ? (editingRole === 'new' ? createError : updateError) : undefined
 
     const roleSchema = useMemo(() => createRoleSchema(t), [t])
 

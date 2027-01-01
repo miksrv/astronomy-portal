@@ -490,7 +490,11 @@ class Objects extends BaseApiController
                 }
             }
 
-            $objectsModel->update($id, $input);
+            if ($objectsModel->update($id, $input) === false) {
+                $db->transRollback();
+
+                return $this->respondValidationErrors($objectsModel->errors());
+            }
 
             $db->transComplete();
 

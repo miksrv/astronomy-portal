@@ -7,9 +7,9 @@ import { useTranslation } from 'next-i18next/pages'
 
 import { API, ApiModel, wrapper } from '@/api'
 import { AppFooter, AppLayout, AppToolbar } from '@/components/common'
-import { MailingPreview } from '@/components/pages/mailing'
+import { CampaignProgress, MailingPreview } from '@/components/pages/mailing'
 import { requirePermissionSSR } from '@/utils/adminAuth'
-import { formatDate } from '@/utils/dates'
+import { DEFAULT_SHORT_DATE_FORMAT, formatUTCDate } from '@/utils/dates'
 import { getErrorMessage } from '@/utils/errors'
 
 import styles from './styles.module.sass'
@@ -49,9 +49,6 @@ const MailingStatsPage: NextPage<object> = () => {
     const pageTitle = data?.subject ?? t('pages.mailing.title', 'Рассылки')
 
     const remaining = data && data.totalCount > 0 ? data.totalCount - data.sentCount - data.errorCount : 0
-
-    const sentPct = data && data.totalCount > 0 ? (data.sentCount / data.totalCount) * 100 : 0
-    const errorPct = data && data.totalCount > 0 ? (data.errorCount / data.totalCount) * 100 : 0
 
     const isDayLimitHit = !!data && data.sentToday >= data.limitDay
     const isHourLimitHit = !!data && data.sentThisHour >= data.limitHour
@@ -156,11 +153,11 @@ const MailingStatsPage: NextPage<object> = () => {
                                 {data.sentAt && (
                                     <>
                                         <dt>{t('pages.mailing.detail-sent-at', 'Дата отправки')}</dt>
-                                        <dd>{formatDate(data.sentAt.date)}</dd>
+                                        <dd>{formatUTCDate(data.sentAt.date, DEFAULT_SHORT_DATE_FORMAT)}</dd>
                                     </>
                                 )}
                                 <dt>{t('pages.mailing.detail-created-at', 'Дата создания')}</dt>
-                                <dd>{formatDate(data.createdAt.date)}</dd>
+                                <dd>{formatUTCDate(data.createdAt.date, DEFAULT_SHORT_DATE_FORMAT)}</dd>
                             </dl>
 
                             <dl className={styles.metaGrid}>
@@ -211,60 +208,17 @@ const MailingStatsPage: NextPage<object> = () => {
                             </dl>
                         </div>
 
-                        {data.totalCount > 0 && (
-                            <>
-                                <div
-                                    className={styles.progressBar}
-                                    role={'progressbar'}
-                                    aria-valuenow={data.sentCount}
-                                    aria-valuemax={data.totalCount}
-                                >
-                                    <div
-                                        className={styles.progressSent}
-                                        style={{ width: `${sentPct}%` }}
-                                    />
-                                    <div
-                                        className={styles.progressErrors}
-                                        style={{ width: `${errorPct}%` }}
-                                    />
-                                </div>
-
-                                <div className={styles.statsGrid}>
-                                    <div className={styles.statCard}>
-                                        <span className={`${styles.statValue} ${styles.statTotal}`}>
-                                            {data.totalCount}
-                                        </span>
-                                        <span className={styles.statLabel}>
-                                            {t('pages.mailing.stats-total', 'Всего')}
-                                        </span>
-                                    </div>
-                                    <div className={styles.statCard}>
-                                        <span className={`${styles.statValue} ${styles.statSent}`}>
-                                            {data.sentCount}
-                                        </span>
-                                        <span className={styles.statLabel}>
-                                            {t('pages.mailing.stats-sent', 'Отправлено')}
-                                        </span>
-                                    </div>
-                                    <div className={styles.statCard}>
-                                        <span className={`${styles.statValue} ${styles.statErrors}`}>
-                                            {data.errorCount}
-                                        </span>
-                                        <span className={styles.statLabel}>
-                                            {t('pages.mailing.stats-errors', 'Ошибок')}
-                                        </span>
-                                    </div>
-                                    <div className={styles.statCard}>
-                                        <span className={`${styles.statValue} ${styles.statRemaining}`}>
-                                            {remaining}
-                                        </span>
-                                        <span className={styles.statLabel}>
-                                            {t('pages.mailing.stats-remaining', 'Осталось')}
-                                        </span>
-                                    </div>
-                                </div>
-                            </>
-                        )}
+                        <CampaignProgress
+                            totalCount={data.totalCount}
+                            sentCount={data.sentCount}
+                            errorCount={data.errorCount}
+                            labels={{
+                                errors: t('pages.mailing.stats-errors', 'Ошибок'),
+                                remaining: t('pages.mailing.stats-remaining', 'Осталось'),
+                                sent: t('pages.mailing.stats-sent', 'Отправлено'),
+                                total: t('pages.mailing.stats-total', 'Всего')
+                            }}
+                        />
 
                         <MailingPreview mailingId={id} />
                     </>

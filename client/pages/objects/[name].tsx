@@ -220,6 +220,7 @@ const ObjectItemPage: NextPage<ObjectItemPageProps> = ({
             />
 
             <ObjectHero
+                key={`hero-${objectName}`}
                 object={objectData}
                 name={name}
                 categories={categories}
@@ -297,6 +298,7 @@ const ObjectItemPage: NextPage<ObjectItemPageProps> = ({
                         </small>
                     </h2>
                     <ObservingLog
+                        key={`log-${objectName}`}
                         nights={nights}
                         loading={framesLoading}
                         error={framesError}

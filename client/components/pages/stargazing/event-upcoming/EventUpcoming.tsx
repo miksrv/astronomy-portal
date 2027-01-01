@@ -16,7 +16,6 @@ import { getErrorMessage } from '@/utils/errors'
 import { hasPermission } from '@/utils/permissions'
 import { removeMarkdownPreserveParagraphs } from '@/utils/strings'
 
-import { EventBookingForm } from './event-booking-form'
 import { StatusAwaitingPayment } from './StatusAwaitingPayment'
 import { StatusLoginRequired } from './StatusLoginRequired'
 import { StatusNoRegistrationRequired } from './StatusNoRegistrationRequired'
@@ -31,6 +30,10 @@ import { useEventBookingStatus } from './useEventBookingStatus'
 import { useEventBookingSubmit } from './useEventBookingSubmit'
 
 import styles from './styles.module.sass'
+
+// Shown only while the registration is open; its validation library is half of the page's own code.
+// Still rendered on the server
+const EventBookingForm = dynamic(() => import('./event-booking-form').then((mod) => mod.EventBookingForm))
 
 // Admin-only and rarely used — kept out of the main bundle for everyone else.
 const EventDeleteDialog = dynamic(() => import('../event-delete-dialog').then((mod) => mod.EventDeleteDialog), {

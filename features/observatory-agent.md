@@ -44,7 +44,7 @@
 | Component | Responsibility | Never does |
 |---|---|---|
 | **Portal** (CI4 + UI) | Stores jobs (the *desired* state), approval, limits, the latest status snapshot, notifications | Talks to the observatory directly |
-| **Agent** | Reads INDI + Ekos state, pushes snapshots, pulls jobs, builds Ekos schedule files, loads/starts/stops the Ekos Scheduler, tracks frames per job | Moves the mount/roof, switches power, decides about weather |
+| **Agent** | Reads INDI + Ekos state, pushes snapshots, pulls jobs, builds Ekos schedule files, loads them into the Ekos Scheduler (starting it is phase 3), tracks frames per job | Moves the mount/roof, switches power, decides about weather |
 | **Ekos Scheduler** | Night execution: startup (power on, unpark roof + mount) → slew → solve → focus → guide → capture → shutdown (park, close, power off); waits for darkness/altitude | Knows anything about the site |
 | **WatchDog + Weather Watcher + roof driver** | Safety, independent of the agent and Ekos | — |
 | **frames-upload** | Moves frames to the archive server after the night (already in place) | — |
@@ -53,8 +53,8 @@
 **Principles**
 - The portal is the source of truth for **what** should be shot; the agent for **what actually
   happened** (frames on disk, Ekos states).
-- The agent is an *integrator*, not a controller: the only "write" it ever does is load / start /
-  stop the Ekos Scheduler. Safety lives below it and works when the agent is dead.
+- The agent is an *integrator*, not a controller: the only "write" it does is
+  loading a schedule into the Ekos Scheduler; start and stop come with phase 3. Safety lives below it and works when the agent is dead.
 - All traffic is outbound from the observatory; the portal never needs a route into the LAN.
 - Every exchange is idempotent and retried — a lost request never loses or duplicates a job.
 

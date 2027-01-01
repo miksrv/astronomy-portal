@@ -219,8 +219,7 @@ const StarMapLocationControl: React.FC<StarMapLocationControlProps> = ({
         <StarMapSettingsGroup title={t('components.common.star-map.location.title', 'Место и время')}>
             {/* TODO: bring the city picker back. A combobox over the static catalog
                 `public/data/cities.json` (module cities.ts) used to sit here — both the
-                catalog and the module were removed with it; see BE-1 in
-                features/star-atlas-upgrade.md. Until then the place is set by coordinates
+                catalog and the module were removed with it. Until then the place is set by coordinates
                 and the "My location" button, and StarMapStatusChip shows coordinates
                 instead of a city name. */}
 

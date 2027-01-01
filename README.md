@@ -62,7 +62,7 @@ Next.js 16 (pages router) + React 19 + Redux Toolkit / RTK Query on the frontend
 astronomy-portal/
 ├── client/        # Next.js frontend
 ├── server/        # CodeIgniter 4 backend API
-├── observatory/   # The observatory PC: docs, INDI/Ekos configs, scripts
+├── observatory/   # The observatory PC: docs, INDI/Ekos configs, scripts, the agent
 ├── docs/          # Project documentation
 └── config/        # Docker Compose (local MariaDB) and nginx config
 ```
@@ -113,7 +113,7 @@ Misha — [miksoft.pro](https://miksoft.pro)
 [issues-badge]: https://img.shields.io/github/issues/miksrv/astronomy-portal.svg?style=for-the-badge
 [issues-url]: https://github.com/miksrv/astronomy-portal/issues
 [license-badge]: https://img.shields.io/github/license/miksrv/astronomy-portal.svg?style=for-the-badge
-[license-url]: https://github.com/miksrv/astronomy-portal/blob/main/LICENSE.txt
+[license-url]: https://github.com/miksrv/astronomy-portal/blob/main/LICENSE
 
 <!-- Other ready-made icons can be seen for example here: https://github.com/inttter/md-badges -->
 [js-badge]: https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=000

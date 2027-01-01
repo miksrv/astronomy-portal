@@ -62,62 +62,6 @@
         grid-template-columns: 1fr
         gap: var(--space-4)
 
-.statsGrid
-    display: grid
-    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr))
-    gap: var(--space-3)
-
-.statCard
-    display: flex
-    flex-direction: column
-    align-items: center
-    padding: var(--space-4)
-    border-radius: var(--radius-lg)
-    background: var(--surface-2)
-    border: 1px solid var(--border)
-
-.statValue
-    +type.stat
-
-.statLabel
-    +type.caption
-    margin-top: var(--space-1)
-    text-align: center
-
-.statTotal
-    color: var(--text-color-primary)
-
-.statSent
-    color: var(--color-green)
-
-.statErrors
-    color: var(--color-red)
-
-.statRemaining
-    color: var(--text-color-secondary)
-
-.progressBar
-    width: 100%
-    height: 8px
-    background: var(--surface-3)
-    border-radius: var(--radius-md)
-    overflow: hidden
-    margin-bottom: var(--space-5)
-    display: flex
-
-.progressSent, .progressErrors
-    height: 100%
-    transition: width var(--duration-slow) var(--ease)
-
-    @media (prefers-reduced-motion: reduce)
-        transition: none
-
-.progressSent
-    background: var(--color-green)
-
-.progressErrors
-    background: var(--color-red)
-
 .metaGrid
     display: grid
     grid-template-columns: auto 1fr

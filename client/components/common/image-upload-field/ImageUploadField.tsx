@@ -13,6 +13,8 @@ interface ImageUploadFieldProps {
     previewSrc?: string
     /** Under the field: the formats, the size */
     hint?: string
+    /** Replaces the hint: why the file is not accepted */
+    error?: string
     accept?: string
     /** The file chosen in the form: when the form drops it (a reset), the input is cleared too */
     value?: File
@@ -33,6 +35,7 @@ export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
     label,
     previewSrc,
     hint,
+    error,
     accept = 'image/png, image/gif, image/jpeg',
     value,
     disabled,
@@ -75,11 +78,22 @@ export const ImageUploadField: React.FC<ImageUploadFieldProps> = ({
                     type={'file'}
                     accept={accept}
                     disabled={disabled}
+                    aria-invalid={!!error}
+                    aria-describedby={error ? `${id}-error` : undefined}
                     className={styles.input}
                     onChange={(event) => onChange(event.target.files?.[0])}
                     onBlur={onBlur}
                 />
-                {!!hint && <p className={styles.hint}>{hint}</p>}
+                {error ? (
+                    <p
+                        id={`${id}-error`}
+                        className={styles.error}
+                    >
+                        {error}
+                    </p>
+                ) : (
+                    !!hint && <p className={styles.hint}>{hint}</p>
+                )}
             </div>
         </div>
     )

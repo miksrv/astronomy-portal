@@ -1,5 +1,5 @@
 import { ApiModel } from '@/api'
-import { formatDate } from '@/utils/dates'
+import { formatUTCDate } from '@/utils/dates'
 
 export interface EventsYearGroup {
     year: string
@@ -12,7 +12,7 @@ export const groupEventsByYear = (events: ApiModel.Event[]): EventsYearGroup[] =
     const groups: EventsYearGroup[] = []
 
     events.forEach((event) => {
-        const year = formatDate(event.date?.date, 'YYYY') || '—'
+        const year = formatUTCDate(event.date?.date, 'YYYY') || '—'
         const lastGroup = groups[groups.length - 1]
 
         if (lastGroup?.year === year) {

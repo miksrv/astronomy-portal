@@ -140,7 +140,7 @@ class PushNotifications extends BaseApiController
                 // subscribed but never logged in (their push_subscriptions
                 // row has no user_id to join through) - count both so the
                 // admin sees the true total that will actually be sent to.
-                $audienceCount = count($usersModel->getPushSubscribers()) + $subscriptionsModel->countAnonymous();
+                $audienceCount = $usersModel->countPushSubscribers() + $subscriptionsModel->countAnonymous();
             }
 
             return $this->respond([
@@ -452,7 +452,7 @@ class PushNotifications extends BaseApiController
             // "All" reaches both claimed accounts and guests who subscribed
             // but never logged in - see send()'s "all" branch and
             // PushSubscriptionsModel::findAnonymous().
-            $subscriberCount = count($usersModel->getPushSubscribers()) + $subscriptionsModel->countAnonymous();
+            $subscriberCount = $usersModel->countPushSubscribers() + $subscriptionsModel->countAnonymous();
 
             $items = [
                 [
@@ -593,20 +593,16 @@ class PushNotifications extends BaseApiController
 
             $now = date('Y-m-d H:i:s');
 
-            foreach ($users as $user) {
-                $subscriptions = $subscriptionsModel->findByUser($user['id']);
-
-                foreach ($subscriptions as $subscription) {
-                    $insertBatch[] = [
-                        'id'              => uniqid(),  // generateId callback does not run on insertBatch
-                        'notification_id' => $id,
-                        'subscription_id' => $subscription->id,
-                        'user_id'         => $user['id'],
-                        'status'          => 'queued',
-                        'created_at'      => $now,
-                        'updated_at'      => $now,
-                    ];
-                }
+            foreach ($subscriptionsModel->findByUsers(array_column($users, 'id')) as $subscription) {
+                $insertBatch[] = [
+                    'id'              => uniqid(),  // generateId callback does not run on insertBatch
+                    'notification_id' => $id,
+                    'subscription_id' => $subscription->id,
+                    'user_id'         => $subscription->user_id,
+                    'status'          => 'queued',
+                    'created_at'      => $now,
+                    'updated_at'      => $now,
+                ];
             }
 
             // "All" also reaches guests who subscribed but never logged in —
@@ -646,7 +642,8 @@ class PushNotifications extends BaseApiController
                 ->where('id', $id)
                 ->where('status', PushNotificationEntity::STATUS_DRAFT)
                 ->update([
-                    'status'      => PushNotificationEntity::STATUS_SENDING,
+                    // Nobody to send to: the cron only completes campaigns that had deliveries
+                    'status'      => $count > 0 ? PushNotificationEntity::STATUS_SENDING : PushNotificationEntity::STATUS_COMPLETED,
                     'total_count' => $count,
                     'sent_at'     => Time::now()->toDateTimeString(),
                     // The builder skips the model's timestamps

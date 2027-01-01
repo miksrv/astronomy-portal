@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { useTranslation } from 'next-i18next/pages'
 
 import { hosts } from '@/api/constants'
-import { formatDate } from '@/utils/dates'
+import { formatUTCDate } from '@/utils/dates'
 
 import styles from './styles.module.sass'
 
@@ -60,7 +60,7 @@ export const EventRow: React.FC<EventRowProps> = ({
     const reviewedLabel = t('components.pages.stargazing.event-row.reviewed', 'Отзыв')
     const noReviewLabel = t('components.pages.stargazing.event-row.no-review', 'Без отзыва')
 
-    const formattedDate = formatDate(date, 'D MMMM YYYY', i18n.language)
+    const formattedDate = formatUTCDate(date, 'D MMMM YYYY', i18n.language)
 
     // An editor keeps the way to the statistics even with no participants yet ("0 участников")
     const membersLabel =

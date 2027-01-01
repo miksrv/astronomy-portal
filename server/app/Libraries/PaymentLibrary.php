@@ -267,7 +267,11 @@ class PaymentLibrary
 
         $result = $this->gateway->refund((string) $payment->order_id, (int) $payment->amount);
 
-        if ($result->success) {
+        // The bank may have returned the money while its answer was lost (a timeout), and refuses
+        // a repeat then: its own status of the order decides
+        $refunded = $result->success || $this->isRefundedAtBank($payment);
+
+        if ($refunded) {
             $this->model->update($payment->id, ['status' => 'refunded']);
         } else {
             // Roll the claim back so a later retry (e.g. a manual admin
@@ -279,14 +283,23 @@ class PaymentLibrary
             ]);
         }
 
-        return $result->success;
+        return $refunded;
+    }
+
+    private function isRefundedAtBank(PaymentEntity $payment): bool
+    {
+        $remote = $this->gateway->getOrderStatus((string) $payment->order_id);
+
+        return $remote !== null
+            && isset($remote->orderStatus)
+            && $this->gateway->mapStatus((int) $remote->orderStatus) === 'refunded';
     }
 
     /**
      * Resolves every timed-out pending/new payment against the gateway
      * instead of blindly marking it failed by elapsed time alone — a payment
      * can time out locally (no webhook is configured, see
-     * {@see \App\Controllers\Events::paymentCallback()}) while the bank
+     * {@see \App\Controllers\EventBookings::paymentCallback()}) while the bank
      * actually captured it, and a bare time-based sweep would silently keep
      * the customer's money without a seat and without ever finding out.
      *
@@ -365,6 +378,8 @@ class PaymentLibrary
             }
         }
 
-        $this->model->update($payment->id, $update);
+        // $payment may be stale: another request may have claimed the refund (or finished it)
+        // since it was read, and that must not be turned back into 'paid'
+        $this->model->whereNotIn('status', ['refunding', 'refunded'])->update($payment->id, $update);
     }
 }

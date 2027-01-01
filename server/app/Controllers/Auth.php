@@ -5,6 +5,7 @@ namespace App\Controllers;
 use App\Entities\UserEntity;
 use App\Libraries\EmailLibrary;
 use App\Libraries\GoogleClient;
+use App\Libraries\LocaleLibrary;
 use App\Libraries\SessionLibrary;
 use App\Libraries\YandexClient;
 use App\Libraries\VkClient;
@@ -43,6 +44,8 @@ class Auth extends BaseApiController
 
     public function __construct()
     {
+        LocaleLibrary::init();
+
         $this->session = new SessionLibrary();
     }
 
@@ -354,7 +357,7 @@ class Auth extends BaseApiController
             $createUser->name      = $serviceProfile->name;
             $createUser->email     = $serviceProfile->email;
             $createUser->auth_type = $authType;
-            $createUser->locale    = !empty($serviceProfile->locale) ? $serviceProfile->locale : $locale = $this->request->getLocale();
+            $createUser->locale    = !empty($serviceProfile->locale) ? $serviceProfile->locale : $this->request->getLocale();
 
             if (!empty($serviceProfile->sex)) {
                 $createUser->sex = $serviceProfile->sex === 'male' || $serviceProfile->sex === 1 ? 'm' : 'f';
@@ -555,6 +558,8 @@ class Auth extends BaseApiController
 
             unset($response->user->auth_type);
             unset($response->user->session_token);
+            unset($response->user->service_id);
+            unset($response->user->activity_at);
 
             $roleIds = $this->session->user->roles ?? [];
             $roles   = empty($roleIds) ? [] : (new RolesModel())->whereIn('id', $roleIds)->findAll();

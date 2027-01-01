@@ -7,8 +7,7 @@ const createMediaUrl = (media?: ApiModel.EventMedia, preview?: boolean): string 
     }
 
     // A video's preview/poster is always a captured still frame, saved as a
-    // JPEG regardless of the video's own container format (mp4/webm) - see
-    // "Why extend the existing table" in features/stargazing-event-video-uploads.md.
+    // JPEG regardless of the video's own container format (mp4/webm).
     // A photo's preview keeps the photo's own extension.
     const ext = preview && media.mediaType === 'video' ? 'jpg' : media.ext
 

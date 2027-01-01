@@ -1,5 +1,22 @@
 # CHANGELOG
 
+## 4.19.5
+
+Bug fixes, fresh libraries and a lighter stargazing page.
+
+### Patch Changes
+
+- The stargazing page loads faster
+- Dates of events, reviews, mailings and registrations are shown in Orenburg time everywhere
+- The phone and the birthday can be removed from the profile, and a profile without a gender can be saved
+- A failed save no longer hides the editor form together with what was typed in it
+- The form of an event says why its cover image is not accepted
+- A refund the bank refused can be retried, and a booking cancelled right after the payment is refunded
+- A mailing or push notification without recipients left is completed instead of hanging
+- Error messages follow the language of the site
+- A deleted review disappears from a long list at once
+- The menu marks the current page in filtered lists too
+
 ## 4.19.4
 
 Editor forms work the same everywhere and catch mistakes before saving.

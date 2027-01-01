@@ -156,6 +156,7 @@
         },
         "payment": {
             "leave-confirm": "The payment check hasn't finished yet. Leave the page?",
+            "refunded-reason": "The booking was no longer valid by the time of the payment, so we are returning the money to your card.",
             "title": "Please wait",
             "checking": "Checking the payment status, please wait…",
             "redirecting": "Payment successful! Redirecting you to your profile…",

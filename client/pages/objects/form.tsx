@@ -64,7 +64,7 @@ const ObjectFormPage: NextPage<object> = () => {
                 ]}
             />
 
-            {id && objectError ? (
+            {id && !objectData && objectError ? (
                 <FormNotFound
                     title={t('pages.objects-form.not-found-title', 'Объект не найден')}
                     backHref={'/objects'}

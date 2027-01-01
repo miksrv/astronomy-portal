@@ -95,7 +95,7 @@ const PhotoFormPage: NextPage<object> = () => {
                 ]}
             />
 
-            {id && photoError ? (
+            {id && !photoData && photoError ? (
                 <FormNotFound
                     title={t('pages.photos-form.not-found-title', 'Фотография не найдена')}
                     backHref={'/photos'}

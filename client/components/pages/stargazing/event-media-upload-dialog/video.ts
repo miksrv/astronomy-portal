@@ -38,8 +38,7 @@ export interface VideoMetadata {
 /**
  * Extracts a video's natural dimensions/duration and a poster frame, entirely
  * client-side - the shared PHP hosting backend has no ffmpeg/ffprobe/getID3
- * anywhere to do this server-side (see "Business Rules" in
- * features/stargazing-event-video-uploads.md). Seeks to `min(1s, duration/2)`
+ * anywhere to do this server-side. Seeks to `min(1s, duration/2)`
  * so the poster isn't a black first frame.
  *
  * Unlike the EXIF `takenAt` read for photos (best-effort, silently omitted on

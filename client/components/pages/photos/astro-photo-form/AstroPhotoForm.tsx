@@ -377,7 +377,7 @@ export const AstroPhotoForm: React.FC<AstroPhotoFormProps> = ({
                 <Controller
                     name={'upload'}
                     control={control}
-                    render={({ field }) => (
+                    render={({ field, fieldState }) => (
                         <ImageUploadField
                             id={'astroPhotoUpload'}
                             name={field.name}
@@ -395,6 +395,7 @@ export const AstroPhotoForm: React.FC<AstroPhotoFormProps> = ({
                             previewSrc={
                                 initialData?.fileName ? createLargePhotoUrl(initialData as ApiModel.Photo) : undefined
                             }
+                            error={fieldState.error?.message}
                             value={field.value}
                             disabled={isFormDisabled}
                             onChange={field.onChange}

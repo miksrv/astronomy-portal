@@ -1,9 +1,8 @@
 import { fetchJson } from './catalogs'
 
 /**
- * Timezone resolution for the star map's location/time controls (Business Rule 12 of
- * features/star-atlas-upgrade.md): the wall-clock time a user picks is local to the
- * *selected place*, not to their browser. The place → timezone lookup runs over the
+ * Timezone resolution for the star map's location/time controls: the wall-clock
+ * time a user picks is local to the *selected place*, not to their browser. The place → timezone lookup runs over the
  * Natural Earth timezone polygons already shipped with d3-celestial's data files
  * (`public/data/timezones.json`, TopoJSON) — no new dependency, no backend call.
  *

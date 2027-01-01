@@ -167,7 +167,6 @@ export const VisibilityChart: React.FC<VisibilityChartProps> = ({ ra, dec, name,
                         ))}
 
                         <polygon
-                            className={styles.area}
                             fill={`url(#${gradientId})`}
                             points={`${PADDING.left},${BASELINE} ${chart.objectPoints} ${CHART_WIDTH - PADDING.right},${BASELINE}`}
                         />

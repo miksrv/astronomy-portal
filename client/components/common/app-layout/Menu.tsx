@@ -83,10 +83,6 @@ export const Menu: React.FC<MenuProps> = ({ className, sidebarMenu, onClick }) =
                     link: '/observatory/weather',
                     text: t('menu.observatory-orenburg-weather', 'Погода')
                 }
-                // {
-                //     link: '/observatory/history',
-                //     text: t('menu.observatory-history', 'История')
-                // }
             ]
         },
         {
@@ -129,12 +125,15 @@ export const Menu: React.FC<MenuProps> = ({ className, sidebarMenu, onClick }) =
         return () => document.removeEventListener('keydown', handleKeyDown)
     }, [dropdownOpen])
 
-    const isActive = (link: string) => router.asPath === link || router.asPath.startsWith(`${link}/`)
+    // The page's address without its query and hash: a filtered list is still its own page
+    const currentPath = router.asPath.split(/[?#]/)[0] ?? ''
+
+    const isActive = (link: string) => currentPath === link || currentPath.startsWith(`${link}/`)
 
     // Only the link of the page itself is the current page; a section above it is just
     // "current" (both used to say 'page' on a subpage)
     const ariaCurrent = (link: string): 'page' | 'true' | undefined =>
-        router.asPath === link ? 'page' : isActive(link) ? 'true' : undefined
+        currentPath === link ? 'page' : isActive(link) ? 'true' : undefined
 
     return (
         <menu className={cn(className, styles.menu, sidebarMenu && styles.sidebarMenu)}>

@@ -100,7 +100,7 @@ const StargazingFormPage: NextPage<object> = () => {
                 ]}
             />
 
-            {id && eventError ? (
+            {id && !eventData && eventError ? (
                 <FormNotFound
                     title={t('pages.stargazing.form-not-found-title', 'Астровыезд не найден')}
                     backHref={'/stargazing'}

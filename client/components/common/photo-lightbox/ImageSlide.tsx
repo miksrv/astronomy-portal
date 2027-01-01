@@ -53,7 +53,7 @@ export const ImageSlide: React.FC<ImageSlideProps> = ({ slide, offset, rect }) =
         ? Math.round(Math.min(rect.height, (rect.width / Number(slide.width)) * Number(slide.height)))
         : rect.height
 
-    // TODO https://yet-another-react-lightbox.com/examples/nextjs
+    // See https://yet-another-react-lightbox.com/examples/nextjs
     return (
         <div style={{ height, overflow: 'hidden', position: 'relative', width }}>
             {slide.preview && (

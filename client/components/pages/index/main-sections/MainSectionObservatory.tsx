@@ -28,7 +28,7 @@ export const MainSectionObservatory: React.FC<MainSectionObservatoryProps> = ({ 
                 style={{ backgroundImage: 'url(/images/index-observatory.webp)' }}
             />
             <div className={styles.sectionGrid}>
-                <div className={cn(styles.sectionText, 'animate')}>
+                <div className={'animate'}>
                     <span className={styles.sectionLabel}>
                         {t('components.pages.index.main-sections.kicker-observatory', '02 · Обсерватория')}
                     </span>
@@ -57,7 +57,7 @@ export const MainSectionObservatory: React.FC<MainSectionObservatoryProps> = ({ 
                 </div>
                 <div className={cn(styles.sectionRight, styles.sectionRightColumn, 'animate')}>
                     <div className={styles.statsRow}>
-                        <div className={styles.statItem}>
+                        <div>
                             <Counter
                                 end={stats?.frames ?? 0}
                                 className={styles.statValue}
@@ -66,7 +66,7 @@ export const MainSectionObservatory: React.FC<MainSectionObservatoryProps> = ({ 
                                 {t('components.pages.index.main-sections.frames', 'Кадров')}
                             </span>
                         </div>
-                        <div className={styles.statItem}>
+                        <div>
                             <Counter
                                 end={Math.round((stats?.exposure ?? 0) / 3600)}
                                 className={styles.statValue}
@@ -75,7 +75,7 @@ export const MainSectionObservatory: React.FC<MainSectionObservatoryProps> = ({ 
                                 {t('components.pages.index.main-sections.exposure', 'Часов выдержки')}
                             </span>
                         </div>
-                        <div className={styles.statItem}>
+                        <div>
                             <Counter
                                 end={stats?.objects ?? 0}
                                 className={styles.statValue}

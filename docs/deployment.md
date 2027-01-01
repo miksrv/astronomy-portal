@@ -6,13 +6,14 @@ CI/CD is handled by GitHub Actions (`.github/workflows/`). Pushing to `main` dep
 |----------|---------|--------|
 | `ui-checks.yml` | Pull Request | Lint + test + build frontend |
 | `api-checks.yml` | Pull Request | PHPUnit backend tests |
-| `ui-deploy.yml` | Push to `main` | Deploy frontend via SSH/rsync to a VPS, served with PM2 |
+| `agent-checks.yml` | Pull Request | pytest of the observatory agent |
+| `ui-deploy.yml` | Push to `main`, or by hand | Deploy frontend via SSH/rsync to a VPS, served with PM2 |
 | `api-deploy.yml` | Push to `main` | Deploy backend via FTP to shared PHP hosting |
 | `sonarcloud.yml` | PRs + push to `main` | SonarCloud quality gate |
 
 - **Frontend** is built as a Next.js standalone app (`output: 'standalone'` in `next.config.js`) and managed by PM2 (`ecosystem.config.js`).
 - **Backend** is uploaded as plain PHP to shared hosting.
-- Production secrets live in the `server/.env` and `client/.env` files **on the target hosts** — they are not committed. Configure them using the tables in [setup.md](setup.md#configuration) before (or right after) the first deploy. Neither workflow injects them.
+- **Secrets** are not committed (every variable: [setup.md](setup.md#configuration)). The API reads `server/.env` **on its host**: create it before (or right after) the first deploy, the workflow doesn't touch it. The frontend's `NEXT_PUBLIC_*` values are inlined at build time: `ui-deploy.yml` writes `client/.env` from the repository's GitHub secrets.
 
 ## Maintenance Mode
 

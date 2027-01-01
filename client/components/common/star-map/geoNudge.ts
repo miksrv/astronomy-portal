@@ -4,7 +4,7 @@ import { DEFAULT_STARMAP_SETTINGS } from './constants'
 import { StarMapViewMode } from './types'
 
 /**
- * Geolocation nudge for horizon mode (Business Rule 3 of features/star-atlas-upgrade.md).
+ * Geolocation nudge for horizon mode.
  *
  * The browser's permission prompt is expensive: a first-time visitor from search who is
  * asked out of the blue will most likely deny it for good. So switching into horizon
