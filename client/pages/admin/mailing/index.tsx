@@ -9,7 +9,7 @@ import { useTranslation } from 'next-i18next/pages'
 import { API, ApiModel, wrapper } from '@/api'
 import { AppFooter, AppLayout, AppToolbar } from '@/components/common'
 import { requirePermissionSSR } from '@/utils/adminAuth'
-import { formatDate } from '@/utils/dates'
+import { formatUTCDate } from '@/utils/dates'
 
 import styles from './styles.module.sass'
 
@@ -105,8 +105,8 @@ const MailingListPage: NextPage<object> = () => {
                 }
 
                 return item.sentAt
-                    ? formatDate(item.sentAt.date, 'DD.MM.YYYY, HH:mm')
-                    : formatDate(item.createdAt.date, 'DD.MM.YYYY, HH:mm')
+                    ? formatUTCDate(item.sentAt.date, 'DD.MM.YYYY, HH:mm')
+                    : formatUTCDate(item.createdAt.date, 'DD.MM.YYYY, HH:mm')
             },
             isSortable: true
         },

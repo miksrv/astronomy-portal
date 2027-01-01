@@ -79,7 +79,8 @@ export const ProfileCard: React.FC<ProfileCardProps> = ({ user, isOnboarding }) 
                 name: user.name ?? '',
                 phone: user.phone ?? '',
                 birthday: user.birthday ?? '',
-                sex: user.sex
+                // The API answers null for an unset value, which the form's schema rejects
+                sex: user.sex ?? undefined
             })
             syncedUserId.current = user.id
         }
@@ -108,9 +109,9 @@ export const ProfileCard: React.FC<ProfileCardProps> = ({ user, isOnboarding }) 
         try {
             await updateProfile({
                 name: values.name,
-                phone: values.phone || undefined,
-                birthday: values.birthday || undefined,
-                sex: values.sex
+                phone: values.phone || null,
+                birthday: values.birthday || null,
+                sex: values.sex ?? null
             }).unwrap()
 
             if (isOnboarding) {

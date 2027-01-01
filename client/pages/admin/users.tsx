@@ -27,7 +27,7 @@ import { UserAvatar } from '@/components/ui/user-avatar'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { requirePermissionSSR } from '@/utils/adminAuth'
 import { DEVELOPER_ROLE_ID } from '@/utils/constants'
-import { formatDate } from '@/utils/dates'
+import { formatUTCDate } from '@/utils/dates'
 import { getErrorMessage } from '@/utils/errors'
 import { minutesAgo } from '@/utils/helpers'
 import { hasPermission } from '@/utils/permissions'
@@ -117,8 +117,13 @@ const UsersPage: NextPage<object> = () => {
     }, [data])
 
     // Reset to the first page whenever the (debounced) search term changes
+    // (not on the first run: the page comes from the URL)
+    const appliedSearchRef = useRef(debouncedSearch)
     useEffect(() => {
-        setPage(1)
+        if (appliedSearchRef.current !== debouncedSearch) {
+            appliedSearchRef.current = debouncedSearch
+            setPage(1)
+        }
     }, [debouncedSearch])
 
     // Sync all state → URL (shallow, no SSR re-fetch)
@@ -141,7 +146,7 @@ const UsersPage: NextPage<object> = () => {
             query.sortDir = sort.direction
         }
 
-        void router.push({ pathname: '/admin/users', query }, undefined, { shallow: true })
+        void router.replace({ pathname: '/admin/users', query }, undefined, { shallow: true })
     }, [debouncedSearch, roleFilterIds, page, sort])
 
     const handleRoleFilterChange = useCallback((selected: Array<SelectOptionType<number>> | undefined) => {
@@ -379,7 +384,7 @@ const UsersPage: NextPage<object> = () => {
             header: t('users.columnRegistered', 'Регистрация'),
             isSortable: true,
             onChangeSort: handleSort,
-            formatter: (data) => formatDate(data as string, 'DD MMMM YYYY', i18n.language)
+            formatter: (data) => formatUTCDate(data as string, 'DD MMMM YYYY', i18n.language)
         }
     ]
 

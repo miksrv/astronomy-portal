@@ -7,7 +7,7 @@ import { useTranslation } from 'next-i18next/pages'
 import { API, ApiModel, wrapper } from '@/api'
 import { AppFooter, AppLayout, AppToolbar } from '@/components/common'
 import { requirePermissionSSR } from '@/utils/adminAuth'
-import { formatDate } from '@/utils/dates'
+import { DEFAULT_SHORT_DATE_FORMAT, formatUTCDate } from '@/utils/dates'
 import { getErrorMessage } from '@/utils/errors'
 
 import styles from './styles.module.sass'
@@ -118,11 +118,11 @@ const PushNotificationStatsPage: NextPage<object> = () => {
                                 {data.sentAt && (
                                     <>
                                         <dt>{t('pages.push-notifications.detail-sent-at', 'Дата отправки')}</dt>
-                                        <dd>{formatDate(data.sentAt.date)}</dd>
+                                        <dd>{formatUTCDate(data.sentAt.date, DEFAULT_SHORT_DATE_FORMAT)}</dd>
                                     </>
                                 )}
                                 <dt>{t('pages.push-notifications.detail-created-at', 'Дата создания')}</dt>
-                                <dd>{formatDate(data.createdAt.date)}</dd>
+                                <dd>{formatUTCDate(data.createdAt.date, DEFAULT_SHORT_DATE_FORMAT)}</dd>
                             </dl>
 
                             <dl className={styles.metaGrid}>

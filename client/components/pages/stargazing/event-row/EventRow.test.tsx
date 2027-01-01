@@ -43,4 +43,15 @@ describe('EventRow', () => {
         expect(statistic.parentElement).toBe(screen.getByText('Астрономическая площадка').parentElement)
         expect(container.querySelector('a a')).toBeNull()
     })
+
+    it('shows the day of the trip in Orenburg, not in UTC', () => {
+        render(
+            <EventRow
+                {...props}
+                date={'2026-08-12 20:30:00'}
+            />
+        )
+
+        expect(screen.getByText('13 августа 2026')).toBeInTheDocument()
+    })
 })

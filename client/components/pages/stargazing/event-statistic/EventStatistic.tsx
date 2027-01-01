@@ -1,4 +1,6 @@
 import React, { useMemo } from 'react'
+import dayjs from 'dayjs'
+import utc from 'dayjs/plugin/utc'
 import { EChartsOption } from 'echarts'
 import type { EChartsReactProps } from 'echarts-for-react'
 import { Container, Skeleton } from 'simple-react-ui-kit'
@@ -21,6 +23,8 @@ import { AGE_GROUP_LABELS, AGE_GROUP_ORDER, CHILD_AGE_GROUP_LABELS, CHILD_AGE_GR
 import { getChildAgeGroup } from './utils'
 
 import styles from './styles.module.sass'
+
+dayjs.extend(utc)
 
 const ReactECharts = dynamic<EChartsReactProps>(() => import('echarts-for-react'), {
     ssr: false
@@ -123,7 +127,7 @@ export const EventStatistic: React.FC<EventStatisticProps> = ({ eventId }) => {
         const buckets = new Map<number, Record<CombinedStatus, number>>()
 
         for (const item of registrationsData?.items ?? []) {
-            const hourStart = new Date(item.createdAt).setMinutes(0, 0, 0)
+            const hourStart = dayjs.utc(item.createdAt).startOf('hour').valueOf()
 
             if (!buckets.has(hourStart)) {
                 buckets.set(hourStart, { canceled: 0, confirmed: 0, failed: 0, pending: 0, refunded: 0 })

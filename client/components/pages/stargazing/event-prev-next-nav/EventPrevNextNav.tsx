@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { useTranslation } from 'next-i18next/pages'
 
 import { hosts } from '@/api/constants'
-import { formatDate } from '@/utils/dates'
+import { formatUTCDate } from '@/utils/dates'
 
 import type { EventNavItem } from './adjacentEvents'
 
@@ -74,7 +74,7 @@ export const EventPrevNextNav: React.FC<EventPrevNextNavProps> = ({ prevEvent, n
                         <div className={styles.title}>{prevEvent.title}</div>
                         {prevEvent.date?.date && (
                             <div className={styles.date}>
-                                {formatDate(prevEvent.date.date, 'D MMMM YYYY', i18n.language)}
+                                {formatUTCDate(prevEvent.date.date, 'D MMMM YYYY', i18n.language)}
                             </div>
                         )}
                     </div>
@@ -91,7 +91,7 @@ export const EventPrevNextNav: React.FC<EventPrevNextNavProps> = ({ prevEvent, n
                         <div className={styles.title}>{nextEvent.title}</div>
                         {nextEvent.date?.date && (
                             <div className={styles.date}>
-                                {formatDate(nextEvent.date.date, 'D MMMM YYYY', i18n.language)}
+                                {formatUTCDate(nextEvent.date.date, 'D MMMM YYYY', i18n.language)}
                             </div>
                         )}
                     </div>

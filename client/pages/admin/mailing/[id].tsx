@@ -9,7 +9,7 @@ import { API, ApiModel, wrapper } from '@/api'
 import { AppFooter, AppLayout, AppToolbar } from '@/components/common'
 import { MailingPreview } from '@/components/pages/mailing'
 import { requirePermissionSSR } from '@/utils/adminAuth'
-import { formatDate } from '@/utils/dates'
+import { DEFAULT_SHORT_DATE_FORMAT, formatUTCDate } from '@/utils/dates'
 import { getErrorMessage } from '@/utils/errors'
 
 import styles from './styles.module.sass'
@@ -156,11 +156,11 @@ const MailingStatsPage: NextPage<object> = () => {
                                 {data.sentAt && (
                                     <>
                                         <dt>{t('pages.mailing.detail-sent-at', 'Дата отправки')}</dt>
-                                        <dd>{formatDate(data.sentAt.date)}</dd>
+                                        <dd>{formatUTCDate(data.sentAt.date, DEFAULT_SHORT_DATE_FORMAT)}</dd>
                                     </>
                                 )}
                                 <dt>{t('pages.mailing.detail-created-at', 'Дата создания')}</dt>
-                                <dd>{formatDate(data.createdAt.date)}</dd>
+                                <dd>{formatUTCDate(data.createdAt.date, DEFAULT_SHORT_DATE_FORMAT)}</dd>
                             </dl>
 
                             <dl className={styles.metaGrid}>

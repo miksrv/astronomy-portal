@@ -89,6 +89,8 @@ export const PushSubscribeBanner: React.FC = () => {
     const handleDismiss = () => {
         void setCookie(PUSH_PROMPT_DISMISS_COOKIE, '1', { maxAge: PUSH_PROMPT_DISMISS_DURATION })
         setDismissed(true)
+        // An error keeps the banner open: dismissed together with it
+        setError(undefined)
     }
 
     const handleSubscribe = async () => {

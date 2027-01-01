@@ -26,9 +26,10 @@ export interface ResAuthService {
 
 export interface ReqUpdateProfile {
     name: string
-    phone?: string
-    birthday?: string
-    sex?: 'm' | 'f'
+    /** null clears the stored value, an omitted field keeps it */
+    phone?: string | null
+    birthday?: string | null
+    sex?: 'm' | 'f' | null
 }
 
 export interface ResUpdateProfile {

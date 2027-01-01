@@ -575,6 +575,7 @@ export const API = createApi({
             })
         }),
         mailingUploadImage: builder.mutation<ApiType.Mailings.ResMailingUpload, ApiType.Mailings.ReqMailingUpload>({
+            invalidatesTags: (res, err, { id }) => [{ type: 'Mailings' }, { id, type: 'Mailings' }],
             query: ({ id, formData }) => ({
                 body: formData,
                 method: 'POST',
@@ -707,7 +708,10 @@ export const API = createApi({
             query: (id) => `members/${id}/events`
         }),
         usersUpdateRoles: builder.mutation<{ id: string; roleIds: number[] }, ApiType.Users.UsersUpdateRolesRequest>({
-            invalidatesTags: () => [{ id: 'LIST', type: 'Users' }],
+            invalidatesTags: () => [
+                { id: 'LIST', type: 'Roles' },
+                { id: 'LIST', type: 'Users' }
+            ],
             query: ({ id, roleIds }) => ({
                 body: { roleIds },
                 method: 'PATCH',
@@ -732,7 +736,10 @@ export const API = createApi({
             })
         }),
         roleUpdate: builder.mutation<ApiModel.Role, ApiType.Roles.RoleUpdateRequest>({
-            invalidatesTags: () => [{ id: 'LIST', type: 'Roles' }],
+            invalidatesTags: () => [
+                { id: 'LIST', type: 'Roles' },
+                { id: 'LIST', type: 'Users' }
+            ],
             query: ({ id, ...body }) => ({
                 body,
                 method: 'PATCH',

@@ -120,6 +120,16 @@ export const EventReviews: React.FC<EventReviewsProps> = ({ eventId }) => {
         setOffset(0)
     }
 
+    // Back to the first page: a refetch of a later slice would keep the deleted review, which sits
+    // in an earlier one
+    const handleDelete = async (id: string) => {
+        const result = await deleteComment(id)
+
+        if (!('error' in result)) {
+            setOffset(0)
+        }
+    }
+
     // Only the very first page fetch (no items yet) shows the full-list
     // skeleton; a fetch triggered by the sentinel while items are already on
     // screen gets the smaller "loading more" skeleton instead.
@@ -218,7 +228,7 @@ export const EventReviews: React.FC<EventReviewsProps> = ({ eventId }) => {
                                 canDelete={canDeleteReview(review)}
                                 pending={review.pending}
                                 onDelete={(id) => {
-                                    void deleteComment(id)
+                                    void handleDelete(id)
                                 }}
                             />
                         </li>

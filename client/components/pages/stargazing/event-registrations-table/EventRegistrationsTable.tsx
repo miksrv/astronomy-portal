@@ -4,7 +4,7 @@ import { Badge, Container, Input, Message, Select, Table, TableColumnProps } fro
 import { useTranslation } from 'next-i18next/pages'
 
 import { API } from '@/api'
-import { formatDate } from '@/utils/dates'
+import { formatUTCDate } from '@/utils/dates'
 import { getErrorMessage } from '@/utils/errors'
 import {
     CombinedStatus,
@@ -85,7 +85,7 @@ export const EventRegistrationsTable: React.FC<EventRegistrationsTableProps> = (
         {
             accessor: 'createdAt',
             className: styles.nowrap,
-            formatter: (value) => formatDate(value as string, 'DD MMMM YYYY, HH:mm', i18n.language),
+            formatter: (value) => formatUTCDate(value as string, 'DD MMMM YYYY, HH:mm', i18n.language),
             header: t('pages.stargazing.registrations-column-date', 'Дата регистрации'),
             isSortable: true
         },

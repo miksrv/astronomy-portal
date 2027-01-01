@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useTranslation } from 'next-i18next/pages'
 
 import { API, ApiModel } from '@/api'
-import { formatDate } from '@/utils/dates'
+import { formatUTCDate } from '@/utils/dates'
 import { getErrorMessage } from '@/utils/errors'
 
 interface UserEventsDialogProps {
@@ -23,7 +23,7 @@ const UserEventsDialog: React.FC<UserEventsDialogProps> = ({ userId, userName, o
         {
             accessor: 'date',
             header: t('users.eventsColumnDate', 'Дата'),
-            formatter: (data) => formatDate(data as string, 'DD MMMM YYYY', i18n.language)
+            formatter: (data) => formatUTCDate(data as string, 'DD MMMM YYYY', i18n.language)
         },
         {
             accessor: 'title',

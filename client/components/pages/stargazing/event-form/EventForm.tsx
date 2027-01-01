@@ -463,7 +463,7 @@ export const EventForm: React.FC<EventFormProps> = ({
                 <Controller
                     name={'upload'}
                     control={control}
-                    render={({ field }) => (
+                    render={({ field, fieldState }) => (
                         <ImageUploadField
                             id={'event-cover-upload'}
                             name={field.name}
@@ -474,6 +474,7 @@ export const EventForm: React.FC<EventFormProps> = ({
                             }
                             previewSrc={coverSrc}
                             disabled={disabled}
+                            error={fieldState.error?.message}
                             value={field.value}
                             onChange={field.onChange}
                             onBlur={field.onBlur}
