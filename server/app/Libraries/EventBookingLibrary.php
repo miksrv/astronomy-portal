@@ -108,10 +108,7 @@ class EventBookingLibrary
             // legitimate success would fall through to the refund branch below.
             // A cancelled booking is not that case: its refund failed (the payment
             // went back to 'paid'), and a re-verify is how it is tried again.
-            if ($booking->status === 'confirmed'
-                && $booking->payment_id === $payment->id
-                && $booking->deleted_at === null
-            ) {
+            if ($this->isLiveConfirmed($booking, $payment)) {
                 return;
             }
 
@@ -129,6 +126,12 @@ class EventBookingLibrary
                     );
                 }
 
+                return;
+            }
+
+            // A concurrent request (another poll, the bank's callback) may have confirmed it since
+            // the booking was read above: its ticket is valid, nothing to refund
+            if ($this->isLiveConfirmed($eventUsersModel->withDeleted()->find($payment->entity_id), $payment)) {
                 return;
             }
 
@@ -182,6 +185,15 @@ class EventBookingLibrary
                 'bookingId' => $payment->entity_id,
             ]);
         }
+    }
+
+    /** Whether the booking holds a seat confirmed by exactly this payment */
+    public function isLiveConfirmed(?object $booking, PaymentEntity $payment): bool
+    {
+        return $booking !== null
+            && $booking->status === 'confirmed'
+            && $booking->payment_id === $payment->id
+            && $booking->deleted_at === null;
     }
 
     private function payments(): PaymentLibrary

@@ -185,7 +185,8 @@
                 "hours": "Hours",
                 "minutes": "Minutes",
                 "done": "Done",
-                "now": "Now"
+                "now": "Now",
+                "clear": "Clear"
             },
             "pagination": {
                 "label": "Pages"

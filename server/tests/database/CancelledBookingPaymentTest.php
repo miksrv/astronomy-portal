@@ -159,4 +159,40 @@ final class CancelledBookingPaymentTest extends CIUnitTestCase
 
         $this->assertSame('refunding', $this->paymentStatus());
     }
+
+    public function testABookingConfirmedByAConcurrentRequestIsNotRefunded(): void
+    {
+        $payment = $this->booking('paid', 'pending', false);
+
+        // Another request confirms the booking between the read and the update of this one
+        $db = Database::connect();
+        $db->query("CREATE TRIGGER confirm_first BEFORE UPDATE ON events_users WHEN OLD.status = 'pending' BEGIN UPDATE events_users SET status = 'confirmed' WHERE id = OLD.id; SELECT RAISE(IGNORE); END");
+
+        $this->library()->reconcileBooking($payment, 'paid');
+
+        $this->assertSame('confirmed', $db->table('events_users')->where('id', 'b1')->get()->getRow()->status);
+        $this->assertSame(0, $this->bank->refunds);
+        $this->assertSame('paid', $this->paymentStatus());
+    }
+
+    public function testARefundWhoseAnswerWasLostIsSettledByTheBanksStatus(): void
+    {
+        $this->booking('paid', 'confirmed');
+        $this->bank->refundWorks  = false;
+        $this->bank->remoteStatus = 'refunded';
+
+        $this->library()->settleCancelledPayment('p1');
+
+        $this->assertSame('refunded', $this->paymentStatus());
+    }
+
+    public function testTheBanksReasonIsReadable(): void
+    {
+        $this->booking('paid', 'confirmed');
+        $this->bank->refundWorks = false;
+        $this->library()->settleCancelledPayment('p1');
+
+        // `error_message ?? ''` is always empty: a mapped column has no isset() under its own name
+        $this->assertSame('Refused', (new PaymentsModel())->find('p1')->errorMessage ?? '');
+    }
 }

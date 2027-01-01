@@ -735,7 +735,7 @@ class Events extends BaseApiController
             return $this->respondNotFound();
         }
 
-        $input = $this->request->getJSON(true);
+        $input = (array) $this->request->getJSON(true);
 
         // An optional field the editor emptied: cleared, while one that isn't sent stays as it is
         $cleared = [];

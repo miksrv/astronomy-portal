@@ -1,6 +1,5 @@
 import React, { useMemo } from 'react'
 import dayjs from 'dayjs'
-import utc from 'dayjs/plugin/utc'
 import type { EChartsReactProps } from 'echarts-for-react'
 import { Container, Skeleton } from 'simple-react-ui-kit'
 
@@ -8,6 +7,7 @@ import dynamic from 'next/dynamic'
 import { useTranslation } from 'next-i18next/pages'
 
 import { API } from '@/api'
+import { formatUTCDate } from '@/utils/dates'
 import {
     CombinedStatus,
     getCombinedStatus,
@@ -21,8 +21,6 @@ import { AGE_GROUP_LABELS, AGE_GROUP_ORDER, CHILD_AGE_GROUP_LABELS, CHILD_AGE_GR
 import { getChildAgeGroup } from './utils'
 
 import styles from './styles.module.sass'
-
-dayjs.extend(utc)
 
 const ReactECharts = dynamic<EChartsReactProps>(() => import('echarts-for-react'), {
     ssr: false
@@ -125,7 +123,8 @@ export const EventStatistic: React.FC<EventStatisticProps> = ({ eventId }) => {
         const buckets = new Map<number, Record<CombinedStatus, number>>()
 
         for (const item of registrationsData?.items ?? []) {
-            const hourStart = dayjs.utc(item.createdAt).startOf('hour').valueOf()
+            // The chart's axis is in the browser's time: it gets the Orenburg clock's hour
+            const hourStart = dayjs(formatUTCDate(item.createdAt, 'YYYY-MM-DDTHH:00')).valueOf()
 
             if (!buckets.has(hourStart)) {
                 buckets.set(hourStart, { canceled: 0, confirmed: 0, failed: 0, pending: 0, refunded: 0 })

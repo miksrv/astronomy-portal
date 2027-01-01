@@ -402,17 +402,19 @@ class EventBookings extends BaseApiController
             $paymentLibrary = new PaymentLibrary();
             $status         = $paymentLibrary->getVerifiedStatus($payment);
 
-            (new EventBookingLibrary())->reconcileBooking($payment, $status);
+            $bookingLibrary = new EventBookingLibrary();
+            $bookingLibrary->reconcileBooking($payment, $status);
 
             $refreshed = $eventUsersModel->withDeleted()->find($id);
 
-            // A paid payment of a cancelled booking has just been refunded (or refused again)
-            if ($status === 'paid' && $refreshed->deleted_at !== null) {
+            // A paid payment with no live seat behind it (cancelled, or the hold expired) has just
+            // been refunded, or the bank refused it
+            if ($status === 'paid' && !$bookingLibrary->isLiveConfirmed($refreshed, $payment)) {
                 $payment = (new PaymentsModel())->find($payment->id) ?? $payment;
                 $status  = $payment->status;
 
                 if ($status === 'paid') {
-                    return $this->respondServerError(lang('Events.refundFailed', [$payment->error_message ?? '']));
+                    return $this->respondServerError(lang('Events.refundFailed', [$payment->errorMessage ?? '']));
                 }
             }
 
@@ -525,7 +527,7 @@ class EventBookings extends BaseApiController
                 $refreshedPayment = $paymentsModel->find($payment->id);
 
                 return $this->respondServerError(
-                    lang('Events.refundFailed', [$refreshedPayment->error_message ?? ''])
+                    lang('Events.refundFailed', [$refreshedPayment->errorMessage ?? ''])
                 );
             }
 
@@ -916,6 +918,11 @@ class EventBookings extends BaseApiController
 
             $status = $paymentLibrary->getVerifiedStatus($payment);
             (new EventBookingLibrary())->reconcileBooking($payment, $status);
+
+            // A payment with no seat behind it any more has just been refunded: say so, not "paid"
+            if ($status === 'paid') {
+                $status = $paymentLibrary->findByOrderId($input['orderId'])->status ?? $status;
+            }
 
             $response = ['status' => $status];
 

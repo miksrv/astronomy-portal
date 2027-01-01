@@ -149,7 +149,7 @@ export interface ResRegistration {
 }
 
 /* Payment status */
-export type PaymentStatus = 'new' | 'pending' | 'paid' | 'failed' | 'canceled' | 'refunded'
+export type PaymentStatus = 'new' | 'pending' | 'paid' | 'failed' | 'canceled' | 'refunding' | 'refunded'
 
 export interface ReqPaymentStatus {
     orderId: string

@@ -193,6 +193,7 @@ export const EventForm: React.FC<EventFormProps> = ({
                         render={({ field, fieldState }) => (
                             <DateTimeInput
                                 testId={'end-date'}
+                                clearable={true}
                                 label={t('components.pages.stargazing.event-form.end', 'Окончание')}
                                 value={field.value}
                                 error={fieldState.error?.message}

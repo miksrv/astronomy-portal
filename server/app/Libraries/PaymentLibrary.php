@@ -267,7 +267,11 @@ class PaymentLibrary
 
         $result = $this->gateway->refund((string) $payment->order_id, (int) $payment->amount);
 
-        if ($result->success) {
+        // The bank may have returned the money while its answer was lost (a timeout), and refuses
+        // a repeat then: its own status of the order decides
+        $refunded = $result->success || $this->isRefundedAtBank($payment);
+
+        if ($refunded) {
             $this->model->update($payment->id, ['status' => 'refunded']);
         } else {
             // Roll the claim back so a later retry (e.g. a manual admin
@@ -279,7 +283,16 @@ class PaymentLibrary
             ]);
         }
 
-        return $result->success;
+        return $refunded;
+    }
+
+    private function isRefundedAtBank(PaymentEntity $payment): bool
+    {
+        $remote = $this->gateway->getOrderStatus((string) $payment->order_id);
+
+        return $remote !== null
+            && isset($remote->orderStatus)
+            && $this->gateway->mapStatus((int) $remote->orderStatus) === 'refunded';
     }
 
     /**

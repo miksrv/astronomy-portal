@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 
-import { API, useAppSelector } from '@/api'
+import { API, useAppDispatch, useAppSelector } from '@/api'
 
 import { EventBookingForm } from './EventBookingForm'
 
@@ -19,6 +19,7 @@ beforeEach(() => {
     // jest.clearAllMocks() clears call history but NOT a previously configured
     // mockResolvedValue — without resetting it here, a later test would silently
     // inherit e.g. the paid-booking test's payment-redirect response.
+    ;(useAppDispatch as jest.Mock).mockReturnValue(jest.fn())
     mockMutate.mockReset().mockResolvedValue({})
     ;(API.useEventsRegistrationPostMutation as jest.Mock).mockReturnValue([mockMutate, defaultMutationState])
     // A valid phone is required by the migrated form's zod schema — tests that

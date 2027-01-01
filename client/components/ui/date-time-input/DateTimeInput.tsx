@@ -44,6 +44,8 @@ export interface DateTimeInputProps {
     minuteLabel?: string
     /** Caption of the button that closes the popout (default: the dictionary's). */
     doneLabel?: string
+    /** Adds a button that empties a chosen value (`onChange('')`), for an optional field. */
+    clearable?: boolean
     /** Adds a "now" button to the popout footer, next to the closing one. */
     showNowButton?: boolean
     /** Caption of the "now" button (default: the dictionary's). */
@@ -117,6 +119,7 @@ export const DateTimeInput: React.FC<DateTimeInputProps> = ({
     hourLabel,
     minuteLabel,
     doneLabel,
+    clearable,
     showNowButton,
     nowLabel,
     timePosition = 'below',
@@ -162,6 +165,8 @@ export const DateTimeInput: React.FC<DateTimeInputProps> = ({
 
     const parsed = value ? dayjs(value) : undefined
     const isValid = !!parsed && parsed.isValid()
+
+    const showClear = clearable && isValid
 
     const datePart = isValid ? parsed!.format('YYYY-MM-DD') : undefined
     const hourPart = isValid ? parsed!.format('HH') : undefined
@@ -306,8 +311,21 @@ export const DateTimeInput: React.FC<DateTimeInputProps> = ({
 
                     {showTime && timePosition === 'below' && timeControls}
 
-                    {(showNowButton || showTime) && (
+                    {(showNowButton || showTime || showClear) && (
                         <div className={styles.footer}>
+                            {showClear && (
+                                <Button
+                                    mode={'outline'}
+                                    label={t('components.ui.date-time-input.clear', 'Очистить')}
+                                    className={styles.footerButton}
+                                    disabled={disabled}
+                                    onClick={() => {
+                                        onChange?.('')
+                                        popoutRef.current?.close()
+                                    }}
+                                />
+                            )}
+
                             {showNowButton && (
                                 <Button
                                     mode={'outline'}
