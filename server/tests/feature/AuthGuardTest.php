@@ -3,6 +3,7 @@
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\FeatureTestTrait;
+use Config\Services;
 use Tests\Support\TelescopeRoutes;
 
 /**
@@ -317,6 +318,9 @@ final class AuthGuardTest extends CIUnitTestCase
 
     public function testAnswersInTheLanguageOfTheRequest(): void
     {
+        // The framework keeps one language service per process: drop the one of an earlier test
+        Services::resetSingle('language');
+
         $result = $this->withHeaders(['Locale' => 'en'])->withBodyFormat('json')->patch('auth/profile', []);
 
         $result->assertStatus(401);
