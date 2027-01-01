@@ -138,17 +138,11 @@ class PropertyTree:
 class IndiClient:
     """Keeps a connection to an INDI server and the property tree in sync with it."""
 
-    def __init__(
-        self,
-        host: str,
-        port: int,
-        on_change: Callable[[tuple[str, str]], None] | None = None,
-    ) -> None:
+    def __init__(self, host: str, port: int) -> None:
         self.host = host
         self.port = port
         self.tree = PropertyTree()
         self.connected = False
-        self._on_change = on_change
 
     async def run_forever(self, stop: asyncio.Event) -> None:
         """Connects, reads until the server goes away, reconnects with back-off."""
@@ -184,7 +178,7 @@ class IndiClient:
             self.connected = True
             log.info("Connected to INDI server %s:%s", self.host, self.port)
 
-            parser = StreamParser(self._handle)
+            parser = StreamParser(self.tree.apply)
             while not stop.is_set():
                 try:
                     chunk = await asyncio.wait_for(reader.read(65536), timeout=1.0)
@@ -200,16 +194,11 @@ class IndiClient:
             except OSError:
                 pass
 
-    def _handle(self, element: ET.Element) -> None:
-        key = self.tree.apply(element)
-        if key and self._on_change:
-            self._on_change(key)
-
 
 class StreamParser:
     """Incremental parser for the endless INDI XML stream (no single root element)."""
 
-    def __init__(self, handler: Callable[[ET.Element], None]) -> None:
+    def __init__(self, handler: Callable[[ET.Element], object]) -> None:
         self._handler = handler
         self._parser = ET.XMLPullParser(events=("start", "end"))
         self._parser.feed("<indi>")

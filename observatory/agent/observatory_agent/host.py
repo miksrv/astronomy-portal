@@ -4,6 +4,7 @@ All read-only; every failure returns None instead of raising."""
 
 from __future__ import annotations
 
+import http.client
 import json
 import logging
 import re
@@ -41,7 +42,7 @@ def indiweb_profile(url: str) -> str | None:
         status = data[0] if isinstance(data, list) and data else {}
         if str(status.get("status")).lower() == "true":
             return status.get("active_profile") or None
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, http.client.HTTPException) as error:
         log.debug("indiweb not reachable: %s", error)
     return None
 

@@ -8,13 +8,13 @@ see features/observatory-agent.md §3). Every section is optional: when INDI is 
 from __future__ import annotations
 
 from datetime import datetime, timezone
-
-TRACK_MODES = {"TRACK_SIDEREAL": "sidereal", "TRACK_SOLAR": "solar", "TRACK_LUNAR": "lunar", "TRACK_CUSTOM": "custom"}
-FRAME_TYPES = {"FRAME_LIGHT": "light", "FRAME_BIAS": "bias", "FRAME_DARK": "dark", "FRAME_FLAT": "flat"}
 from typing import Any
 
 from .astro import date_to_j2000, field_of_view
 from .indi import Property, PropertyTree
+
+TRACK_MODES = {"TRACK_SIDEREAL": "sidereal", "TRACK_SOLAR": "solar", "TRACK_LUNAR": "lunar", "TRACK_CUSTOM": "custom"}
+FRAME_TYPES = {"FRAME_LIGHT": "light", "FRAME_BIAS": "bias", "FRAME_DARK": "dark", "FRAME_FLAT": "flat"}
 
 # Weather Watcher element → snapshot key
 WEATHER_PARAMETERS = {

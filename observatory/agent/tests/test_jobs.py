@@ -58,6 +58,8 @@ class FakePortal:
         return {"results": results, "stopped": False}
 
     def post_plan(self, night, plan):
+        if self.down:
+            raise PortalError("down")
         self.plans.append((night, plan))
 
     def types(self, job_id=None):
@@ -566,6 +568,25 @@ def test_plan_is_not_rebuilt_without_a_change(env):
     env.step()
     env.step(minutes=15)
     assert len(env.portal.plans) == 1
+
+
+def test_a_plan_the_portal_missed_is_sent_again_without_reloading_ekos(env):
+    env.config.jobs.load_into_ekos = True
+    env.portal.jobs = [portal_job(status="queued")]
+    env.clock["now"] = EVENING
+    post_plan = env.portal.post_plan
+
+    def fail(night, plan):
+        raise PortalError("timeout")
+
+    env.portal.post_plan = fail
+    env.step()
+    assert env.portal.plans == [] and len(env.ekos.loaded) == 1
+
+    env.portal.post_plan = post_plan
+    env.step(minutes=15)
+    env.step(minutes=15)
+    assert len(env.portal.plans) == 1 and len(env.ekos.loaded) == 1
 
 
 def test_loading_into_an_idle_empty_scheduler(env):
