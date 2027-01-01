@@ -83,7 +83,7 @@ class SessionLibrary
     {
         if ($this->user) {
             $usersModel = new UsersModel();
-            $usersModel->updateUserActivity($this->user->id);
+            $usersModel->updateUserActivity($this->user);
         }
 
         return $this;

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Entities\MailingEmailEntity;
+use CodeIgniter\I18n\Time;
 
 /**
  * MailingEmailsModel
@@ -47,9 +48,15 @@ class MailingEmailsModel extends ApplicationBaseModel
      */
     protected function generateId(array $data): array
     {
-        $data['data']['id'] = substr(bin2hex(random_bytes(8)), 0, 15);
+        $data['data']['id'] = self::randomId();
 
         return $data;
+    }
+
+    /** For insertBatch() too: it skips the beforeInsert callback, so the caller sets the id */
+    public static function randomId(): string
+    {
+        return substr(bin2hex(random_bytes(8)), 0, 15);
     }
 
     /**
@@ -88,7 +95,7 @@ class MailingEmailsModel extends ApplicationBaseModel
     public function countSentToday(): int
     {
         return $this->where('status', 'sent')
-                    ->where('sent_at >= DATE_SUB(NOW(), INTERVAL 1 DAY)')
+                    ->where('sent_at >=', Time::now()->subDays(1)->toDateTimeString())
                     ->countAllResults();
     }
 
@@ -100,7 +107,7 @@ class MailingEmailsModel extends ApplicationBaseModel
     public function countSentThisHour(): int
     {
         return $this->where('status', 'sent')
-                    ->where('sent_at >= DATE_SUB(NOW(), INTERVAL 1 HOUR)')
+                    ->where('sent_at >=', Time::now()->subHours(1)->toDateTimeString())
                     ->countAllResults();
     }
 

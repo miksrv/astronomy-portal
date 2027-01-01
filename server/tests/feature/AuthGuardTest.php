@@ -314,4 +314,12 @@ final class AuthGuardTest extends CIUnitTestCase
             $this->assertArrayHasKey('message', json_decode($result->getJSON(), true), "{$method} {$path}");
         }
     }
+
+    public function testAnswersInTheLanguageOfTheRequest(): void
+    {
+        $result = $this->withHeaders(['Locale' => 'en'])->withBodyFormat('json')->patch('auth/profile', []);
+
+        $result->assertStatus(401);
+        $this->assertSame(lang('App.accessDenied', [], 'en'), json_decode($result->getJSON(), true)['message']);
+    }
 }

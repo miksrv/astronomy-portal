@@ -54,7 +54,8 @@ class Members extends BaseApiController
             $page  = $page >= 1 ? $page : 1;
             $limit = ($limit >= 1 && $limit <= 100) ? $limit : 20;
 
-            $search       = (string) $this->request->getGet('search', FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?? '';
+            $search       = $this->request->getGet('search');
+            $search       = is_string($search) ? $search : '';
             $roleIdsParam = (string) $this->request->getGet('roleIds', FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?? '';
 
             $sortBy  = (string) $this->request->getGet('sortBy', FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?? '';

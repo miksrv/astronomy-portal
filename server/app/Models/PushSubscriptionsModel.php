@@ -121,6 +121,23 @@ class PushSubscriptionsModel extends ApplicationBaseModel
     }
 
     /**
+     * The same for a campaign's whole audience.
+     *
+     * @param list<string> $userIds
+     * @return PushSubscriptionEntity[]
+     */
+    public function findByUsers(array $userIds): array
+    {
+        $subscriptions = [];
+
+        foreach (array_chunk($userIds, 500) as $chunk) {
+            array_push($subscriptions, ...$this->whereIn('user_id', $chunk)->findAll());
+        }
+
+        return $subscriptions;
+    }
+
+    /**
      * Returns every subscription row with no owning user — a guest opted
      * into push (see PushSubscriptions::subscribe()) but hasn't logged in
      * since to claim it. An "all" audience campaign reaches these devices

@@ -3,8 +3,8 @@
 namespace App\Models;
 
 use App\Entities\UserEntity;
+use CodeIgniter\Database\BaseBuilder;
 use CodeIgniter\I18n\Time;
-use Exception;
 use ReflectionException;
 
 /**
@@ -78,7 +78,7 @@ class UsersModel extends ApplicationBaseModel
     public function findUserByEmailAddress(string $emailAddress): UserEntity|array|null
     {
         return $this
-            ->select('id, name, phone, avatar, email, auth_type, roles, locale, sex, birthday, session_token')
+            ->select('id, name, phone, avatar, email, auth_type, roles, locale, sex, birthday, service_id, session_token, activity_at')
             ->where('email', $emailAddress)
             ->first();
     }
@@ -126,18 +126,41 @@ class UsersModel extends ApplicationBaseModel
      */
     public function getNewsletterSubscribers(): array
     {
-        return $this->db->table($this->table)
+        return $this->newsletterSubscribers()
             ->select('id, email, locale')
-            ->where('email IS NOT NULL')
-            ->where("email != ''")
-            ->where('deleted_at IS NULL')
-            ->groupStart()
-                ->where('settings IS NULL')
-                ->orWhere("JSON_EXTRACT(settings, '$.subscribe_newsletter') IS NULL")
-                ->orWhere("JSON_EXTRACT(settings, '$.subscribe_newsletter') != 0")
-            ->groupEnd()
             ->get()
             ->getResultArray();
+    }
+
+    /** How many getNewsletterSubscribers() would return */
+    public function countNewsletterSubscribers(): int
+    {
+        return $this->newsletterSubscribers()->countAllResults();
+    }
+
+    private function newsletterSubscribers(): BaseBuilder
+    {
+        $builder = $this->db->table($this->table)
+            ->where('email IS NOT NULL')
+            ->where("email != ''")
+            ->where('deleted_at IS NULL');
+
+        return self::whereNewsletterAllowed($builder, 'settings');
+    }
+
+    /**
+     * Leaves out the users who unsubscribed (settings->subscribe_newsletter === false).
+     *
+     * @param string $column The users' `settings` column as the query names it
+     */
+    public static function whereNewsletterAllowed(BaseBuilder $builder, string $column): BaseBuilder
+    {
+        return $builder
+            ->groupStart()
+                ->where("{$column} IS NULL")
+                ->orWhere("JSON_EXTRACT({$column}, '$.subscribe_newsletter') IS NULL")
+                ->orWhere("JSON_EXTRACT({$column}, '$.subscribe_newsletter') != 0")
+            ->groupEnd();
     }
 
     /**
@@ -162,26 +185,34 @@ class UsersModel extends ApplicationBaseModel
             ->getResultArray();
     }
 
+    /** How many getPushSubscribers() would return */
+    public function countPushSubscribers(): int
+    {
+        return (int) $this->db->table($this->table . ' u')
+            ->select('COUNT(DISTINCT u.id) AS total', false)
+            ->join('push_subscriptions ps', 'ps.user_id = u.id')
+            ->where('u.deleted_at IS NULL')
+            ->get()
+            ->getRow()
+            ->total;
+    }
+
     /**
      * Updates the user's last-activity timestamp.
      *
      * Debounced: the update is skipped if activity was already recorded within the
      * last 5 minutes to avoid excessive write load.
      *
-     * @param string $userId The user's ID.
-     * @return void
+     * @param UserEntity $user As findUserByEmailAddress() loads it, with `activity_at`.
      * @throws ReflectionException
-     * @throws Exception
      */
-    public function updateUserActivity(string $userId): void
+    public function updateUserActivity(UserEntity $user): void
     {
-        $user = $this->select('activity_at')->find($userId);
-
-        if ($user && $user->activity_at && (time() - strtotime((string) $user->activity_at)) < 300) {
+        if ($user->activity_at && (time() - strtotime((string) $user->activity_at)) < 300) {
             return;
         }
 
-        $this->update($userId, ['activity_at' => Time::now()]);
+        $this->update($user->id, ['activity_at' => Time::now()]);
     }
 
     /**
@@ -217,7 +248,7 @@ class UsersModel extends ApplicationBaseModel
             'createdAt'   => 'u.created_at',
             // Use the aggregate expression directly — ordering by alias is unreliable
             // in MySQL/MariaDB when the query builder wraps it in backticks.
-            'eventsCount' => 'COUNT(DISTINCT eu.id)',
+            'eventsCount' => 'COUNT(DISTINCT e.id)',
         ];
 
         $orderColumn    = $sortColumnMap[$sortBy] ?? 'u.created_at';
@@ -232,9 +263,9 @@ class UsersModel extends ApplicationBaseModel
         $builder = $this->db->table('users u')
             ->select(
                 'u.id, u.name, u.avatar, u.roles, u.auth_type, u.locale, u.sex, u.birthday, u.activity_at, u.created_at, ' .
-                'COUNT(DISTINCT eu.id) AS events_count, COUNT(DISTINCT ps.id) AS push_subscription_count'
+                'COUNT(DISTINCT e.id) AS events_count, COUNT(DISTINCT ps.id) AS push_subscription_count'
             )
-            ->join('events_users eu', 'eu.user_id = u.id AND eu.deleted_at IS NULL', 'left')
+            ->join('events_users eu', "eu.user_id = u.id AND eu.deleted_at IS NULL AND eu.status IN ('pending', 'confirmed')", 'left')
             ->join('events e', 'e.id = eu.event_id AND e.deleted_at IS NULL', 'left')
             ->join('push_subscriptions ps', 'ps.user_id = u.id', 'left')
             ->where('u.deleted_at IS NULL')
@@ -337,7 +368,7 @@ class UsersModel extends ApplicationBaseModel
     }
 
     /**
-     * Returns all events a user has registered for (non-cancelled bookings).
+     * Returns all events a user has registered for (live bookings: not cancelled, not failed).
      *
      * @param string $userId The user's ID.
      * @param string $locale Locale code for the event title field ('ru' or 'en'). Default is 'ru'.
@@ -353,9 +384,10 @@ class UsersModel extends ApplicationBaseModel
                 'e.cover_file_name, e.cover_file_ext, ' .
                 'eu.adults, eu.children, eu.checkin_at, eu.created_at AS registered_at'
             )
-            ->join('events e', 'e.id = eu.event_id')
+            ->join('events e', 'e.id = eu.event_id AND e.deleted_at IS NULL')
             ->where('eu.user_id', $userId)
             ->where('eu.deleted_at IS NULL')
+            ->whereIn('eu.status', ['pending', 'confirmed'])
             ->orderBy('e.date', 'DESC')
             ->get()
             ->getResult();

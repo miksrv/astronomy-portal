@@ -217,7 +217,8 @@ class EmailQueueProcessor
                 ->countAllResults();
 
             if ($remaining === 0) {
-                $this->mailingsModel->update($mailingId, ['status' => MailingEntity::STATUS_COMPLETED]);
+                // Only a campaign still sending: one canceled during this batch stays canceled
+                $this->mailingsModel->where('status', MailingEntity::STATUS_SENDING)->update($mailingId, ['status' => MailingEntity::STATUS_COMPLETED]);
             }
         }
 

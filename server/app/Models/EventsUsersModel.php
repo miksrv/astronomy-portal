@@ -317,7 +317,7 @@ class EventsUsersModel extends ApplicationBaseModel
      */
     public function getMailingRecipientsByEventId(string $eventId): array
     {
-        return $this->db->table('events_users eu')
+        $builder = $this->db->table('events_users eu')
             ->select('DISTINCT u.id, u.email, COALESCE(u.locale, \'ru\') as locale', false)
             ->join('users u', 'eu.user_id = u.id')
             ->where('eu.event_id', $eventId)
@@ -325,12 +325,9 @@ class EventsUsersModel extends ApplicationBaseModel
             ->whereIn('eu.status', ['pending', 'confirmed'])
             ->where('u.email IS NOT NULL')
             ->where("u.email != ''")
-            ->where('u.deleted_at IS NULL')
-            ->groupStart()
-                ->where('u.settings IS NULL')
-                ->orWhere("JSON_EXTRACT(u.settings, '$.subscribe_newsletter') IS NULL")
-                ->orWhere("JSON_EXTRACT(u.settings, '$.subscribe_newsletter') != 0")
-            ->groupEnd()
+            ->where('u.deleted_at IS NULL');
+
+        return UsersModel::whereNewsletterAllowed($builder, 'u.settings')
             ->get()
             ->getResultArray();
     }
@@ -343,7 +340,7 @@ class EventsUsersModel extends ApplicationBaseModel
      */
     public function getMailingAudienceByEventId(string $eventId): ?array
     {
-        return $this->db->table('events e')
+        $builder = $this->db->table('events e')
             ->select('e.title_ru, e.title_en, COUNT(DISTINCT eu.user_id) as user_count')
             ->join('events_users eu', 'eu.event_id = e.id')
             ->join('users u', 'eu.user_id = u.id')
@@ -352,12 +349,9 @@ class EventsUsersModel extends ApplicationBaseModel
             ->whereIn('eu.status', ['pending', 'confirmed'])
             ->where('u.email IS NOT NULL')
             ->where("u.email != ''")
-            ->where('u.deleted_at IS NULL')
-            ->groupStart()
-                ->where('u.settings IS NULL')
-                ->orWhere("JSON_EXTRACT(u.settings, '$.subscribe_newsletter') IS NULL")
-                ->orWhere("JSON_EXTRACT(u.settings, '$.subscribe_newsletter') != 0")
-            ->groupEnd()
+            ->where('u.deleted_at IS NULL');
+
+        return UsersModel::whereNewsletterAllowed($builder, 'u.settings')
             ->get()
             ->getRowArray() ?: null;
     }
@@ -370,7 +364,7 @@ class EventsUsersModel extends ApplicationBaseModel
      */
     public function getMailingAudienceEvents(): array
     {
-        return $this->db->table('events e')
+        $builder = $this->db->table('events e')
             ->select('e.id as event_id, e.title_ru, e.title_en, COUNT(DISTINCT eu.user_id) as user_count')
             ->join('events_users eu', 'eu.event_id = e.id')
             ->join('users u', 'eu.user_id = u.id')
@@ -378,12 +372,9 @@ class EventsUsersModel extends ApplicationBaseModel
             ->whereIn('eu.status', ['pending', 'confirmed'])
             ->where('u.email IS NOT NULL')
             ->where("u.email != ''")
-            ->where('u.deleted_at IS NULL')
-            ->groupStart()
-                ->where('u.settings IS NULL')
-                ->orWhere("JSON_EXTRACT(u.settings, '$.subscribe_newsletter') IS NULL")
-                ->orWhere("JSON_EXTRACT(u.settings, '$.subscribe_newsletter') != 0")
-            ->groupEnd()
+            ->where('u.deleted_at IS NULL');
+
+        return UsersModel::whereNewsletterAllowed($builder, 'u.settings')
             ->groupBy('e.id')
             ->having('user_count >', 0)
             ->orderBy('e.created_at', 'DESC')
