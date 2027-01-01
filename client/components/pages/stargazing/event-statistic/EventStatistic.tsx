@@ -1,7 +1,6 @@
 import React, { useMemo } from 'react'
 import dayjs from 'dayjs'
 import utc from 'dayjs/plugin/utc'
-import { EChartsOption } from 'echarts'
 import type { EChartsReactProps } from 'echarts-for-react'
 import { Container, Skeleton } from 'simple-react-ui-kit'
 
@@ -9,8 +8,6 @@ import dynamic from 'next/dynamic'
 import { useTranslation } from 'next-i18next/pages'
 
 import { API } from '@/api'
-import { CHART_COLORS, getBaseChartConfig } from '@/utils/charts'
-import { formatDate } from '@/utils/dates'
 import {
     CombinedStatus,
     getCombinedStatus,
@@ -19,6 +16,7 @@ import {
     STATUS_ORDER
 } from '@/utils/eventRegistrations'
 
+import { getBarConfig, getPieConfig, getTimelineConfig } from './charts'
 import { AGE_GROUP_LABELS, AGE_GROUP_ORDER, CHILD_AGE_GROUP_LABELS, CHILD_AGE_GROUP_ORDER } from './constants'
 import { getChildAgeGroup } from './utils'
 
@@ -141,271 +139,74 @@ export const EventStatistic: React.FC<EventStatisticProps> = ({ eventId }) => {
         return { buckets, hours }
     }, [registrationsData])
 
-    // Timeline chart config (hourly registration counts, stacked by status, over real datetime x-axis)
-    const timelineConfig: EChartsOption = {
-        ...getBaseChartConfig(),
-        legend: {
-            type: 'plain',
-            orient: 'horizontal',
-            left: 5,
-            bottom: 0,
-            itemWidth: 14,
-            itemHeight: 14,
-            textStyle: { color: CHART_COLORS.textPrimary, fontSize: '12px' }
-        },
-        xAxis: {
-            type: 'time',
-            axisLabel: {
-                show: true,
-                hideOverlap: true,
-                color: CHART_COLORS.textSecondary,
-                fontSize: '11px'
-            },
-            axisTick: { show: true },
-            axisLine: { show: true, lineStyle: { color: CHART_COLORS.border } },
-            splitLine: { show: true, lineStyle: { width: 1, color: CHART_COLORS.border } }
-        },
-        yAxis: {
-            type: 'value',
-            minInterval: 1,
-            axisTick: { show: true },
-            axisLine: { show: true, lineStyle: { color: CHART_COLORS.border } },
-            axisLabel: { show: true, color: CHART_COLORS.textSecondary, fontSize: '11px' },
-            splitLine: { show: true, lineStyle: { width: 1, color: CHART_COLORS.border } }
-        },
-        tooltip: {
-            trigger: 'axis',
-            backgroundColor: CHART_COLORS.background,
-            borderColor: CHART_COLORS.border,
-            textStyle: { color: CHART_COLORS.textPrimary, fontSize: 12 },
-            formatter: (params) => {
-                const points = Array.isArray(params) ? params : [params]
-                const timestamp = (points[0]?.value as [number, number])[0]
-                const total = points.reduce((sum, p) => sum + ((p.value as [number, number])[1] ?? 0), 0)
-
-                const rows = points
-                    .filter((p) => ((p.value as [number, number])[1] ?? 0) > 0)
-                    .map((p) => `${String(p.marker)} ${p.seriesName}: ${(p.value as [number, number])[1]}`)
-                    .join('<br/>')
-
-                return `${formatDate(new Date(timestamp), 'D MMM, HH:00', i18n.language)}<br/>${rows}<br/>${t(
-                    'pages.stargazing.statistic-hourly-total',
-                    'Всего: {{count}}',
-                    { count: total }
-                )}`
-            }
-        },
-        series: STATUS_ORDER.map((status) => ({
-            name: getStatusLabel(t, status),
-            type: 'bar',
-            stack: 'registrations',
-            barWidth: 18,
-            itemStyle: { color: STATUS_COLORS[status] },
-            data: hourlyStatusBuckets.hours.map((hour) => [hour, hourlyStatusBuckets.buckets.get(hour)![status]])
-        }))
-    }
-
-    // Gender pie chart config
-    const genderConfig: EChartsOption = {
-        backgroundColor: CHART_COLORS.background,
-        legend: {
-            type: 'plain',
-            orient: 'horizontal',
-            left: 5,
-            bottom: 0,
-            itemWidth: 14,
-            itemHeight: 14,
-            textStyle: { color: CHART_COLORS.textPrimary, fontSize: '12px' }
-        },
-        tooltip: {
-            trigger: 'item',
-            backgroundColor: CHART_COLORS.background,
-            borderColor: CHART_COLORS.border,
-            textStyle: { color: CHART_COLORS.textPrimary, fontSize: 12 }
-        },
-        series: [
-            {
-                type: 'pie',
-                radius: ['40%', '70%'],
-                center: ['50%', '45%'],
-                data: [
-                    {
-                        name: t('pages.stargazing.statistic-male', 'Мужчины'),
-                        value: data?.genderStats.male ?? 0,
-                        itemStyle: { color: '#5470c6' }
-                    },
-                    {
-                        name: t('pages.stargazing.statistic-female', 'Женщины'),
-                        value: data?.genderStats.female ?? 0,
-                        itemStyle: { color: '#ee6666' }
-                    },
-                    {
-                        name: t('pages.stargazing.statistic-gender-unknown', 'Не указан'),
-                        value: data?.genderStats.unknown ?? 0,
-                        itemStyle: { color: '#fac858' }
-                    }
-                ],
-                label: { show: false },
-                emphasis: {
-                    label: { show: true, fontSize: 13, fontWeight: 'bold' }
-                }
-            }
-        ]
-    }
-
-    // Registration status pie chart config
-    const statusConfig: EChartsOption = {
-        backgroundColor: CHART_COLORS.background,
-        legend: {
-            type: 'plain',
-            orient: 'horizontal',
-            left: 5,
-            bottom: 0,
-            itemWidth: 14,
-            itemHeight: 14,
-            textStyle: { color: CHART_COLORS.textPrimary, fontSize: '12px' }
-        },
-        tooltip: {
-            trigger: 'item',
-            backgroundColor: CHART_COLORS.background,
-            borderColor: CHART_COLORS.border,
-            textStyle: { color: CHART_COLORS.textPrimary, fontSize: 12 }
-        },
-        series: [
-            {
-                type: 'pie',
-                radius: ['40%', '70%'],
-                center: ['50%', '45%'],
-                data: STATUS_ORDER.map((status) => ({
+    const timelineConfig = useMemo(
+        () =>
+            getTimelineConfig({
+                hours: hourlyStatusBuckets.hours,
+                series: STATUS_ORDER.map((status) => ({
+                    color: STATUS_COLORS[status],
                     name: getStatusLabel(t, status),
-                    value: statusCounts[status],
-                    itemStyle: { color: STATUS_COLORS[status] }
+                    values: hourlyStatusBuckets.hours.map((hour) => hourlyStatusBuckets.buckets.get(hour)![status])
                 })),
-                label: { show: false },
-                emphasis: {
-                    label: { show: true, fontSize: 13, fontWeight: 'bold' }
+                locale: i18n.language,
+                formatTotal: (count) => t('pages.stargazing.statistic-hourly-total', 'Всего: {{count}}', { count })
+            }),
+        [hourlyStatusBuckets, i18n.language, t]
+    )
+
+    const genderConfig = useMemo(
+        () =>
+            getPieConfig([
+                {
+                    color: '#5470c6',
+                    name: t('pages.stargazing.statistic-male', 'Мужчины'),
+                    value: data?.genderStats.male ?? 0
+                },
+                {
+                    color: '#ee6666',
+                    name: t('pages.stargazing.statistic-female', 'Женщины'),
+                    value: data?.genderStats.female ?? 0
+                },
+                {
+                    color: '#fac858',
+                    name: t('pages.stargazing.statistic-gender-unknown', 'Не указан'),
+                    value: data?.genderStats.unknown ?? 0
                 }
-            }
-        ]
-    }
+            ]),
+        [data, t]
+    )
 
-    // Age groups bar chart config
-    const sortedAgeGroups = AGE_GROUP_ORDER.map((groupKey) => {
-        const found = data?.ageGroups.find((g) => g.group === groupKey)
-        return found?.count ?? 0
-    })
+    const statusConfig = useMemo(
+        () =>
+            getPieConfig(
+                STATUS_ORDER.map((status) => ({
+                    color: STATUS_COLORS[status],
+                    name: getStatusLabel(t, status),
+                    value: statusCounts[status]
+                }))
+            ),
+        [statusCounts, t]
+    )
 
-    const ageGroupsConfig: EChartsOption = {
-        backgroundColor: CHART_COLORS.background,
-        grid: {
-            left: 10,
-            right: 10,
-            top: 15,
-            bottom: 25,
-            containLabel: true
-        },
-        tooltip: {
-            trigger: 'axis',
-            backgroundColor: CHART_COLORS.background,
-            borderColor: CHART_COLORS.border,
-            textStyle: { color: CHART_COLORS.textPrimary, fontSize: 12 }
-        },
-        xAxis: {
-            type: 'category',
-            data: AGE_GROUP_ORDER.map((k) => AGE_GROUP_LABELS[k] ?? ''),
-            axisLabel: {
-                show: true,
-                color: CHART_COLORS.textSecondary,
-                fontSize: '11px'
-            },
-            axisLine: {
-                show: true,
-                lineStyle: { color: CHART_COLORS.border }
-            },
-            axisTick: { show: true }
-        },
-        yAxis: {
-            type: 'value',
-            axisTick: { show: true },
-            axisLine: {
-                show: true,
-                lineStyle: { color: CHART_COLORS.border }
-            },
-            axisLabel: {
-                show: true,
-                color: CHART_COLORS.textSecondary,
-                fontSize: '11px'
-            },
-            splitLine: {
-                show: true,
-                lineStyle: { width: 1, color: CHART_COLORS.border }
-            }
-        },
-        series: [
-            {
-                type: 'bar',
-                data: sortedAgeGroups,
-                itemStyle: { color: '#5470c6' }
-            }
-        ]
-    }
+    const ageGroupsConfig = useMemo(
+        () =>
+            getBarConfig(
+                AGE_GROUP_ORDER.map((key) => AGE_GROUP_LABELS[key] ?? ''),
+                AGE_GROUP_ORDER.map((key) => data?.ageGroups.find(({ group }) => group === key)?.count ?? 0),
+                '#5470c6'
+            ),
+        [data]
+    )
 
-    // Children's age groups bar chart config
-    const childrenAgeGroupsConfig: EChartsOption = {
-        backgroundColor: CHART_COLORS.background,
-        grid: {
-            left: 10,
-            right: 10,
-            top: 15,
-            bottom: 25,
-            containLabel: true
-        },
-        tooltip: {
-            trigger: 'axis',
-            backgroundColor: CHART_COLORS.background,
-            borderColor: CHART_COLORS.border,
-            textStyle: { color: CHART_COLORS.textPrimary, fontSize: 12 }
-        },
-        xAxis: {
-            type: 'category',
-            data: CHILD_AGE_GROUP_ORDER.map((k) => CHILD_AGE_GROUP_LABELS[k] ?? ''),
-            axisLabel: {
-                show: true,
-                color: CHART_COLORS.textSecondary,
-                fontSize: '11px'
-            },
-            axisLine: {
-                show: true,
-                lineStyle: { color: CHART_COLORS.border }
-            },
-            axisTick: { show: true }
-        },
-        yAxis: {
-            type: 'value',
-            minInterval: 1,
-            axisTick: { show: true },
-            axisLine: {
-                show: true,
-                lineStyle: { color: CHART_COLORS.border }
-            },
-            axisLabel: {
-                show: true,
-                color: CHART_COLORS.textSecondary,
-                fontSize: '11px'
-            },
-            splitLine: {
-                show: true,
-                lineStyle: { width: 1, color: CHART_COLORS.border }
-            }
-        },
-        series: [
-            {
-                type: 'bar',
-                data: CHILD_AGE_GROUP_ORDER.map((k) => childrenAgeGroupCounts[k]),
-                itemStyle: { color: '#91cc75' }
-            }
-        ]
-    }
+    const childrenAgeGroupsConfig = useMemo(
+        () =>
+            getBarConfig(
+                CHILD_AGE_GROUP_ORDER.map((key) => CHILD_AGE_GROUP_LABELS[key] ?? ''),
+                CHILD_AGE_GROUP_ORDER.map((key) => childrenAgeGroupCounts[key] ?? 0),
+                '#91cc75'
+            ),
+        [childrenAgeGroupCounts]
+    )
 
     return (
         <div className={styles.wrapper}>
