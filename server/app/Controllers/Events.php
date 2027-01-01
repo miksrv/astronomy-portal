@@ -737,6 +737,21 @@ class Events extends BaseApiController
 
         $input = $this->request->getJSON(true);
 
+        // An optional field the editor emptied: cleared, while one that isn't sent stays as it is
+        $cleared = [];
+
+        foreach (['endDate' => 'end_date', 'minAge' => 'min_age'] as $field => $column) {
+            if (array_key_exists($field, $input) && in_array($input[$field], ['', null], true)) {
+                $cleared[$column] = null;
+                unset($input[$field]);
+            }
+        }
+
+        // No price is a free event, the same as on create
+        if (($input['ticketPrice'] ?? null) === '') {
+            $input['ticketPrice'] = '0';
+        }
+
         $rules = [
             'title'                 => 'if_exist|string|max_length[250]',
             'content'               => 'if_exist|string',
@@ -840,7 +855,7 @@ class Events extends BaseApiController
         }
 
         try {
-            $updateData = [];
+            $updateData = $cleared;
 
             if (isset($input['title'])) {
                 $updateData['title_ru'] = $input['title'];

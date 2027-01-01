@@ -62,7 +62,7 @@ DELETE /objects/:name               → Objects::delete
 
 GET    /photos                      → Photos::list
 GET    /photos/footprints           → Photos::footprints (public; the solved photos as frames on the sky for the star map — `photoId`, `date`, `objects`, the file, `width`/`height` of the solved file and the linear WCS `crval`/`crpix`/`cd`, newest first; cached 5 min as `photos_list_footprints`, dropped with the photo list and by `PhotosAstrometryModel` when a re-solve starts or a solve ends (found or failed), from the site and from `photos:solve` alike; declared before GET /photos/:id)
-GET    /photos/:id/astrometry       → Photos::astrometry (public; the plate solve — centre, scale, rotation, WCS, annotations; 404 until solved; declared before GET /photos/:id)
+GET    /photos/:id/astrometry       → Photos::astrometry (public; the plate solve — centre, scale, rotation, WCS, annotations; in any status, 404 when it never started; declared before GET /photos/:id)
 POST   /photos/:id/astrometry       → Photos::solve      (photos.manage; one step of the solve — starts it when there is none, otherwise moves it along — and returns the row; a finished solve is returned as is unless the body carries `restart: true` (the editor's "Перерешать" button), so a late poll never re-uploads the picture; the editor's browser polls it every few seconds after an upload, so there is no cron; 503 without `astrometry.apiKey`)
 GET    /photos/:id                  → Photos::show       (no side effects: the view counter moved to POST /photos/:id/view)
 POST   /photos/:id/view             → Photos::view       (public; +1 view, 204; sent by the photo page once open [rate-limited: views, 60/60s])
@@ -258,7 +258,7 @@ Run `ls app/Database/Migrations` for the full list. Non-obvious ones:
 
 ### Soft Deletes
 - Most models set `$useSoftDeletes = true` with a `deleted_at DATETIME NULL` column.
-- Never use hard deletes unless the model explicitly omits soft-delete.
+- Never use hard deletes unless the model explicitly omits soft-delete. One deliberate exception: `Objects::delete` removes the object for good.
 
 ### Authentication
 - Auth is JWT-based, validated via the `auth` helper in `SessionLibrary`.
@@ -284,7 +284,7 @@ Run `ls app/Database/Migrations` for the full list. Non-obvious ones:
 
 ### Language Files
 - Located in `app/Language/en/` and `app/Language/ru/`.
-- Files: `App.php`, `Auth.php`, `Categories.php`, `Comments.php`, `Events.php`, `General.php`, `Mailings.php`, `Members.php`, `Objects.php`, `Photos.php`, `PushNotifications.php`, `Relay.php`, `Roles.php`, `Telescope.php`, `Validation.php` (plus `ru/Files.php`, which overrides the framework's own `Files` keys).
+- Files: `App.php`, `Auth.php`, `Comments.php`, `Events.php`, `General.php`, `Mailings.php`, `Members.php`, `Objects.php`, `Photos.php`, `PushNotifications.php`, `Relay.php`, `Roles.php`, `Telescope.php`, `Validation.php` (plus, in `ru/`, the framework's own files translated: `Files.php`, `Email.php`, …).
 - Never name a lang file after a framework one (`Files`, `Validation`, …) for a new namespace — it collides with CI4's system language files.
 - Load with: `lang('Events.someKey')` after `LocaleLibrary` sets the locale.
 
@@ -299,7 +299,7 @@ Run `ls app/Database/Migrations` for the full list. Non-obvious ones:
 | `PhotoUploadLibrary` | Handles photo file validation, resizing (`_small` 160×36 strip, `_thumb` 160×160 square, `_medium` 500×400, `_large` 4096 wide), and storage |
 | `GoogleClient` / `YandexClient` / `VkClient` | OAuth provider integrations |
 | `PaymentLibrary` | Gateway-agnostic payment orchestration (uses `PaymentGatewayInterface`); `releaseExpired()` checks the expired holds with the bank and fails one still without an outcome `STALE_HOLD_HOURS` (24) after it expired |
-| `EventBookingLibrary` | A booking against its payment, shared by `Events` and `system:cron`: `releaseExpiredBookings()`, `reconcileBooking()` (paid → confirm + ticket email, or refund when the seat is gone; failed/canceled → the booking failed), `buildTicketData()`, `queueTicketEmail()` |
+| `EventBookingLibrary` | A booking against its payment, shared by `Events`, `EventBookings` and `system:cron`: `releaseExpiredBookings()`, `reconcileBooking()` (paid → confirm + ticket email, or refund when the seat is gone; failed/canceled → the booking failed), `settleCancelledPayment()` (the owner cancelled: refund what is paid, leave an unpaid payment to the cron), `buildTicketData()`, `queueTicketEmail()` |
 | `PaymentGatewayInterface` | Contract a new payment provider must implement |
 | `AlfaBankClient` | Current `PaymentGatewayInterface` implementation; test/production environment switch |
 | `EventCoverLibrary` | The cover of an event: whatever is uploaded (on `POST /events` and `POST /events/:id/cover`) is stored as WebP (at most 1920 px wide, quality 85) + its 585×400 `_preview`, under a new name every time (`cover-<random>.webp`, `cover_file_name` in the row): a replaced cover gets a new address, so no cache shows the old one; the files of the earlier cover (any format) are removed once the event points at the new one. `toWebp()` converts a cover stored before (`events:covers-webp`) |

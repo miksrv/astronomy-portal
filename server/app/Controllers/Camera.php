@@ -48,6 +48,9 @@ class Camera extends BaseApiController
             }
         }
 
-        return $this->response->setHeader('Content-Type', 'image/jpeg')->setBody($photo)->send();
+        // The offline placeholder is a PNG
+        $type = str_starts_with($photo, "\x89PNG") ? 'image/png' : 'image/jpeg';
+
+        return $this->response->setHeader('Content-Type', $type)->setBody($photo);
     }
 }
