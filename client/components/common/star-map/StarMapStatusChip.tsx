@@ -34,8 +34,8 @@ interface StarMapStatusChipProps {
  * Always-visible "place · moment" caption on the map (bottom corner on desktop, under
  * the header on mobile). It answers two questions the closed settings panel otherwise
  * hides — "whose sky is this?" (after a denied geolocation the fallback is the
- * observatory) and "is this frozen in time?" — and doubles as the caption for the
- * screenshot workflows in features/star-atlas-upgrade.md.
+ * observatory) and "is this frozen in time?" — and doubles as the caption of
+ * a screenshot.
  *
  * The live clock only shows once the place's timezone is known: resolving it fetches
  * timezones.json (~516 KB), which a bare visit must never trigger (see useStarMapLocation).

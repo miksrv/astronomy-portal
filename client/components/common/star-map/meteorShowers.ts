@@ -3,9 +3,9 @@ import { fetchJson } from './catalogs'
 import { FONT } from './config'
 
 /**
- * Meteor shower radiants (FE-9 of features/star-atlas-upgrade.md): a small static
+ * Meteor shower radiants: a small static
  * catalog of the major annual showers per the IMO working list — radiant coordinates
- * and month-day activity windows barely change year to year (Business Rule 11), so
+ * and month-day activity windows barely change year to year, so
  * it ships as a bundled JSON asset next to the other sky catalogs, fetched lazily
  * only when the layer is switched on.
  */

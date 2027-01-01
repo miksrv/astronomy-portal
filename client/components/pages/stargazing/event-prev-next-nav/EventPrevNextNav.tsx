@@ -60,7 +60,7 @@ export const EventPrevNextNav: React.FC<EventPrevNextNavProps> = ({ prevEvent, n
                 <Link
                     href={`/stargazing/${prevEvent.id}`}
                     title={prevEvent.title}
-                    className={cn(styles.link, styles.linkPrev)}
+                    className={styles.link}
                 >
                     <Icon
                         name={'KeyboardLeft'}

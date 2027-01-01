@@ -262,5 +262,3 @@ export const useCampaignForm = <
 
 /** What the shared `CampaignForm` reads (the typed `form` stays with the page) */
 export type CampaignFormState = Omit<ReturnType<typeof useCampaignForm>, 'form'>
-
-export default useCampaignForm

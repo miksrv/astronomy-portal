@@ -6,9 +6,8 @@ import { getMoonIllumination, getMoonPhase } from '@/utils/moon'
 import { normalizeDegrees, toCelestialLon } from './angles'
 
 /**
- * Astronomy data for the click-to-inspect info panel (FE-8 of
- * features/star-atlas-upgrade.md). Everything here is computed independently of
- * d3-celestial (Business Rule 10) from the object's RA/Dec plus the selected
+ * Astronomy data for the click-to-inspect info panel. Everything here is computed
+ * independently of d3-celestial from the object's RA/Dec plus the selected
  * location + date, via the project's existing astronomy-engine/suncalc stack.
  */
 

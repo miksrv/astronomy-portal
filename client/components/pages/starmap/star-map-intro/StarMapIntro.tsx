@@ -14,7 +14,7 @@ interface StarMapIntroProps {
 }
 
 /**
- * Crawlable intro of the star map page (FE-7 of features/star-atlas-upgrade.md), a
+ * Crawlable intro of the star map page, a
  * collapsed <details> so the map keeps the whole viewport: only the H1 is visible until
  * the visitor expands it. A glass card floating over the map's top-right corner, opening
  * downwards like a FAQ block. Desktop only — on a phone the map needs every pixel, so the

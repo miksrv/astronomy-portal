@@ -94,7 +94,7 @@ export const ObjectsCatalog: React.FC<ObjectsCatalogProps> = ({
 
     const columns: Array<{ key?: CatalogSort; label: string; className?: string; right?: boolean }> = [
         { key: 'name', label: t('components.pages.objects.objects-catalog.column-object', 'Объект') },
-        { label: t('components.pages.objects.objects-catalog.column-status', 'Статус'), className: styles.cellStatus },
+        { label: t('components.pages.objects.objects-catalog.column-status', 'Статус') },
         {
             key: 'exposure',
             label: t('components.pages.objects.objects-catalog.column-exposure', 'Выдержка по фильтрам'),

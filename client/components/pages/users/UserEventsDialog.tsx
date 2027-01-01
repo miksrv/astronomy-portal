@@ -46,12 +46,6 @@ const UserEventsDialog: React.FC<UserEventsDialogProps> = ({ userId, userName, o
             accessor: 'children',
             header: t('users.eventsColumnChildren', 'Детей')
         }
-        // Future implementation of check-in feature, currently disabled due to backend limitations (lack of check-in data in the response)
-        // {
-        //     accessor: 'checkinAt',
-        //     header: t('users.eventsColumnCheckin', 'Отметка'),
-        //     formatter: (data) => (data ? `✓ ${new Date(data as string).toLocaleTimeString()}` : '—')
-        // }
     ]
 
     return (

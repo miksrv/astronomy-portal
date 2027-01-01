@@ -14,7 +14,7 @@
         "dev": "next dev",
         "build": "next build",
         "start": "next start",
-        "test:watch": "jest --testNamePattern AuthorTable --watch",
+        "test:watch": "jest --watch",
         "test": "jest",
         "eslint:check": "eslint",
         "eslint:fix": "eslint --fix",

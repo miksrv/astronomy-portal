@@ -4,7 +4,7 @@ import { HorizonView, isDomeView, MAX_VIEW_ALTITUDE, MIN_VIEW_ALTITUDE, normaliz
 import { StarMapSettings, StarMapViewMode } from './types'
 
 /**
- * Shareable permalink (FE-6 of features/star-atlas-upgrade.md): the view mode,
+ * Shareable permalink: the view mode,
  * observer position, selected moment, map center and zoom are round-tripped through
  * the page's query string, so a shared link reproduces the sender's exact view
  * regardless of the recipient's own saved settings.

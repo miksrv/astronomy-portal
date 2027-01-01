@@ -1,13 +1,12 @@
 import { deleteCookie, setCookie } from 'cookies-next'
 
-import { createSlice, PayloadAction, SerializedError } from '@reduxjs/toolkit'
+import { createSlice, PayloadAction } from '@reduxjs/toolkit'
 
 import { ApiModel, ApiType } from '@/api'
 import * as LocalStorage from '@/utils/localstorage'
 
 type InitialStateProps = {
     isAuth?: boolean
-    error?: SerializedError | null
     token?: string
     user?: ApiModel.User
 }

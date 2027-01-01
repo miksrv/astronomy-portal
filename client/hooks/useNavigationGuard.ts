@@ -56,5 +56,3 @@ export const useNavigationGuard = (isBlocking: boolean, confirmMessage: string):
         }
     }, [router, confirmMessage])
 }
-
-export default useNavigationGuard

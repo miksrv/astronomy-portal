@@ -35,7 +35,6 @@ export interface StarMapProps {
     interactive?: boolean
     config?: PartialDeep<CustomConfigType>
     objects?: StarMapObject[]
-    goto?: [number, number]
     /**
      * Where the observatory's telescope points (and its field of view): drawn over the sky as
      * a crosshair with a caption. Memoize it: a new object redraws the map.

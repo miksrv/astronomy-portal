@@ -129,7 +129,7 @@ export const JobsList: React.FC<JobsListProps> = ({
                     totalItemsCount={data?.count ?? 0}
                     perPage={perPage}
                     hideIfOnePage={true}
-                    onChangePage={onChangePage}
+                    onChangePage={(next) => onChangePage?.(next)}
                     captionPage={t('components.pages.observatory.telescope-jobs.page', 'Страница')}
                     captionNextPage={t('components.pages.observatory.telescope-jobs.page-next', 'Следующая')}
                     captionPrevPage={t('components.pages.observatory.telescope-jobs.page-prev', 'Предыдущая')}

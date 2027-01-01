@@ -52,7 +52,7 @@ export const RatingSummary: React.FC<RatingSummaryProps> = ({ summary, className
             >
                 ·
             </span>
-            <span className={styles.summaryCount}>
+            <span>
                 {t('components.common.review-card.summary-count', '{{formattedCount}} отзывов', {
                     count: summary.count,
                     formattedCount: summary.count.toLocaleString(i18n.language)

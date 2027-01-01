@@ -1,9 +1,8 @@
 import { ZOOM_STEP_IN } from './constants'
 
 /**
- * Gesture plumbing for horizon mode's Stellarium-like navigation (FE-3 of
- * features/star-atlas-upgrade.md). The view direction itself and the math that keeps it
- * level live in horizonView.ts.
+ * Gesture plumbing for horizon mode's Stellarium-like navigation. The view direction
+ * itself and the math that keeps it level live in horizonView.ts.
  *
  * d3-celestial's built-in interaction is a free equatorial trackball (`d3.geo.zoom`): a
  * drag rotates the sphere around whatever axis the gesture implies, and its wheel/pinch

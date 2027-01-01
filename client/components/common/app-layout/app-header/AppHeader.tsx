@@ -137,7 +137,6 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ fullWidth, menuOpen, onMen
                     {!authSlice.isAuth && (
                         <Button
                             mode={'secondary'}
-                            className={styles.loginButton}
                             onClick={handleLoginClick}
                             loading={mounted && isLoading}
                             label={

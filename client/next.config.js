@@ -103,7 +103,7 @@ const nextConfig = {
     output: 'standalone',
     poweredByHeader: false,
     reactStrictMode: true,
-    // d3/celestial.min.js are plain <Script src="/scripts/..."> tags loaded in pages/_app.tsx -
+    // d3/celestial.min.js are plain scripts from /scripts, loaded by useCelestialScripts.ts -
     // static public assets, never bundled by webpack/Turbopack, so they don't belong here.
     // Only actual npm packages that ship untranspiled ESM need to be listed.
     transpilePackages: ['echarts-for-react', 'echarts']

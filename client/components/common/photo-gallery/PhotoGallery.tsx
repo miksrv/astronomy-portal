@@ -10,7 +10,7 @@ import styles from './styles.module.sass'
 // Extends react-photo-album's own `Photo` with the two fields a video tile
 // needs on top of what a photo already has - `src`/`width`/`height` stay the
 // poster image's (a video is never rendered inline in the grid, only its
-// poster - see Business Rule 5 in features/stargazing-event-video-uploads.md).
+// poster).
 // Both new fields are optional so every existing photo-only caller
 // (pages/about.tsx, observatory/history/[slug].tsx) keeps compiling/rendering
 // unchanged.

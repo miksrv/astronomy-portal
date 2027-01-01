@@ -88,5 +88,3 @@ export const SnackbarStack: React.FC = () => {
         </div>
     )
 }
-
-export default SnackbarStack

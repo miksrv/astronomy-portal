@@ -100,10 +100,7 @@ export const ObjectRow: React.FC<ObjectRowProps> = ({ object, categoryTitles, vi
                 </div>
             </div>
 
-            <div
-                role={'cell'}
-                className={styles.cellStatus}
-            >
+            <div role={'cell'}>
                 <ObjectStatusBadge status={status} />
             </div>
 

@@ -7,9 +7,9 @@ import { computeZenith, DOME_VIEW, HorizonView } from './horizonView'
 import { createHorizontalToEquatorial, horizontalToEquatorial, horizontalToVector } from './objectInfo'
 
 /**
- * Horizon-mode overlay (FE-3 of features/star-atlas-upgrade.md): the opaque ground below
- * the horizon topped by a stylized silhouette (generic hills/treeline, not real terrain —
- * Business Rule 9) plus N/E/S/W compass labels, drawn on every Celestial redraw so they
+ * Horizon-mode overlay: the opaque ground below the horizon topped by a stylized
+ * silhouette (generic hills/treeline, not real terrain) plus N/E/S/W compass labels,
+ * drawn on every Celestial redraw so they
  * stay glued to the horizon circle through pan/zoom.
  *
  * The airy projection clips at exactly 90° from the view center, so everything more than a

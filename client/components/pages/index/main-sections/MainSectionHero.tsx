@@ -27,7 +27,7 @@ export const MainSectionHero: React.FC<MainSectionHeroProps> = ({ photos }) => {
                 style={{ backgroundImage: 'url(/images/index-hero.webp)' }}
             />
             <div className={cn(styles.sectionGrid, styles.sectionHeroGrid)}>
-                <div className={styles.sectionText}>
+                <div>
                     <span className={styles.sectionLabel}>
                         {t('components.pages.index.main-sections.label-astrophoto', 'Лучший астрономический проект')}
                     </span>

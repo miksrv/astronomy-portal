@@ -149,7 +149,6 @@
         "eventsColumnEvent": "Event",
         "eventsColumnAdults": "Adults",
         "eventsColumnChildren": "Children",
-        "eventsColumnCheckin": "Checked in",
         "eventsDialogTitle": "User's events",
         "eventsEmpty": "This user hasn't attended any events",
         "pageTitle": "Users",

@@ -2,8 +2,7 @@ import { DEG, normalizeDegrees, shortestAngleDeg } from './angles'
 import { createHorizontalToEquatorial, horizontalToEquatorial, horizontalToVector } from './objectInfo'
 
 /**
- * The horizon-mode view direction and the math that keeps it level (FE-3 of
- * features/star-atlas-upgrade.md).
+ * The horizon-mode view direction and the math that keeps it level.
  *
  * d3-celestial only knows equatorial centers: `Celestial.rotate({ center: [ra, dec, angle] })`
  * points the projection at an RA/Dec and rolls it by `angle`. A Stellarium-like local view is

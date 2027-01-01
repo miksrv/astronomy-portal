@@ -3,17 +3,16 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { loadTimezonePolygons, ResolvedTimeZone, resolveTimeZone } from './timezone'
 
 /**
- * Location & time state for the star map (FE-2 of features/star-atlas-upgrade.md).
+ * Location & time state for the star map.
  *
  * - `date === null` means "now"; the selected date is deliberately NOT persisted to
- *   localStorage (Business Rule 13) — it lives in state and the permalink only.
- * - The browser geolocation prompt fires only from an explicit user gesture
- *   (Business Rule 3): the "my location" button or the first switch into horizon mode.
+ *   localStorage — it lives in state and the permalink only.
+ * - The browser geolocation prompt fires only from an explicit user gesture:
+ *   the "my location" button or the first switch into horizon mode.
  * - The timezone of the selected place resolves lazily (the polygons file is ~516 KB):
  *   a bare visit never fetches it; it is fetched as soon as a date is in play — from
  *   the permalink on mount, from a later `setDate`, or when the user focuses the time
- *   controls — because a picked moment must be shown in the place's local time
- *   (Business Rule 12).
+ *   controls — because a picked moment must be shown in the place's local time.
  */
 
 export type StarMapLocationState = {
