@@ -12,7 +12,7 @@ module.exports = {
         locales: ['ru', 'en'],
         // Disabled: Next's built-in Accept-Language redirect served different
         // content/redirects to crawlers depending on their header, which is bad
-        // for SEO. Locale preference is now handled explicitly in middleware.ts
+        // for SEO. Locale preference is now handled explicitly in proxy.ts
         // based solely on the NEXT_LOCALE cookie set by the language switcher.
         localeDetection: false
     },

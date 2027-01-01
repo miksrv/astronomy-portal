@@ -34,12 +34,12 @@ FROM (
 
 -- Telescopes referenced by the optical trains (ids 3 and 4 in the profile above).
 INSERT OR REPLACE INTO telescope (id, Vendor, Aperture, Model, Driver, Type, FocalLength) VALUES
-    (3, 'SkyWatcher', 200.0, 'BK2001P', 'None', 'Newtonian', 1000.0),
+    (3, 'SkyWatcher', 254.0, 'Explorer 250P', 'None', 'Newtonian', 1200.0),
     (4, 'SVBony',      60.0, 'Guide',   'None', 'Refractor',  240.0);
 
 INSERT INTO opticaltrains (profile, name, mount, dustcap, lightbox, scope, reducer,
                            rotator, focuser, filterwheel, camera, guider)
-SELECT id, 'Primary', 'EQMod Mount', '--', '--', 'SkyWatcher BK2001P 1000@F/5.0', 1.0,
+SELECT id, 'Primary', 'EQMod Mount', '--', '--', 'SkyWatcher Explorer 250P 1200@F/4.7', 1.0,
        '--', 'ZWO EAF', 'ZWO EFW', 'ZWO CCD ASI6200MM Pro', 'QHY CCD QHY5II-M'
 FROM profile WHERE name = 'AstroLab';
 

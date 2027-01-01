@@ -16,7 +16,7 @@ indoor webcam.
 
 | Part | What |
 |---|---|
-| Telescope | Sky-Watcher BK2001P Newtonian, 200 mm, f = 1000 mm (f/5) |
+| Telescope | Sky-Watcher Explorer 250P Newtonian, 254 mm, f = 1200 mm (f/4.7) |
 | Mount | Sky-Watcher EQ6 (EQMod driver) |
 | Main camera | ZWO ASI6200MM Pro (cooled mono, 9576 × 6388, 3.76 µm) |
 | Filter wheel | ZWO EFW, 7 slots: L R G B H O S |

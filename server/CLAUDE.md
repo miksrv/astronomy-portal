@@ -348,5 +348,5 @@ There is no automatic cleanup of abandoned chunked uploads (tab closed or networ
 
 ### Testing
 - Always run `composer test` after any change.
-- Tests live in `server/tests/` and use PHPUnit 11.5 against in-memory SQLite (`phpunit.xml.dist`) — no live DB needed.
+- Tests live in `server/tests/` and use PHPUnit 12.5 against in-memory SQLite (`phpunit.xml.dist`) — no live DB needed.
 - Layout: `tests/unit/{Entities,Helpers,Libraries,Models}`, `tests/feature` (controller guards), `tests/database` (against real tables on SQLite — `TelescopeTables` creates the telescope ones from their migrations), fixtures in `tests/_support/`.

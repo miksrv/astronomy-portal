@@ -77,6 +77,7 @@ yarn build
 | `NEXT_PUBLIC_SITE_LINK` | Public URL of the frontend | `http://localhost:3000/` |
 | `NEXT_PUBLIC_API_HOST` | Backend API base URL | `http://localhost:8080/` |
 | `NEXT_PUBLIC_IMG_HOST` | Base URL for serving uploaded images (optional, defaults to `NEXT_PUBLIC_API_HOST`) | `http://localhost:8080/` |
+| `NEXT_PUBLIC_METEO_API_HOST` | Weather API base URL (optional) | `https://api.meteo.miksoft.pro` |
 | `NEXT_PUBLIC_LAT` | Observatory latitude (for sky map) | `0.0` |
 | `NEXT_PUBLIC_LON` | Observatory longitude (for sky map) | `0.0` |
 | `NEXT_PUBLIC_THUNDERFOREST_API_KEY` | Tile API key for the event location map | — |
